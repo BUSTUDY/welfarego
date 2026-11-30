@@ -1,6 +1,7 @@
 import io
 import unittest
 import zipfile
+from unittest.mock import patch
 from xml.etree import ElementTree as ET
 
 import welfare_app
@@ -67,6 +68,7 @@ class DaycareAndOfficeTests(unittest.TestCase):
         self.assertIn("운영매뉴얼", html)
         self.assertIn("서식자료실", html)
         self.assertIn("무료 오피스", html)
+        self.assertIn("26.8.3 · Windows", html)
         self.assertIn("기능개선건의 sllwe7@gmail.com", html)
         self.assertIn('href="mailto:sllwe7@gmail.com"', html)
         self.assertIn("48.6%", html)
@@ -245,6 +247,9 @@ class DaycareAndOfficeTests(unittest.TestCase):
         office_html = office_page.get_data(as_text=True)
         self.assertIn("https://download.documentfoundation.org/libreoffice/src/26.8.3/", office_html)
         self.assertIn("Microsoft Office에서 본 인쇄 모양이나 합계가 다르면 어떻게 하나요?", office_html)
+        self.assertIn('id="office-start-screen"', office_html)
+        self.assertIn("/static/office/start-screen-26.8.3.png", office_html)
+        self.assertIn("https://github.com/BUSTUDY/welfarego/releases/tag/v26.8.3", office_html)
         self.assertNotIn("MPL-2.0 Subset", office_html)
 
         from office_log import _scan_max_cert_seq, allocate_certificate_no
@@ -263,6 +268,11 @@ class DaycareAndOfficeTests(unittest.TestCase):
         setup = self.client.get("/office/download/setup?org=사랑돌봄센터&users=12")
         self.assertEqual(setup.status_code, 302)
         self.assertIn("WelfaregoOFFICE_26.8.3_Setup_x64.exe", setup.location)
+        with patch.dict(welfare_app.app.config, {"TESTING": False}):
+            with patch("daycare.record_office_download") as record:
+                probe = self.client.head("/office/download/setup?org=검증센터&users=1")
+                self.assertEqual(probe.location, setup.location)
+                record.assert_not_called()
 
         asset = self.client.get("/office/assets/writer_app.png")
         self.assertEqual(asset.status_code, 200)

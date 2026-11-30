@@ -173,6 +173,7 @@ def home():
         forms_count=len(DAYCARE_FORMS),
         featured_forms=DAYCARE_FORMS[:6],
         monthly_limits=MONTHLY_LIMITS_2026,
+        office_version=OFFICE_APP_VERSION,
     )
 
 
@@ -415,7 +416,7 @@ def download_office_setup():
     if target_kind not in ("exe", "msi"):
         target_kind = "exe"
 
-    if not current_app.config.get("TESTING"):
+    if request.method == "GET" and not current_app.config.get("TESTING"):
         record_office_download(
             org_name=org_res,
             user_count=int(users_res),

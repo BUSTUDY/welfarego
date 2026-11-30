@@ -2,7 +2,7 @@
 {% block title %}사회복지시설 무료 오피스 다운로드 (Welfarego OFFICE) | 웰페어고{% endblock %}
 {% block description %}영세 사회복지시설·주야간보호센터가 상용 오피스 구매 비용과 저작권 단속 걱정 없이 무료로 사용할 수 있는 오픈소스 기반 무료 오피스(MPL-2.0) 설치 안내, 리본 UI 체험, 정품 라이선스 확인서 발급.{% endblock %}
 {% block og_title %}사회복지시설 무료 오피스 다운로드 (Welfarego OFFICE) | 웰페어고{% endblock %}
-{% block og_description %}비용·저작권 걱정 없는 사회복지시설 무료 오피스. Word·Excel·PowerPoint 문서 지원, 한국어 모던 리본 UI, PC 대수 무제한 평생 무료 및 정품 라이선스 확인서 발급.{% endblock %}
+{% block og_description %}사회복지시설 무료 오피스. 새 시작 화면에서 문서·스프레드시트·프레젠테이션 열기, 한국어 리본 UI 및 라이선스 확인서 발급.{% endblock %}
 {% block og_image %}{{ site_base }}/static/og/welfarego-office-2026.png{% endblock %}
 {% block og_image_alt %}Welfarego OFFICE — 비용·저작권 걱정 없는 사회복지시설 무료 오피스{% endblock %}
 
@@ -39,12 +39,13 @@
           <div id="dlFormError" role="alert" style="margin-top:7px;font-size:0.77rem;font-weight:700;color:#fde68a;{% if not dl_err %}display:none;{% endif %}">{{ dl_err }}</div>
         </form>
         <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;">
+          <a class="btn btn-ghost-dark" style="padding:8px 14px;font-size:0.82rem;" href="#office-start-screen">새 시작 화면 보기</a>
           <a class="btn btn-ghost-dark" style="padding:8px 14px;font-size:0.82rem;" href="/office/preview">모던 리본 UI 미리 체험하기</a>
           <a class="btn btn-ghost-dark" style="padding:8px 14px;font-size:0.82rem;" href="#officeCertSection">정품 라이선스 확인서 발급 &darr;</a>
         </div>
         <p style="font-size:0.74rem;color:#bfdbfe;margin-top:10px;">
           {% if has_custom_exe %}
-          Windows 10/11 64비트 통합 원클릭 설치파일(.exe · 약 358MB) · 한국어/영문 · 모던 리본 UI 기본 적용 · 상단 [실무포털·서식] 바로가기 자동 탑재
+          Windows 10/11 64비트 통합 설치파일(.exe) · 한국어/영문 · 새 시작 화면 · 모던 리본 UI · 실무서식 바로가기
           {% else %}
           ※ 공식 한국어 64비트 설치 파일 다운로드 페이지로 연결됩니다.
           {% endif %}
@@ -90,7 +91,7 @@
       <p style="font-size:0.78rem;color:var(--gov-slate-600);flex:1;line-height:1.6;">사회복지사·요양보호사·사무원 PC에 설치해 <code>.docx</code>, <code>.xlsx</code>, <code>.pptx</code> 문서를 바로 열고 PDF로 저장할 수 있습니다.</p>
       <div style="display:flex;flex-wrap:wrap;gap:6px;padding-top:6px;">
         <a class="btn btn-sm btn-primary" href="#officeDownloadForm" id="btnFocusOfficeDl">기관명 입력 후 다운로드 &uarr;</a>
-        <a class="btn btn-sm" href="{{ brand.release_notes_url }}" target="_blank" rel="noopener noreferrer">GitHub 릴리스</a>
+        <a class="btn btn-sm" href="{{ brand.release_notes_url.rstrip('/') }}/tag/v{{ brand.package_version }}" target="_blank" rel="noopener noreferrer">GitHub 릴리스</a>
       </div>
     </article>
 
@@ -114,6 +115,19 @@
         <a class="btn btn-sm" href="https://download.documentfoundation.org/libreoffice/src/{{ brand.upstream_engine_version }}/" target="_blank" rel="noopener noreferrer">상위 원본 소스</a>
       </div>
     </article>
+  </section>
+
+  <section class="gov-card" id="office-start-screen">
+    <div class="gov-card-head">
+      <div>
+        <h2>새 시작 화면</h2>
+        <p class="gov-card-sub">바탕 화면의 Welfarego OFFICE를 열면 문서·스프레드시트·프레젠테이션을 시작하거나 최근 문서와 기존 파일을 열 수 있습니다.</p>
+      </div>
+    </div>
+    <img src="{{ url_for('static', filename='office/start-screen-26.8.3.png') }}"
+         alt="문서, 스프레드시트, 프레젠테이션 카드와 파일 열기, 최근 문서 목록을 보여 주는 Welfarego OFFICE 시작 화면"
+         width="1136" height="740" loading="lazy" decoding="async"
+         style="display:block;width:100%;max-width:960px;height:auto;border:1px solid var(--gov-slate-200);border-radius:12px;margin:0 auto;">
   </section>
 
   <!-- 정품 라이선스 확인서 발급 -->
