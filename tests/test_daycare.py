@@ -38,7 +38,7 @@ class DaycareAndOfficeTests(unittest.TestCase):
         self.assertIn("백업 불러오기", html)
 
     def test_backup_menu_and_assets_are_served_on_every_page(self):
-        for path in ("/", "/tools", "/about"):
+        for path in ("/daycare", "/tools", "/about"):
             html = self.client.get(path).get_data(as_text=True)
             self.assertIn("data-backup-open", html)
             self.assertIn("js/backup.js", html)
@@ -52,8 +52,23 @@ class DaycareAndOfficeTests(unittest.TestCase):
         for needle in ("fetch(", "XMLHttpRequest", "sendBeacon", "WebSocket"):
             self.assertNotIn(needle, src)
 
+    def test_workspace_directory_and_tools(self):
+        home = self.client.get("/").get_data(as_text=True)
+        for path in ("/daycare", "/office", "/convert", "/design", "/writer"):
+            self.assertIn(f'href="{path}"', home)
+        self.assertNotIn('id="homeSearchForm"', home)
+        self.assertIn('id="homeSearchForm"', self.client.get("/daycare").get_data(as_text=True))
+        self.assertIn("miniPaint", self.client.get("/design").get_data(as_text=True))
+        self.assertIn("svgedit@7.4.2", self.client.get("/design?mode=vector").get_data(as_text=True))
+        for asset in ("/static/rhwp/index.html", "/static/rhwp/notices/rhwp-LICENSE.txt",
+                      "/static/workspace-vendor/pdfjs-dist/legacy/build/pdf.worker.min.mjs",
+                      "/static/workspace-vendor/pdf-lib/dist/pdf-lib.min.js",
+                      "/static/workspace-vendor/fflate/esm/browser.js"):
+            with self.client.get(asset) as response:
+                self.assertEqual(response.status_code, 200, asset)
+
     def test_homepage_uses_gov_portal_design_and_links_to_subsites(self):
-        resp = self.client.get("/")
+        resp = self.client.get("/daycare")
         self.assertEqual(resp.status_code, 200)
         html = resp.get_data(as_text=True)
         for path in ("/evaluation", "/operations", "/forms", "/office", "/about"):
@@ -105,7 +120,7 @@ class DaycareAndOfficeTests(unittest.TestCase):
         self.assertIn('href="/evaluation#indicator-8"', forms_html)
         self.assertNotIn('href="https://www.longtermcare.or.kr"', forms_html)
 
-        home_html = self.client.get("/").get_data(as_text=True)
+        home_html = self.client.get("/daycare").get_data(as_text=True)
         self.assertNotIn('href="https://www.longtermcare.or.kr"', home_html)
 
         for form in DAYCARE_FORMS:

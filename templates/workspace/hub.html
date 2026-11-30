@@ -1,0 +1,22 @@
+{% extends 'workspace/base.html' %}
+{% block main %}
+<div class="page-heading"><h1>사회복지 실무 도구</h1><p>시설 운영 자료를 찾고, 업무에 필요한 문서와 이미지를 만드세요.</p></div>
+<section class="feature">
+  <div class="feature-copy"><span class="edition">2026 시설 실무 매뉴얼</span><h2>주·야간보호시설<br>평가·운영·서식</h2>
+    <p>정기평가 36개 지표부터 현장에서 쓰는 표준서식까지.</p>
+    <a class="feature-open" href="/daycare">시설 실무 홈 열기</a>
+  </div>
+  <div class="binders" aria-hidden="true"><i class="book back"></i><i class="book middle"></i><i class="book front"><b>2026</b><em>시설 운영<br>매뉴얼</em><span></span></i></div>
+</section>
+<section aria-labelledby="tools-title"><h2 class="section-title" id="tools-title">업무 프로그램</h2>
+<div class="cards">
+{% for path,theme,token,name,detail in [
+('/office','office','W','Welfarego OFFICE','문서·스프레드시트·프레젠테이션용 오피스 설치'),
+('/convert','convert','⇄','파일 변환','PDF 페이지를 이미지로, 여러 장의 사진을 한 PDF로'),
+('/design','design','✎','디자인 편집실','사진 보정·레이어 편집과 SVG 벡터 드로잉'),
+('/writer','writer','가','한글 문서 편집','업무 문서 작성과 한글 파일 편집·저장')
+] %}
+<a class="card {{ theme }}" href="{{ path }}"><span class="appicon" aria-hidden="true">{{ token }}</span><span><strong>{{ name }}</strong><small>{{ detail }}</small></span></a>
+{% endfor %}</div></section>
+{% endblock %}
+{% block scripts %}<script>if (['#search','#quickTitle','#statusTitle','#policyTitle','#formTitle','#agencyTitle','#toolsHubTitle','#homeChecklistBanner','#homeDomainStrip'].includes(location.hash)) location.replace('/daycare'+location.search+location.hash);</script>{% endblock %}

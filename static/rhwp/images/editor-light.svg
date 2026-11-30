@@ -1,0 +1,209 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1060" height="980" fill="none" stroke="#324d60" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<g transform="translate(0 0) scale(.666667)">
+  <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" />
+  <path d="M14 2v4a2 2 0 0 0 2 2h4" />
+  <path d="M9 15h6" />
+  <path d="M12 18v-6" />
+</g>
+<g transform="translate(40 0) scale(.666667)">
+  <path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" />
+  <path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7" />
+  <path d="M7 3v4a1 1 0 0 0 1 1h7" />
+</g>
+<g transform="translate(120 0) scale(.666667)">
+  <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" />
+  <path d="M14 2v4a2 2 0 0 0 2 2h4" />
+  <path d="M12 18v-6" />
+  <path d="m9 15 3 3 3-3" />
+</g>
+<g transform="translate(160 0) scale(.666667)">
+  <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+  <path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6" />
+  <rect x="6" y="14" width="12" height="8" rx="1" />
+</g>
+<g transform="translate(200 0) scale(.666667)">
+  <path d="M14 2v4a2 2 0 0 0 2 2h4" />
+  <path d="m3.2 12.9-.9-.4" />
+  <path d="m3.2 15.1-.9.4" />
+  <path d="M4.677 21.5a2 2 0 0 0 1.313.5H18a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v2.5" />
+  <path d="m4.9 11.2-.4-.9" />
+  <path d="m4.9 16.8-.4.9" />
+  <path d="m7.5 10.3-.4.9" />
+  <path d="m7.5 17.7-.4-.9" />
+  <path d="m9.7 12.5-.9.4" />
+  <path d="m9.7 15.5-.9-.4" />
+  <circle cx="6" cy="14" r="3" />
+</g>
+<g transform="translate(0 40) scale(.666667)">
+  <path d="M9 14 4 9l5-5" />
+  <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11" />
+</g>
+<g transform="translate(40 40) scale(.666667)">
+  <path d="m15 14 5-5-5-5" />
+  <path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13" />
+</g>
+<g transform="translate(80 40) scale(.666667)">
+  <circle cx="6" cy="6" r="3" />
+  <path d="M8.12 8.12 12 12" />
+  <path d="M20 4 8.12 15.88" />
+  <circle cx="6" cy="18" r="3" />
+  <path d="M14.8 14.8 20 20" />
+</g>
+<g transform="translate(120 40) scale(.666667)">
+  <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+  <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+</g>
+<g transform="translate(160 40) scale(.666667)">
+  <path d="M15 2H9a1 1 0 0 0-1 1v2c0 .6.4 1 1 1h6c.6 0 1-.4 1-1V3c0-.6-.4-1-1-1Z" />
+  <path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2M16 4h2a2 2 0 0 1 2 2v2M11 14h10" />
+  <path d="m17 10 4 4-4 4" />
+</g>
+<g transform="translate(200 40) scale(.666667)">
+  <path d="M12.034 12.681a.498.498 0 0 1 .647-.647l9 3.5a.5.5 0 0 1-.033.943l-3.444 1.068a1 1 0 0 0-.66.66l-1.067 3.443a.5.5 0 0 1-.943.033z" />
+  <path d="M5 3a2 2 0 0 0-2 2" />
+  <path d="M19 3a2 2 0 0 1 2 2" />
+  <path d="M5 21a2 2 0 0 1-2-2" />
+  <path d="M9 3h1" />
+  <path d="M9 21h2" />
+  <path d="M14 3h1" />
+  <path d="M3 9v1" />
+  <path d="M21 9v2" />
+  <path d="M3 14v1" />
+</g>
+<g transform="translate(360 40) scale(.666667)">
+  <path d="M3 6h18" />
+  <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+  <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+  <line x1="10" x2="10" y1="11" y2="17" />
+  <line x1="14" x2="14" y1="11" y2="17" />
+</g>
+<g transform="translate(600 40) scale(.666667)">
+  <circle cx="11" cy="11" r="8" />
+  <path d="m21 21-4.3-4.3" />
+</g>
+<g transform="translate(640 40) scale(.666667)">
+  <path d="M14 14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2" />
+  <path d="M14 4a2 2 0 0 1 2-2" />
+  <path d="M16 10a2 2 0 0 1-2-2" />
+  <path d="M20 14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2" />
+  <path d="M20 2a2 2 0 0 1 2 2" />
+  <path d="M22 8a2 2 0 0 1-2 2" />
+  <path d="m3 7 3 3 3-3" />
+  <path d="M6 10V5a 3 3 0 0 1 3-3h1" />
+  <rect x="2" y="14" width="8" height="8" rx="2" />
+</g>
+<g transform="translate(680 40) scale(.666667)">
+  <line x1="21" x2="14" y1="4" y2="4" />
+  <line x1="10" x2="3" y1="4" y2="4" />
+  <line x1="21" x2="12" y1="12" y2="12" />
+  <line x1="8" x2="3" y1="12" y2="12" />
+  <line x1="21" x2="16" y1="20" y2="20" />
+  <line x1="12" x2="3" y1="20" y2="20" />
+  <line x1="14" x2="14" y1="2" y2="6" />
+  <line x1="8" x2="8" y1="10" y2="14" />
+  <line x1="16" x2="16" y1="18" y2="22" />
+</g>
+<g transform="translate(520 80) scale(.666667)">
+  <path d="M12 3v18" />
+  <path d="M3 12h18" />
+  <rect x="3" y="3" width="18" height="18" rx="2" />
+</g>
+<g transform="translate(0 120) scale(.666667)">
+  <path d="M8.3 10a.7.7 0 0 1-.626-1.079L11.4 3a.7.7 0 0 1 1.198-.043L16.3 8.9a.7.7 0 0 1-.572 1.1Z" />
+  <rect x="3" y="14" width="7" height="7" rx="1" />
+  <circle cx="17.5" cy="17.5" r="3.5" />
+</g>
+<g transform="translate(40 120) scale(.666667)">
+  <rect width="18" height="18" x="3" y="3" rx="2" ry="2" />
+  <circle cx="9" cy="9" r="2" />
+  <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
+</g>
+<g transform="translate(80 120) scale(.666667)">
+  <path d="M12 3v18" />
+  <rect width="18" height="18" x="3" y="3" rx="2" />
+  <path d="M3 9h18" />
+  <path d="M3 15h18" />
+</g>
+<g transform="translate(120 120) scale(.666667)">
+  <path d="M5 4h1a3 3 0 0 1 3 3 3 3 0 0 1 3-3h1" />
+  <path d="M13 20h-1a3 3 0 0 1-3-3 3 3 0 0 1-3 3H5" />
+  <path d="M5 16H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h1" />
+  <path d="M13 8h7a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-7" />
+  <path d="M9 7v10" />
+</g>
+<g transform="translate(160 120) scale(.666667)">
+  <path d="M3 20h4.5a.5.5 0 0 0 .5-.5v-.282a.52.52 0 0 0-.247-.437 8 8 0 1 1 8.494-.001.52.52 0 0 0-.247.438v.282a.5.5 0 0 0 .5.5H21" />
+</g>
+<g transform="translate(200 120) scale(.666667)">
+  <path d="M9 17H7A5 5 0 0 1 7 7h2" />
+  <path d="M15 7h2a5 5 0 1 1 0 10h-2" />
+  <line x1="8" x2="16" y1="12" y2="12" />
+</g>
+<g transform="translate(40 160) scale(.666667)">
+  <rect width="18" height="18" x="3" y="3" rx="2" />
+  <path d="M3 9h18" />
+</g>
+<g transform="translate(80 160) scale(.666667)">
+  <rect width="18" height="18" x="3" y="3" rx="2" />
+  <path d="M3 15h18" />
+</g>
+<g transform="translate(120 160) scale(.666667)">
+  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+</g>
+<g transform="translate(160 160) scale(.666667)">
+  <path d="M16 12H3" />
+  <path d="M16 18H3" />
+  <path d="M10 6H3" />
+  <path d="M21 18V8a2 2 0 0 0-2-2h-5" />
+  <path d="m16 8-2-2 2-2" />
+</g>
+<g transform="translate(200 160) scale(.666667)">
+  <path d="M16 12H3" />
+  <path d="M16 6H3" />
+  <path d="M10 18H3" />
+  <path d="M21 6v10a2 2 0 0 1-2 2h-5" />
+  <path d="m16 16-2 2 2 2" />
+</g>
+<g transform="translate(1040 240) scale(.666667)">
+  <circle cx="12" cy="12" r="10" />
+  <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+  <path d="M12 17h.01" />
+</g>
+<g transform="translate(480 320) scale(.666667)">
+  <polyline points="4 7 4 4 20 4 20 7" />
+  <line x1="9" x2="15" y1="20" y2="20" />
+  <line x1="12" x2="12" y1="4" y2="20" />
+</g>
+<g transform="translate(520 320) scale(.666667)">
+  <path d="M15 12H3" />
+  <path d="M17 18H3" />
+  <path d="M21 6H3" />
+</g>
+<g transform="translate(0 400) scale(.666667)">
+  <path d="m14.622 17.897-10.68-2.913" />
+  <path d="M18.376 2.622a1 1 0 1 1 3.002 3.002L17.36 9.643a.5.5 0 0 0 0 .707l.944.944a2.41 2.41 0 0 1 0 3.408l-.944.944a.5.5 0 0 1-.707 0L8.354 7.348a.5.5 0 0 1 0-.707l.944-.944a2.41 2.41 0 0 1 3.408 0l.944.944a.5.5 0 0 0 .707 0z" />
+  <path d="M9 8c-1.804 2.71-3.97 3.46-6.583 3.948a.507.507 0 0 0-.302.819l7.32 8.883a1 1 0 0 0 1.185.204C12.735 20.405 16 16.792 16 15" />
+</g>
+<g transform="translate(0 960) scale(.666667)">
+  <circle cx="11" cy="11" r="8" />
+  <line x1="21" x2="16.65" y1="21" y2="16.65" />
+  <line x1="8" x2="14" y1="11" y2="11" />
+</g>
+<g transform="translate(40 960) scale(.666667)">
+  <circle cx="11" cy="11" r="8" />
+  <line x1="21" x2="16.65" y1="21" y2="16.65" />
+  <line x1="11" x2="11" y1="8" y2="14" />
+  <line x1="8" x2="14" y1="11" y2="11" />
+</g>
+<g transform="translate(80 960) scale(.666667)">
+  <path d="m18 8 4 4-4 4" />
+  <path d="M2 12h20" />
+  <path d="m6 8-4 4 4 4" />
+</g>
+<g transform="translate(120 960) scale(.666667)">
+  <path d="M8 3H5a2 2 0 0 0-2 2v3" />
+  <path d="M21 8V5a2 2 0 0 0-2-2h-3" />
+  <path d="M3 16v3a2 2 0 0 0 2 2h3" />
+  <path d="M16 21h3a2 2 0 0 0 2-2v-3" />
+</g>
+</svg>
