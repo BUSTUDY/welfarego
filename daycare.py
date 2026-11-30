@@ -108,8 +108,8 @@ def _load_office_brand():
     except (OSError, ValueError):
         return {
             "product_name": "Welfarego OFFICE",
-            "package_version": "26.2.9",
-            "upstream_engine_version": "26.2.7",
+            "package_version": "26.8.3",
+            "upstream_engine_version": "26.8.3",
             "release_notes_url": "https://github.com/BUSTUDY/welfarego/releases",
         }
 
@@ -320,7 +320,7 @@ def download_forms_bundle():
     )
 
 
-OFFICE_APP_VERSION = "26.2.9"
+OFFICE_APP_VERSION = "26.8.3"
 DEFAULT_OFFICE_EXE_URL = (
     "https://github.com/BUSTUDY/welfarego/releases/download/"
     f"v{OFFICE_APP_VERSION}/WelfaregoOFFICE_{OFFICE_APP_VERSION}_Setup_x64.exe"

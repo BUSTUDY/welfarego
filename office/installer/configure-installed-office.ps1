@@ -1,6 +1,6 @@
 param(
     [string]$PayloadDir = $PSScriptRoot,
-    [string]$AppVersion = "26.2.9",
+    [string]$AppVersion = "26.8.3",
     [string]$CreateDesktopShortcut = "1"
 )
 
@@ -32,7 +32,7 @@ function Set-CleanLabel([System.Xml.XmlElement]$Obj, [string]$NewText) {
 function Insert-RibbonTab(
     [xml]$Doc,
     [System.Xml.XmlElement]$TabControl,
-    [string]$BeforePageId,
+    [string[]]$BeforePageIds,
     [string]$TabIdPrefix,
     [string]$TabLabelText,
     [array]$Groups
@@ -162,7 +162,7 @@ function Insert-RibbonTab(
     foreach ($ch in $TabControl.ChildNodes) {
         if ($ch.Name -eq "child" -and -not $ch.HasAttribute("type")) {
             $obj = $ch.SelectSingleNode("object")
-            if ($null -ne $obj -and $obj.GetAttribute("id") -eq $BeforePageId) {
+            if ($null -ne $obj -and $obj.GetAttribute("id") -in $BeforePageIds) {
                 $refNode = $ch
                 break
             }
@@ -386,6 +386,7 @@ $koDesign      = U "\uB514\uC790\uC778"
 $koLayout      = U "\uB808\uC774\uC544\uC6C3"
 $koPageLayout  = U "\uD398\uC774\uC9C0 \uB808\uC774\uC544\uC6C3"
 $koFormulas    = U "\uC218\uC2DD"
+$koFunctions   = U "\uD568\uC218"
 $koData        = U "\uB370\uC774\uD130"
 $koRefs        = U "\uCC38\uC870"
 $koTransitions = U "\uD654\uBA74 \uC804\uD658"
@@ -417,10 +418,12 @@ $commonTabLabels = @{
     "FileLabel"       = $koFile
     "HomeLabel"       = $koHome
     "InsertLabel"     = $koInsert
+    "DesignLabel"     = $koDesign
     "LayoutLabel"     = $koLayout
     "PageLabel"       = $koPage
     "ReferencesLabel" = $koRefs
     "DataLabel"       = $koData
+    "FunctionsLabel1" = $koFunctions
     "SlideShowLabel"  = $koSlideShow
     "ReviewLabel"     = $koReview
     "ViewLabel"       = $koView
@@ -480,6 +483,7 @@ foreach ($mod in @("swriter", "scalc", "simpress", "sdraw")) {
         $doc.PreserveWhitespace = $true
         $doc.XmlResolver = $null
         $doc.Load($uiOrig)
+        $hasImpressDesignTab = $mod -eq "simpress" -and $null -ne $doc.SelectSingleNode("//object[@id='DesignLabel']")
 
         # (a) Translate ALL tab labels to crisp Korean
         foreach ($kv in $commonTabLabels.GetEnumerator()) {
@@ -487,7 +491,7 @@ foreach ($mod in @("swriter", "scalc", "simpress", "sdraw")) {
             if ($null -ne $lblObj) {
                 $txt = $kv.Value
                 if ($mod -eq "scalc" -and $kv.Key -eq "LayoutLabel") { $txt = $koPageLayout }
-                if ($mod -eq "simpress" -and $kv.Key -eq "LayoutLabel") { $txt = $koDesign }
+                if ($mod -eq "simpress" -and -not $hasImpressDesignTab -and $kv.Key -eq "LayoutLabel") { $txt = $koDesign }
                 Set-CleanLabel $lblObj $txt
             }
         }
@@ -497,7 +501,7 @@ foreach ($mod in @("swriter", "scalc", "simpress", "sdraw")) {
             $pLbl = $mb.SelectSingleNode("property[@name='label']")
             if ($null -ne $pLbl -and $menuBtnTextMap.ContainsKey($pLbl.InnerText)) {
                 $txt = $menuBtnTextMap[$pLbl.InnerText]
-                if ($mod -eq "simpress" -and $pLbl.InnerText -eq "_Layout") { $txt = $koDesign }
+                if ($mod -eq "simpress" -and -not $hasImpressDesignTab -and $pLbl.InnerText -eq "_Layout") { $txt = $koDesign }
                 if ($mod -eq "scalc" -and $pLbl.InnerText -eq "_Layout") { $txt = $koPageLayout }
                 Set-CleanLabel $mb $txt
             }
@@ -524,7 +528,7 @@ foreach ($mod in @("swriter", "scalc", "simpress", "sdraw")) {
                     @(".uno:ShowPrecedents", ".uno:ShowDependents", ".uno:ClearArrows", ".uno:AuditingFillMode"),
                     @(".uno:Calculate", ".uno:CalculateHard", ".uno:AutomaticCalculation")
                 )
-                Insert-RibbonTab $doc $tabCtrl "Data Tab" "WelfaregoFormulas" $koFormulas $formulaGroups
+                Insert-RibbonTab $doc $tabCtrl @("Data Tab", "phbData") "WelfaregoFormulas" $koFormulas $formulaGroups
                 Renumber-TabPositions $doc $tabCtrl
             }
             elseif ($mod -eq "simpress") {
@@ -537,8 +541,9 @@ foreach ($mod in @("swriter", "scalc", "simpress", "sdraw")) {
                     @(".uno:CustomAnimation", ".uno:PresentationCurrentSlide", ".uno:Presentation"),
                     @(".uno:DrawText", ".uno:BasicShapes", ".uno:ArrowShapes", ".uno:SymbolShapes", ".uno:InsertGraphic", ".uno:InsertObjectChart")
                 )
-                Insert-RibbonTab $doc $tabCtrl "Slide Show Tab" "WelfaregoTransitions" $koTransitions $transGroups
-                Insert-RibbonTab $doc $tabCtrl "Slide Show Tab" "WelfaregoAnimations" $koAnimations $animGroups
+                $slideShowPageIds = @("Slide Show Tab", "SlideShow")
+                Insert-RibbonTab $doc $tabCtrl $slideShowPageIds "WelfaregoTransitions" $koTransitions $transGroups
+                Insert-RibbonTab $doc $tabCtrl $slideShowPageIds "WelfaregoAnimations" $koAnimations $animGroups
                 Renumber-TabPositions $doc $tabCtrl
             }
         }
@@ -552,7 +557,7 @@ foreach ($mod in @("swriter", "scalc", "simpress", "sdraw")) {
         }
 
         if ($mod -in @("swriter", "scalc")) {
-            $homeBox = $doc.SelectSingleNode("//object[@id='Home']")
+            $homeBox = $doc.SelectSingleNode("//object[@class='sfxlo-PriorityMergedHBox' and (@id='Home' or @id='pmhbHome')]")
             $existingHomeAddon = $doc.SelectSingleNode("//object[@id='WelfaregoHomeAddons']")
             if (($null -ne $homeBox) -and ($null -eq $existingHomeAddon)) {
                 $childNode = $doc.CreateElement("child")

@@ -118,7 +118,7 @@
         <tr><th>발급 확인 번호</th><td><strong>제 {{ cert_no }} 호</strong></td></tr>
         <tr><th>사용 기관명</th><td><strong>{{ org_name }}</strong></td></tr>
         <tr><th>시설장(대표자)</th><td>{{ rep_name }}</td></tr>
-        <tr><th>사용 소프트웨어</th><td>{{ brand.product_name }} {{ brand.package_version }} (LibreOffice {{ brand.upstream_engine_version or '26.2.7' }} 기반, Windows 64-bit)</td></tr>
+        <tr><th>사용 소프트웨어</th><td>{{ brand.product_name }} {{ brand.package_version }} (LibreOffice {{ brand.upstream_engine_version }} 기반, Windows 64-bit)</td></tr>
         <tr><th>적용 라이선스</th><td><strong>Mozilla Public License Version 2.0 (MPL-2.0)</strong> (일부 서드파티 LGPLv3·Apache-2.0 포함)</td></tr>
         <tr><th>설치 인원</th><td><strong>{{ user_count }}명</strong> (기관 내 업무용 PC 자유 설치 · 영구 무료)</td></tr>
         <tr><th>발급(확인)일자</th><td>{{ today.strftime('%Y년 %m월 %d일') }}</td></tr>

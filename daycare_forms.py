@@ -696,6 +696,7 @@ DAYCARE_FORMS = [
     },
     {
         "slug": "staff-training-human-rights-log",
+        "docx_compact": True,
         "no": "16",
         "folder": "04_기관운영_인권_안전_감염",
         "category": "기관운영·인권·안전·감염",
@@ -776,6 +777,7 @@ DAYCARE_FORMS = [
     },
     {
         "slug": "ventilation-fire-disaster-log",
+        "docx_compact": True,
         "no": "18",
         "folder": "04_기관운영_인권_안전_감염",
         "category": "기관운영·인권·안전·감염",
@@ -931,10 +933,17 @@ def _clean_org(org_name, org_code):
 def build_form_docx(form, org_name="", org_code=""):
     """표준 OOXML(.docx) 문서를 메모리에서 생성하여 바이트로 반환한다."""
     inst_name, inst_code = _clean_org(org_name, org_code)
+    table_width = 9600
+    # 내용이 한 페이지 끝에 걸치는 서식은 글자 크기를 유지하고 세로 여백만 줄인다.
+    compact = form.get("docx_compact")
+    cell_vertical_margin = 60 if compact else 80
+    page_vertical_margin = 880 if compact else 900
 
     def w_p(text, bold=False, size=20, color="1D242B", align="left", space_after=80):
         jc = f'<w:jc w:val="{align}"/>' if align != "left" else ""
         b_tag = "<w:b/><w:bCs/>" if bold else ""
+        # 글자 크기의 140%를 twip으로 지정해 Word와 Writer의 줄 높이 차이를 줄인다.
+        line_height = size * 14
         lines = str(text).split("\n")
         runs = []
         for idx, line in enumerate(lines):
@@ -945,7 +954,8 @@ def build_form_docx(form, org_name="", org_code=""):
                 f'{br}<w:t xml:space="preserve">{xe(line)}</w:t></w:r>'
             )
         return (
-            f'<w:p><w:pPr>{jc}<w:spacing w:before="40" w:after="{space_after}" w:line="276" w:lineRule="auto"/></w:pPr>'
+            f'<w:p><w:pPr><w:spacing w:before="40" w:after="{space_after}" w:line="{line_height}" '
+            f'w:lineRule="exact"/>{jc}</w:pPr>'
             + "".join(runs)
             + "</w:p>"
         )
@@ -954,13 +964,14 @@ def build_form_docx(form, org_name="", org_code=""):
         shd = f'<w:shd w:val="clear" w:color="auto" w:fill="{shade}"/>' if shade else ""
         return (
             f'<w:tc><w:tcPr><w:tcW w:w="{width_dxa}" w:type="dxa"/>{shd}'
-            f'<w:tcMar><w:top w:w="80" w:type="dxa"/><w:bottom w:w="80" w:type="dxa"/>'
+            f'<w:tcMar><w:top w:w="{cell_vertical_margin}" w:type="dxa"/>'
+            f'<w:bottom w:w="{cell_vertical_margin}" w:type="dxa"/>'
             f'<w:left w:w="110" w:type="dxa"/><w:right w:w="110" w:type="dxa"/></w:tcMar>'
             f'<w:vAlign w:val="center"/></w:tcPr>'
             f'{w_p(text, bold=bold, size=size, align=align, space_after=20)}</w:tc>'
         )
 
-    def w_table(rows_xml):
+    def w_table(rows_xml, column_widths):
         borders = (
             '<w:tblBorders>'
             '<w:top w:val="single" w:sz="8" w:space="0" w:color="003675"/>'
@@ -971,7 +982,15 @@ def build_form_docx(form, org_name="", org_code=""):
             '<w:insideV w:val="single" w:sz="4" w:space="0" w:color="CBD5E1"/>'
             '</w:tblBorders>'
         )
-        return f'<w:tbl><w:tblPr><w:tblW w:w="9600" w:type="dxa"/>{borders}</w:tblPr>{"".join(rows_xml)}</w:tbl>'
+        grid = "".join(f'<w:gridCol w:w="{width}"/>' for width in column_widths)
+        return (
+            f'<w:tbl><w:tblPr><w:tblW w:w="{table_width}" w:type="dxa"/>{borders}</w:tblPr>'
+            f'<w:tblGrid>{grid}</w:tblGrid>{"".join(rows_xml)}</w:tbl>'
+        )
+
+    def even_column_widths(count):
+        width, remainder = divmod(table_width, count)
+        return [width + (index < remainder) for index in range(count)]
 
     body_parts = []
     # 상단 배지 및 제목
@@ -990,35 +1009,39 @@ def build_form_docx(form, org_name="", org_code=""):
     # 기본 정보 테이블
     if form.get("info_rows"):
         info_tr = []
+        info_widths = []
         for row in form["info_rows"]:
-            pair_count = len(row)
-            total_w = 9600
-            pair_w = total_w // pair_count
-            lbl_w = int(pair_w * 0.38)
-            val_w = pair_w - lbl_w
+            row_widths = []
             cells = []
-            for lbl, val in row:
+            for (lbl, val), pair_w in zip(row, even_column_widths(len(row))):
+                lbl_w = int(pair_w * 0.38)
+                val_w = pair_w - lbl_w
+                row_widths.extend((lbl_w, val_w))
                 cells.append(w_cell(lbl, lbl_w, bold=True, shade="EEF4FB", size=18))
                 cells.append(w_cell(val, val_w, bold=False, size=18))
+            if not info_widths:
+                info_widths = row_widths
             info_tr.append(f"<w:tr>{''.join(cells)}</w:tr>")
-        body_parts.append(w_table(info_tr))
+        body_parts.append(w_table(info_tr, info_widths))
         body_parts.append(w_p("", size=10, space_after=80))
 
     # 본문 테이블들
     for tbl in form["tables"]:
         body_parts.append(w_p(f"■ {tbl['caption']}", bold=True, size=21, color="002552", space_after=60))
-        col_cnt = len(tbl["headers"])
-        col_w = 9600 // col_cnt
+        column_widths = even_column_widths(len(tbl["headers"]))
         trs = []
-        hdr_cells = [w_cell(h, col_w, bold=True, shade="EEF4FB", align="center", size=18) for h in tbl["headers"]]
+        hdr_cells = [
+            w_cell(header, width, bold=True, shade="EEF4FB", align="center", size=18)
+            for header, width in zip(tbl["headers"], column_widths)
+        ]
         trs.append(f"<w:tr><w:trPr><w:tblHeader/></w:trPr>{''.join(hdr_cells)}</w:tr>")
         for r in tbl["rows"]:
             row_cells = [
-                w_cell(val, col_w, bold=(idx == 0), shade=("F8FAFC" if idx == 0 else ""), size=18)
-                for idx, val in enumerate(r)
+                w_cell(val, width, bold=(idx == 0), shade=("F8FAFC" if idx == 0 else ""), size=18)
+                for idx, (val, width) in enumerate(zip(r, column_widths))
             ]
             trs.append(f"<w:tr>{''.join(row_cells)}</w:tr>")
-        body_parts.append(w_table(trs))
+        body_parts.append(w_table(trs, column_widths))
         body_parts.append(w_p("", size=10, space_after=80))
 
     # 2026 평가 필수 체크포인트
@@ -1028,11 +1051,14 @@ def build_form_docx(form, org_name="", org_code=""):
 
     # 결재/서명란
     sigs = form.get("signatures") or ["담당자", "시설장"]
-    sig_w = 9600 // len(sigs)
-    sig_hdr = "".join(w_cell(s, sig_w, bold=True, shade="F1F5F9", align="center", size=18) for s in sigs)
-    sig_val = "".join(w_cell("\n(서명 / 인)\n", sig_w, align="center", size=17) for _ in sigs)
+    sig_widths = even_column_widths(len(sigs))
+    sig_hdr = "".join(
+        w_cell(label, width, bold=True, shade="F1F5F9", align="center", size=18)
+        for label, width in zip(sigs, sig_widths)
+    )
+    sig_val = "".join(w_cell("\n(서명 / 인)\n", width, align="center", size=17) for width in sig_widths)
     body_parts.append(w_p("", size=10, space_after=60))
-    body_parts.append(w_table([f"<w:tr>{sig_hdr}</w:tr>", f"<w:tr>{sig_val}</w:tr>"]))
+    body_parts.append(w_table([f"<w:tr>{sig_hdr}</w:tr>", f"<w:tr>{sig_val}</w:tr>"], sig_widths))
     body_parts.append(
         w_p(
             f"작성기관: {inst_name}  |  웰페어고(welfarego.co.kr) 2026 주·야간보호 최신 표준서식",
@@ -1046,7 +1072,8 @@ def build_form_docx(form, org_name="", org_code=""):
     sect_pr = (
         '<w:sectPr>'
         '<w:pgSz w:w="11906" w:h="16838"/>'
-        '<w:pgMar w:top="900" w:right="900" w:bottom="900" w:left="900" w:header="450" w:footer="450" w:gutter="0"/>'
+        f'<w:pgMar w:top="{page_vertical_margin}" w:right="900" w:bottom="{page_vertical_margin}" '
+        'w:left="900" w:header="450" w:footer="450" w:gutter="0"/>'
         '</w:sectPr>'
     )
     document_xml = (
@@ -1074,7 +1101,7 @@ def build_form_docx(form, org_name="", org_code=""):
     )
     word_rels = (
         '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
-        '<Relationships xmlns="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
         '<Relationship Id="rId1" '
         'Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" '
         'Target="styles.xml"/></Relationships>'

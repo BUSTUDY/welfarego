@@ -1,16 +1,16 @@
 ; Welfarego OFFICE Bundle — Windows x64 One-Click Setup (.exe) Inno Setup 6 Script
-; Packages the official LibreOffice 26.2.7 Windows x64 MSI (MPL-2.0 / LGPLv3) together with:
+; Packages the official LibreOffice 26.8.3 Windows x64 MSI (MPL-2.0 / LGPLv3) together with:
 ;   1. Portal-matched Welfarego OFFICE branding & #2151C8 house+heart icons
 ;   2. Dedicated Control Panel uninstaller ("Welfarego OFFICE", hiding inner MSI)
 ;   3. Modern Tabbed Ribbon UI (notebookbar.ui) + Sukapura SVG default preset
 ;   4. Welfarego Practical Shortcuts on Home tab & [★ 실무포털·서식] Ribbon tab (voluntary-click only)
 
 #ifndef AppVersion
-  #define AppVersion "26.2.9"
+  #define AppVersion "26.8.3"
 #endif
 
 #ifndef MsiFile
-  #define MsiFile "..\dist\LibreOffice_26.2.7_Win_x86-64.msi"
+  #define MsiFile "..\dist\LibreOffice_26.8.3_Win_x86-64.msi"
 #endif
 
 #ifndef OutputDirPath
@@ -55,7 +55,7 @@ VersionInfoCompany=Welfarego
 VersionInfoProductName=Welfarego OFFICE
 VersionInfoProductVersion={#AppVersion}.0
 VersionInfoDescription=Welfarego OFFICE {#AppVersion} Windows x64 Setup (Modern Ribbon UI + Practical Shortcuts / MPL-2.0)
-VersionInfoCopyright=Derived from LibreOffice 26.2.7 (MPL-2.0 / LGPLv3). Branding, preset & shortcuts by Welfarego (MPL-2.0).
+VersionInfoCopyright=Derived from LibreOffice 26.8.3 (MPL-2.0 / LGPLv3). Branding, preset & shortcuts by Welfarego (MPL-2.0).
 
 [Languages]
 Name: "korean"; MessagesFile: "Korean.isl"

@@ -4,6 +4,10 @@
     manifest:full-path="Addons.xcu"/>
   <manifest:file-entry manifest:media-type="application/vnd.sun.star.configuration-data"
     manifest:full-path="ProtocolHandler.xcu"/>
+  <manifest:file-entry manifest:media-type="application/vnd.sun.star.configuration-data"
+    manifest:full-path="Jobs.xcu"/>
   <manifest:file-entry manifest:media-type="application/vnd.sun.star.uno-component;type=Python"
     manifest:full-path="welfarego_links.py"/>
+  <manifest:file-entry manifest:media-type="application/vnd.sun.star.uno-component;type=Python"
+    manifest:full-path="docx_compat_job.py"/>
 </manifest:manifest>
