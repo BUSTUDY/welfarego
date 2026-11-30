@@ -199,6 +199,14 @@ function Renumber-TabPositions([xml]$Doc, [System.Xml.XmlElement]$TabControl) {
     }
 }
 
+function Get-UpstreamBackup([string]$FilePath, [string]$EngineVersion) {
+    $backup = "$FilePath.$EngineVersion.orig"
+    if (-not (Test-Path -LiteralPath $backup)) {
+        Copy-Item -LiteralPath $FilePath -Destination $backup
+    }
+    return $backup
+}
+
 # 1. Locate installed LibreOffice directory
 $loCandidates = @(
     (Join-Path $env:ProgramFiles "LibreOffice")
@@ -218,6 +226,8 @@ $loDir = $loCandidates | Where-Object { Test-Path (Join-Path $_ "program\soffice
 if (-not $loDir) {
     throw "Core office installation not found under Program Files."
 }
+$versionInfo = (Get-Item -LiteralPath (Join-Path $loDir "program\soffice.exe")).VersionInfo
+$engineVersion = "{0}.{1}.{2}.{3}" -f $versionInfo.FileMajorPart, $versionInfo.FileMinorPart, $versionInfo.FileBuildPart, $versionInfo.FilePrivatePart
 
 $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 $installLog = Join-Path $loDir "welfarego-install.log"
@@ -276,13 +286,10 @@ if ((Test-Path $regResDir) -and (Test-Path (Join-Path $PayloadDir "welfarego-ko-
 }
 Log-Step "Deployed zz-welfarego-defaults.xcd and res/zz-welfarego-ko-labels.xcd."
 
-# 5. Clean CRLF update of bootstrap.ini & soffice.ini (using .orig backup for idempotency)
+# 5. Apply branding from the backups for the installed engine version.
 $bootstrapIni = Join-Path $loDir "program\bootstrap.ini"
 if (Test-Path $bootstrapIni) {
-    $bootstrapOrig = "$bootstrapIni.orig"
-    if (-not (Test-Path $bootstrapOrig)) {
-        Copy-Item -Path $bootstrapIni -Destination $bootstrapOrig -Force
-    }
+    $bootstrapOrig = Get-UpstreamBackup $bootstrapIni $engineVersion
     $bsLines = [System.IO.File]::ReadAllLines($bootstrapOrig, $utf8NoBom) | ForEach-Object {
         if ($_.StartsWith("UserInstallation=")) {
             'UserInstallation=$SYSUSERCONFIG/WelfaregoOffice/4'
@@ -298,10 +305,7 @@ if (-not (Test-Path $sofficeIni)) {
     $sofficeIni = Join-Path $loDir "program\sofficerc"
 }
 if (Test-Path $sofficeIni) {
-    $sofficeOrig = "$sofficeIni.orig"
-    if (-not (Test-Path $sofficeOrig)) {
-        Copy-Item -Path $sofficeIni -Destination $sofficeOrig -Force
-    }
+    $sofficeOrig = Get-UpstreamBackup $sofficeIni $engineVersion
     $soLines = [System.IO.File]::ReadAllLines($sofficeOrig, $utf8NoBom) | ForEach-Object {
         if ($_.StartsWith("ProgressBarColor=")) {
             "ProgressBarColor=96,165,250"
@@ -346,8 +350,7 @@ if ((Test-Path $unopkg) -and (Test-Path $oxtPath)) {
 $scUiPath = Join-Path $loDir "share\config\soffice.cfg\sfx\ui\startcenter.ui"
 if (Test-Path $scUiPath) {
     try {
-        $scOrig = "$scUiPath.orig"
-        if (-not (Test-Path $scOrig)) { Copy-Item -Path $scUiPath -Destination $scOrig -Force }
+        $scOrig = Get-UpstreamBackup $scUiPath $engineVersion
         $scDoc = New-Object System.Xml.XmlDocument
         $scDoc.PreserveWhitespace = $true
         $scDoc.XmlResolver = $null
@@ -476,8 +479,7 @@ foreach ($mod in @("swriter", "scalc", "simpress", "sdraw")) {
     if (-not (Test-Path $uiPath)) { continue }
 
     try {
-        $uiOrig = "$uiPath.orig"
-        if (-not (Test-Path $uiOrig)) { Copy-Item -Path $uiPath -Destination $uiOrig -Force }
+        $uiOrig = Get-UpstreamBackup $uiPath $engineVersion
 
         $doc = New-Object System.Xml.XmlDocument
         $doc.PreserveWhitespace = $true
