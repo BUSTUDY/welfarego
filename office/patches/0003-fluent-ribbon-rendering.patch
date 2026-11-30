@@ -2,15 +2,14 @@ diff --git a/include/vcl/tabctrl.hxx b/include/vcl/tabctrl.hxx
 index 2898753..42a73cd 100644
 --- a/include/vcl/tabctrl.hxx
 +++ b/include/vcl/tabctrl.hxx
-@@ -171,6 +171,8 @@ public:
-     virtual bool set_property(const OUString &rKey, const OUString &rValue) override;
+@@ -167,5 +167,7 @@ public:
+     virtual FactoryFunction GetUITestFactory() const override;
  
-     virtual void DumpAsPropertyTree(tools::JsonWriter&) override;
-+
+     virtual void queue_resize(StateChangedType eReason = StateChangedType::Layout) override;
+ 
 +    virtual bool IsModernRibbonStyle() const { return false; }
- };
- 
- class NotebookBar;
++
+     virtual bool set_property(const OUString &rKey, const OUString &rValue) override;
 @@ -190,6 +192,7 @@ public:
      Control* GetOpenMenu();
  
@@ -307,14 +306,11 @@ diff --git a/vcl/source/window/tabpage.cxx b/vcl/source/window/tabpage.cxx
 index 7fd7f70..192625f 100644
 --- a/vcl/source/window/tabpage.cxx
 +++ b/vcl/source/window/tabpage.cxx
-@@ -19,6 +19,7 @@
- 
+@@ -20,3 +20,4 @@
  #include <vcl/event.hxx>
  #include <vcl/layout.hxx>
 +#include <vcl/tabctrl.hxx>
  #include <vcl/tabpage.hxx>
- #include <vcl/bitmap.hxx>
- #include <vcl/settings.hxx>
 @@ -66,7 +67,10 @@ void TabPage::ImplInit( vcl::Window* pParent, WinBits nStyle )
  
      // if the tabpage is drawn (ie filled) by a native widget, make sure all controls will have transparent background

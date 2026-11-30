@@ -230,9 +230,7 @@ diff --git a/scp2/source/ooo/folderitem_ooo.ulf b/scp2/source/ooo/folderitem_ooo
 index 22f8a37..ffdae16 100644
 --- a/scp2/source/ooo/folderitem_ooo.ulf
 +++ b/scp2/source/ooo/folderitem_ooo.ulf
-@@ -26,4 +26,4 @@ en-US = "Open Document"
- en-US = "%PRODUCTNAME (Safe Mode)"
- 
+@@ -28,2 +28,2 @@
  [STR_FI_TOOLTIP_SOFFICE]
 -en-US = "LibreOffice, the office productivity suite provided by The Document Foundation. See https://www.documentfoundation.org"
 +en-US = "%PRODUCTNAME, a modern ribbon office productivity suite derived from LibreOffice."
