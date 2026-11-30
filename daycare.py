@@ -108,8 +108,8 @@ def _load_office_brand():
     except (OSError, ValueError):
         return {
             "product_name": "Welfarego OFFICE",
-            "package_version": "26.2.9",
-            "upstream_engine_version": "26.2.7",
+            "package_version": "26.8.3",
+            "upstream_engine_version": "26.8.3",
             "release_notes_url": "https://github.com/BUSTUDY/welfarego/releases",
         }
 
@@ -173,6 +173,7 @@ def home():
         forms_count=len(DAYCARE_FORMS),
         featured_forms=DAYCARE_FORMS[:6],
         monthly_limits=MONTHLY_LIMITS_2026,
+        office_version=OFFICE_APP_VERSION,
     )
 
 
@@ -320,7 +321,7 @@ def download_forms_bundle():
     )
 
 
-OFFICE_APP_VERSION = "26.2.9"
+OFFICE_APP_VERSION = "26.8.3"
 DEFAULT_OFFICE_EXE_URL = (
     "https://github.com/BUSTUDY/welfarego/releases/download/"
     f"v{OFFICE_APP_VERSION}/WelfaregoOFFICE_{OFFICE_APP_VERSION}_Setup_x64.exe"
@@ -415,7 +416,7 @@ def download_office_setup():
     if target_kind not in ("exe", "msi"):
         target_kind = "exe"
 
-    if not current_app.config.get("TESTING"):
+    if request.method == "GET" and not current_app.config.get("TESTING"):
         record_office_download(
             org_name=org_res,
             user_count=int(users_res),
@@ -446,7 +447,9 @@ def _build_mpl2_source_zip(ver):
         "patches",
         "config",
         "installer",
+        "launcher",
         "extensions",
+        "branding/icons/soffice.ico",
         "scripts",
     ]
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:

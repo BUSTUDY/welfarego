@@ -1,6 +1,6 @@
 # Third-Party Open Source Licenses
 
-Welfarego OFFICE distributes its Windows one-click installer (`WelfaregoOFFICE-Bundle.iss`) by packaging the official **LibreOffice 26.2.7 Windows x64 MSI** published by The Document Foundation (licensed primarily under **MPL-2.0**, together with its included **LGPLv3 / Apache-2.0 / MIT / BSD** third-party libraries) alongside original Welfarego branding, Korean Ribbon UI presets, and voluntary-click shortcut extensions under **MPL-2.0**.
+Welfarego OFFICE distributes its Windows one-click installer (`WelfaregoOFFICE-Bundle.iss`) by packaging the official **LibreOffice 26.8.3 Windows x64 MSI** published by The Document Foundation (licensed primarily under **MPL-2.0**, together with its included **LGPLv3 / Apache-2.0 / MIT / BSD** third-party libraries) alongside original Welfarego branding, Korean Ribbon UI presets, and voluntary-click shortcut extensions under **MPL-2.0**.
 
 Inside every installed copy of Welfarego OFFICE, LibreOffice's official generated license file (`C:\Program Files\LibreOffice\LICENSE.html` and `CREDITS.fodt`) lists the complete, exact license text for every compiled upstream library, and `C:\Program Files\LibreOffice\welfarego-legal\` stores Welfarego's `LICENSE`, `NOTICE`, `SOURCE-OFFER.md`, `THIRD-PARTY-LICENSES.md`, `PRIVACY.md`, and `INSTALLER-LICENSE-KO.txt`.
 
@@ -8,12 +8,12 @@ Inside every installed copy of Welfarego OFFICE, LibreOffice's official generate
 
 | Component | License | Upstream Project |
 | --- | --- | --- |
-| **LibreOffice 26.2.7 Core Engine** (`libreoffice-26.2.7.3`) | Mozilla Public License 2.0 (MPL-2.0) + included LGPLv3/Apache-2.0 components | https://download.documentfoundation.org/libreoffice/src/26.2.7/ |
+| **LibreOffice 26.8.3 Core Engine** (`libreoffice-26.8.3.1`) | Mozilla Public License 2.0 (MPL-2.0) + included LGPLv3/Apache-2.0 components | https://download.documentfoundation.org/libreoffice/src/26.8.3/ |
 | **Sukapura SVG Icon Theme** (Default icon theme) | Mozilla Public License 2.0 (MPL-2.0) | Rizal Muttaqin / LibreOffice |
 | **Colibre SVG Icon Theme** (Fallback icon theme) | Creative Commons CC0 1.0 Universal | Andreas Kainz / LibreOffice |
 | **Apache OpenOffice Derived Portions** | Apache License 2.0 | https://openoffice.apache.org/ |
 
-## Major Bundled Open-Source Libraries (Upstream LibreOffice 26.2.7)
+## Major Bundled Open-Source Libraries (Upstream LibreOffice 26.8.3)
 
 | Component | License | Purpose |
 | --- | --- | --- |
@@ -30,7 +30,7 @@ Inside every installed copy of Welfarego OFFICE, LibreOffice's official generate
 | **FreeType / Cairo / Pixman** | FreeType License / MPL-1.1 / MIT | Font rasterization & vector graphics |
 | **Hunspell** | MPL-1.1 / GPL / LGPL | Spell checking |
 | **NSS / NSPR** | MPL-2.0 | Certificate & security services |
-| **Upstream LGPLv3 / Optional Components** (e.g., `lpsolve`, `postgresql-sdbc`, `lotuswordpro`, `report-builder`, `mariadb-sdbc`, `gpgmepp`, `poppler`, additional icon themes) | LGPLv3 / GPLv2 (unmodified upstream MSI binaries; full source available at https://download.documentfoundation.org/libreoffice/src/26.2.7/) | Included unmodified in official TDF LibreOffice 26.2.7 MSI |
+| **Upstream LGPLv3 / Optional Components** (e.g., `lpsolve`, `postgresql-sdbc`, `lotuswordpro`, `report-builder`, `mariadb-sdbc`, `gpgmepp`, `poppler`, additional icon themes) | LGPLv3 / GPLv2 (unmodified upstream MSI binaries; full source available at https://download.documentfoundation.org/libreoffice/src/26.8.3/) | Included unmodified in official TDF LibreOffice 26.8.3 MSI |
 
 ## Optional Pure MPL-2.0 Subset Source-Build Profile
 

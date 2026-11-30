@@ -1,16 +1,21 @@
 ; Welfarego OFFICE Bundle — Windows x64 One-Click Setup (.exe) Inno Setup 6 Script
-; Packages the official LibreOffice 26.2.7 Windows x64 MSI (MPL-2.0 / LGPLv3) together with:
+; Packages the official LibreOffice 26.8.3 Windows x64 MSI (MPL-2.0 / LGPLv3) together with:
 ;   1. Portal-matched Welfarego OFFICE branding & #2151C8 house+heart icons
 ;   2. Dedicated Control Panel uninstaller ("Welfarego OFFICE", hiding inner MSI)
 ;   3. Modern Tabbed Ribbon UI (notebookbar.ui) + Sukapura SVG default preset
 ;   4. Welfarego Practical Shortcuts on Home tab & [★ 실무포털·서식] Ribbon tab (voluntary-click only)
+;   5. Welfarego OFFICE Start Center launcher
 
 #ifndef AppVersion
-  #define AppVersion "26.2.9"
+  #define AppVersion "26.8.3"
 #endif
 
 #ifndef MsiFile
-  #define MsiFile "..\dist\LibreOffice_26.2.7_Win_x86-64.msi"
+  #define MsiFile "..\dist\LibreOffice_26.8.3_Win_x86-64.msi"
+#endif
+
+#ifndef LauncherFile
+  #define LauncherFile "..\dist\WelfaregoOfficeLauncher.exe"
 #endif
 
 #ifndef OutputDirPath
@@ -55,7 +60,7 @@ VersionInfoCompany=Welfarego
 VersionInfoProductName=Welfarego OFFICE
 VersionInfoProductVersion={#AppVersion}.0
 VersionInfoDescription=Welfarego OFFICE {#AppVersion} Windows x64 Setup (Modern Ribbon UI + Practical Shortcuts / MPL-2.0)
-VersionInfoCopyright=Derived from LibreOffice 26.2.7 (MPL-2.0 / LGPLv3). Branding, preset & shortcuts by Welfarego (MPL-2.0).
+VersionInfoCopyright=Derived from LibreOffice 26.8.3 (MPL-2.0 / LGPLv3). Branding, preset & shortcuts by Welfarego (MPL-2.0).
 
 [Languages]
 Name: "korean"; MessagesFile: "Korean.isl"
@@ -79,6 +84,7 @@ Name: "msoassoc"; Description: "{cm:TaskMsoAssoc}"; Flags: unchecked
 
 [Files]
 Source: "{#MsiFile}"; DestDir: "{tmp}"; DestName: "LibreOffice_Win_x86-64.msi"; Flags: deleteafterinstall nocompression
+Source: "{#LauncherFile}"; DestDir: "{autopf}\LibreOffice\program"; DestName: "WelfaregoOfficeLauncher.exe"; Flags: ignoreversion
 Source: "configure-installed-office.ps1"; DestDir: "{tmp}\wg-payload"; Flags: deleteafterinstall
 Source: "uninstall-welfarego-office.ps1"; DestDir: "{tmp}\wg-payload"; Flags: deleteafterinstall
 Source: "..\config\welfarego-defaults.xcd"; DestDir: "{tmp}\wg-payload"; Flags: deleteafterinstall
@@ -104,7 +110,7 @@ Source: "..\legal\INSTALLER-LICENSE-KO.txt"; DestDir: "{tmp}\wg-payload\legal"; 
 Filename: "taskkill.exe"; Parameters: "/F /IM soffice.bin /IM soffice.exe /T"; Flags: runhidden waituntilterminated; StatusMsg: "{cm:InstallingMsi}"
 Filename: "msiexec.exe"; Parameters: "/i ""{tmp}\LibreOffice_Win_x86-64.msi"" {code:GetMsiUiFlag} /norestart ALLUSERS=1 CREATEDESKTOPLINK=0 UI_LANGS=ko,en_US {code:GetMsiProperties}"; StatusMsg: "{cm:InstallingMsi}"; Flags: waituntilterminated
 Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{tmp}\wg-payload\configure-installed-office.ps1"" -PayloadDir ""{tmp}\wg-payload"" -AppVersion ""{#AppVersion}"" -CreateDesktopShortcut ""{code:GetDesktopFlag}"""; StatusMsg: "{cm:InstallingExt}"; Flags: runhidden waituntilterminated
-Filename: "{autopf}\LibreOffice\program\soffice.exe"; Description: "{cm:LaunchApp}"; Flags: nowait postinstall skipifsilent runasoriginaluser
+Filename: "{autopf}\LibreOffice\program\WelfaregoOfficeLauncher.exe"; Description: "{cm:LaunchApp}"; Flags: nowait postinstall skipifsilent runasoriginaluser
 #endif
 
 [UninstallRun]

@@ -9,9 +9,9 @@ In accordance with **Section 3.2 of the Mozilla Public License Version 2.0 (MPL-
    - **GitHub Release Source Archive**: Every Windows installer release published at https://github.com/BUSTUDY/welfarego/releases includes a matching `WelfaregoOFFICE_<version>_Source.zip` archive right alongside the installer `.exe`.
    - **Direct Portal Download**: https://welfarego.co.kr/office/download/mpl2-source.zip
 
-2. **Unmodified Upstream LibreOffice 26.2.7 Engine Source Code (MPL-2.0 / LGPLv3 / Apache-2.0)**
-   - **Official Document Foundation Source Tarballs**: https://download.documentfoundation.org/libreoffice/src/26.2.7/
-   - **Official Git Repository**: https://git.libreoffice.org/core (mirror: https://github.com/LibreOffice/core, branch `libreoffice-26-2` / tag `libreoffice-26.2.7.3`)
+2. **Unmodified Upstream LibreOffice 26.8.3 Engine Source Code (MPL-2.0 / LGPLv3 / Apache-2.0)**
+   - **Official Document Foundation Source Tarballs**: https://download.documentfoundation.org/libreoffice/src/26.8.3/
+   - **Official Git Repository**: https://git.libreoffice.org/core (mirror: https://github.com/LibreOffice/core, branch `libreoffice-26-8` / tag `libreoffice-26.8.3.1`)
 
 3. **Written Offer (3-Year Availability)**
    - For at least three (3) years from the date of distribution, anyone may obtain the complete corresponding source code free of charge from the URLs above, or by contacting `sllwe7@gmail.com`.

@@ -1,6 +1,7 @@
 import io
 import unittest
 import zipfile
+from unittest.mock import patch
 from xml.etree import ElementTree as ET
 
 import welfare_app
@@ -67,6 +68,7 @@ class DaycareAndOfficeTests(unittest.TestCase):
         self.assertIn("운영매뉴얼", html)
         self.assertIn("서식자료실", html)
         self.assertIn("무료 오피스", html)
+        self.assertIn("26.8.3 · Windows", html)
         self.assertIn("기능개선건의 sllwe7@gmail.com", html)
         self.assertIn('href="mailto:sllwe7@gmail.com"', html)
         self.assertIn("48.6%", html)
@@ -141,9 +143,25 @@ class DaycareAndOfficeTests(unittest.TestCase):
                 self.assertEqual(docx.status_code, 200)
                 with zipfile.ZipFile(io.BytesIO(docx.data)) as zf:
                     doc_xml = zf.read("word/document.xml").decode("utf-8")
-                    ET.fromstring(doc_xml)
+                    doc_tree = ET.fromstring(doc_xml)
                     self.assertIn("행복주야간센터", doc_xml)
                     self.assertIn("2-11000-12345", doc_xml)
+                    rel = ET.fromstring(zf.read("word/_rels/document.xml.rels"))[0]
+                    package_ns = "{http://schemas.openxmlformats.org/package/2006/relationships}"
+                    self.assertEqual(rel.tag, f"{package_ns}Relationship")
+                    self.assertEqual(rel.attrib["Target"], "styles.xml")
+                    word_ns = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+                    for properties in doc_tree.iter(f"{word_ns}pPr"):
+                        self.assertEqual(properties[0].tag, f"{word_ns}spacing")
+                        self.assertEqual(properties[0].attrib[f"{word_ns}lineRule"], "exact")
+                    for table in doc_tree.iter(f"{word_ns}tbl"):
+                        self.assertEqual(table[1].tag, f"{word_ns}tblGrid")
+                        grid_widths = [col.attrib[f"{word_ns}w"] for col in table[1]]
+                        for row in table.findall(f"{word_ns}tr"):
+                            cell_widths = [cell.attrib[f"{word_ns}w"] for cell in row.findall(
+                                f"{word_ns}tc/{word_ns}tcPr/{word_ns}tcW"
+                            )]
+                            self.assertEqual(cell_widths, grid_widths)
 
                 xlsx = self.client.get(f"/forms/{slug}.xlsx?org=행복주야간센터&code=2-11000-12345")
                 self.assertEqual(xlsx.status_code, 200)
@@ -220,14 +238,18 @@ class DaycareAndOfficeTests(unittest.TestCase):
         self.assertIn("福祉高印", cert_html)
         self.assertIn("MPL-2.0", cert_html)
         self.assertIn("LGPLv3", cert_html)
-        self.assertIn("26.2.9", cert_html)
-        self.assertIn("LibreOffice 26.2.7", cert_html)
+        self.assertIn("26.8.3", cert_html)
+        self.assertIn("LibreOffice 26.8.3", cert_html)
         self.assertRegex(cert_html, r"제\s*20\d{2}-\d{2,}\s*호")
 
         office_page = self.client.get("/office")
         self.assertEqual(office_page.status_code, 200)
         office_html = office_page.get_data(as_text=True)
-        self.assertIn("https://download.documentfoundation.org/libreoffice/src/26.2.7/", office_html)
+        self.assertIn("https://download.documentfoundation.org/libreoffice/src/26.8.3/", office_html)
+        self.assertIn("Microsoft Office에서 본 인쇄 모양이나 합계가 다르면 어떻게 하나요?", office_html)
+        self.assertIn('id="office-start-screen"', office_html)
+        self.assertIn("/static/office/start-screen-26.8.3.png", office_html)
+        self.assertIn("https://github.com/BUSTUDY/welfarego/releases/tag/v26.8.3", office_html)
         self.assertNotIn("MPL-2.0 Subset", office_html)
 
         from office_log import _scan_max_cert_seq, allocate_certificate_no
@@ -245,7 +267,12 @@ class DaycareAndOfficeTests(unittest.TestCase):
 
         setup = self.client.get("/office/download/setup?org=사랑돌봄센터&users=12")
         self.assertEqual(setup.status_code, 302)
-        self.assertIn("WelfaregoOFFICE_26.2.9_Setup_x64.exe", setup.location)
+        self.assertIn("WelfaregoOFFICE_26.8.3_Setup_x64.exe", setup.location)
+        with patch.dict(welfare_app.app.config, {"TESTING": False}):
+            with patch("daycare.record_office_download") as record:
+                probe = self.client.head("/office/download/setup?org=검증센터&users=1")
+                self.assertEqual(probe.location, setup.location)
+                record.assert_not_called()
 
         asset = self.client.get("/office/assets/writer_app.png")
         self.assertEqual(asset.status_code, 200)
@@ -271,20 +298,21 @@ class DaycareAndOfficeTests(unittest.TestCase):
             oxt_names = set(zf.namelist())
             for req in ("META-INF/manifest.xml", "Addons.xcu", "ProtocolHandler.xcu", "welfarego_links.py", "LICENSE.txt"):
                 self.assertIn(req, oxt_names)
-            self.assertFalse(any("Jobs.xcu" in n for n in oxt_names))
+            self.assertIn("Jobs.xcu", oxt_names)
+            self.assertIn("pythonpath/welfarego_writer_compat/docx_compat.py", oxt_names)
             addons_xml = zf.read("Addons.xcu").decode("utf-8")
             self.assertIn("OfficeNotebookBar", addons_xml)
             self.assertIn("kr.co.welfarego.links:fees", addons_xml)
             self.assertIn("icons/fees_26.png", oxt_names)
             desc_xml = zf.read("description.xml").decode("utf-8")
             self.assertIn("https://welfarego.co.kr/office/update.xml", desc_xml)
-            self.assertIn('value="26.2.9"', desc_xml)
+            self.assertIn('value="26.8.3"', desc_xml)
 
         upd = self.client.get("/office/update.xml")
         self.assertEqual(upd.status_code, 200)
         upd_root = ET.fromstring(upd.data)
         self.assertIn("kr.co.welfarego.office.links", upd.get_data(as_text=True))
-        self.assertIn('value="26.2.9"', upd.get_data(as_text=True))
+        self.assertIn('value="26.8.3"', upd.get_data(as_text=True))
         self.assertIn("/office/download/welfarego-links.oxt", upd.get_data(as_text=True))
         self.assertIsNotNone(upd_root)
 

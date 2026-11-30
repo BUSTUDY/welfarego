@@ -278,8 +278,11 @@ def check_extension(errors: list[str]) -> None:
     req_entries = {
         "META-INF/manifest.xml",
         "Addons.xcu",
+        "Jobs.xcu",
         "ProtocolHandler.xcu",
         "description.xml",
+        "docx_compat_job.py",
+        "pythonpath/welfarego_writer_compat/docx_compat.py",
         "welfarego_links.py",
         "LICENSE.txt",
     }
@@ -289,20 +292,32 @@ def check_extension(errors: list[str]) -> None:
         if missing:
             fail(f"welfarego-links.oxt missing required entries: {', '.join(missing)}", errors)
             return
-        if any("Jobs.xcu" in n for n in names):
-            fail("welfarego-links.oxt must NOT contain Jobs.xcu startup/exit auto-launch hooks", errors)
-            return
         for xml_name in ("META-INF/manifest.xml", "Addons.xcu", "ProtocolHandler.xcu", "description.xml"):
             try:
                 ET.fromstring(zf.read(xml_name))
             except ET.ParseError as exc:
                 fail(f"Invalid XML in {xml_name}: {exc}", errors)
                 return
+        try:
+            jobs = ET.fromstring(zf.read("Jobs.xcu"))
+        except ET.ParseError as exc:
+            fail(f"Invalid XML in Jobs.xcu: {exc}", errors)
+            return
+        name = "{http://openoffice.org/2001/registry}name"
+        binding = jobs.findall(f"node[@{name}='Events']/node")
+        registered_jobs = jobs.findall(f"node[@{name}='Jobs']/node")
+        if (
+            [event.get(name) for event in binding] != ["OnViewCreated"]
+            or [job.get(name) for job in registered_jobs] != ["WelfaregoDocxCompatibility"]
+            or [job.get(name) for job in binding[0].findall("node/node")] != ["WelfaregoDocxCompatibility"]
+        ):
+            fail("Jobs.xcu may only register the local DOCX compatibility job on document load", errors)
+            return
         py_src = zf.read("welfarego_links.py").decode("utf-8")
         if "OnStartApp" in py_src or "URIS_ONLY_FLAG = 1" not in py_src:
             fail("welfarego_links.py must enforce URIS_ONLY_FLAG = 1 without startup hooks", errors)
             return
-    ok(f"extensions/welfarego-links.oxt verified ({oxt_path.stat().st_size:,} bytes, voluntary-click only)")
+    ok(f"extensions/welfarego-links.oxt verified ({oxt_path.stat().st_size:,} bytes)")
 
 
 def main() -> None:
