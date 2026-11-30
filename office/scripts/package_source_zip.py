@@ -16,7 +16,9 @@ INCLUDE_ROOTS = (
     "legal",
     "config",
     "installer",
+    "launcher",
     "extensions",
+    "branding/icons/soffice.ico",
     "patches",
     "scripts",
 )

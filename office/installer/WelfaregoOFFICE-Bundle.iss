@@ -4,6 +4,7 @@
 ;   2. Dedicated Control Panel uninstaller ("Welfarego OFFICE", hiding inner MSI)
 ;   3. Modern Tabbed Ribbon UI (notebookbar.ui) + Sukapura SVG default preset
 ;   4. Welfarego Practical Shortcuts on Home tab & [★ 실무포털·서식] Ribbon tab (voluntary-click only)
+;   5. Welfarego OFFICE Start Center launcher
 
 #ifndef AppVersion
   #define AppVersion "26.8.3"
@@ -11,6 +12,10 @@
 
 #ifndef MsiFile
   #define MsiFile "..\dist\LibreOffice_26.8.3_Win_x86-64.msi"
+#endif
+
+#ifndef LauncherFile
+  #define LauncherFile "..\dist\WelfaregoOfficeLauncher.exe"
 #endif
 
 #ifndef OutputDirPath
@@ -79,6 +84,7 @@ Name: "msoassoc"; Description: "{cm:TaskMsoAssoc}"; Flags: unchecked
 
 [Files]
 Source: "{#MsiFile}"; DestDir: "{tmp}"; DestName: "LibreOffice_Win_x86-64.msi"; Flags: deleteafterinstall nocompression
+Source: "{#LauncherFile}"; DestDir: "{autopf}\LibreOffice\program"; DestName: "WelfaregoOfficeLauncher.exe"; Flags: ignoreversion
 Source: "configure-installed-office.ps1"; DestDir: "{tmp}\wg-payload"; Flags: deleteafterinstall
 Source: "uninstall-welfarego-office.ps1"; DestDir: "{tmp}\wg-payload"; Flags: deleteafterinstall
 Source: "..\config\welfarego-defaults.xcd"; DestDir: "{tmp}\wg-payload"; Flags: deleteafterinstall
@@ -104,7 +110,7 @@ Source: "..\legal\INSTALLER-LICENSE-KO.txt"; DestDir: "{tmp}\wg-payload\legal"; 
 Filename: "taskkill.exe"; Parameters: "/F /IM soffice.bin /IM soffice.exe /T"; Flags: runhidden waituntilterminated; StatusMsg: "{cm:InstallingMsi}"
 Filename: "msiexec.exe"; Parameters: "/i ""{tmp}\LibreOffice_Win_x86-64.msi"" {code:GetMsiUiFlag} /norestart ALLUSERS=1 CREATEDESKTOPLINK=0 UI_LANGS=ko,en_US {code:GetMsiProperties}"; StatusMsg: "{cm:InstallingMsi}"; Flags: waituntilterminated
 Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{tmp}\wg-payload\configure-installed-office.ps1"" -PayloadDir ""{tmp}\wg-payload"" -AppVersion ""{#AppVersion}"" -CreateDesktopShortcut ""{code:GetDesktopFlag}"""; StatusMsg: "{cm:InstallingExt}"; Flags: runhidden waituntilterminated
-Filename: "{autopf}\LibreOffice\program\soffice.exe"; Description: "{cm:LaunchApp}"; Flags: nowait postinstall skipifsilent runasoriginaluser
+Filename: "{autopf}\LibreOffice\program\WelfaregoOfficeLauncher.exe"; Description: "{cm:LaunchApp}"; Flags: nowait postinstall skipifsilent runasoriginaluser
 #endif
 
 [UninstallRun]

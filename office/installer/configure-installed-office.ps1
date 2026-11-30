@@ -617,7 +617,7 @@ Remove-Item -Path $wgMenuDir -Recurse -Force -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force -Path $wgMenuDir | Out-Null
 
 $shortcutSpecs = @(
-    @{ Name = "Welfarego OFFICE"; Exe = "soffice.exe"; Ico = "soffice.ico"; Desc = "Welfarego OFFICE $AppVersion" },
+    @{ Name = "Welfarego OFFICE"; Exe = "WelfaregoOfficeLauncher.exe"; Ico = "soffice.ico"; Desc = "Welfarego OFFICE $AppVersion" },
     @{ Name = "Welfarego Office Document"; Exe = "swriter.exe"; Ico = "writer_app.ico"; Desc = "Welfarego Office Document" },
     @{ Name = "Welfarego Office Spreadsheet"; Exe = "scalc.exe"; Ico = "calc_app.ico"; Desc = "Welfarego Office Spreadsheet" },
     @{ Name = "Welfarego Office Presentation"; Exe = "simpress.exe"; Ico = "impress_app.ico"; Desc = "Welfarego Office Presentation" },
@@ -638,7 +638,7 @@ if ($CreateDesktopShortcut -eq "1" -and $publicDesktop) {
     New-Item -ItemType Directory -Force -Path $publicDesktop | Out-Null
     $deskLnk = Join-Path $publicDesktop "Welfarego OFFICE.lnk"
     $sc = $wsh.CreateShortcut($deskLnk)
-    $sc.TargetPath = Join-Path $loDir "program\soffice.exe"
+    $sc.TargetPath = Join-Path $loDir "program\WelfaregoOfficeLauncher.exe"
     $sc.WorkingDirectory = Join-Path $loDir "program"
     $sc.IconLocation = (Join-Path $brandIconsDest "soffice.ico") + ",0"
     $sc.Description = "Welfarego OFFICE $AppVersion"

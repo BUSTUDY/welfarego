@@ -103,6 +103,9 @@ jobs:
           $officeRoot = Join-Path $PWD "office"
           $distDir = Join-Path $officeRoot "dist"
           $issFile = Join-Path $officeRoot "installer\WelfaregoOFFICE-Bundle.iss"
+          $launcherPath = Join-Path $distDir "WelfaregoOfficeLauncher.exe"
+
+          & (Join-Path $officeRoot "scripts\build-launcher.ps1") -OutputPath $launcherPath
 
           $isccCandidates = @(
             "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
@@ -133,6 +136,7 @@ jobs:
           & $iscc `
             "/DAppVersion=$appVer" `
             "/DMsiFile=$env:LO_MSI_PATH" `
+            "/DLauncherFile=$launcherPath" `
             "/DOutputDirPath=$distDir" `
             "/DDryRun=0" `
             $issFile
@@ -173,7 +177,14 @@ jobs:
           }
 
           $loDir = "C:\Program Files\LibreOffice"
-          $soffice = Join-Path $loDir "program\soffice.com"
+          $programDir = Join-Path $loDir "program"
+          $soffice = Join-Path $programDir "soffice.com"
+          $launcherName = "WelfaregoOfficeLauncher.exe"
+          $launcherPath = Join-Path $programDir $launcherName
+          if (-not (Test-Path -LiteralPath $launcherPath -PathType Leaf)) { throw "Start Center launcher is missing" }
+          if ((Get-FileHash -LiteralPath $launcherPath).Hash -ne (Get-FileHash -LiteralPath "office/dist/$launcherName").Hash) {
+            throw "Installed Start Center launcher differs from the build output"
+          }
           $engine = (Get-Item (Join-Path $loDir "program\soffice.exe")).VersionInfo.ProductVersion
           $loVer = "${{ inputs.lo_version }}"
           if ($engine -ne $loVer -and -not $engine.StartsWith("$loVer.")) {
@@ -224,19 +235,25 @@ jobs:
 
           $pubDesk = [Environment]::GetFolderPath("CommonDesktopDirectory")
           if (-not $pubDesk) { $pubDesk = "C:\Users\Public\Desktop" }
-          if (-not (Test-Path (Join-Path $pubDesk "Welfarego OFFICE.lnk"))) { throw "Missing Desktop shortcut" }
           $commonProg = [Environment]::GetFolderPath("CommonPrograms")
           if (-not $commonProg) { $commonProg = "C:\ProgramData\Microsoft\Windows\Start Menu\Programs" }
-          foreach ($reqMenu in @(
-            "Welfarego OFFICE\Welfarego OFFICE.lnk",
-            "Welfarego OFFICE\Welfarego Office Document.lnk",
-            "Welfarego OFFICE\Welfarego Office Spreadsheet.lnk",
-            "Welfarego OFFICE\Welfarego Office Presentation.lnk",
-            "Welfarego OFFICE\Welfarego Office Draw.lnk"
+          $officeMenu = Join-Path $commonProg "Welfarego OFFICE"
+          $shortcutReader = New-Object -ComObject WScript.Shell
+          foreach ($shortcut in @(
+            @{ Path = Join-Path $pubDesk "Welfarego OFFICE.lnk"; Target = $launcherName },
+            @{ Path = Join-Path $officeMenu "Welfarego OFFICE.lnk"; Target = $launcherName },
+            @{ Path = Join-Path $officeMenu "Welfarego Office Document.lnk"; Target = "swriter.exe" },
+            @{ Path = Join-Path $officeMenu "Welfarego Office Spreadsheet.lnk"; Target = "scalc.exe" },
+            @{ Path = Join-Path $officeMenu "Welfarego Office Presentation.lnk"; Target = "simpress.exe" },
+            @{ Path = Join-Path $officeMenu "Welfarego Office Draw.lnk"; Target = "sdraw.exe" }
           )) {
-            if (-not (Test-Path (Join-Path $commonProg $reqMenu))) { throw "Missing Start Menu shortcut: $reqMenu" }
+            if (-not (Test-Path -LiteralPath $shortcut.Path -PathType Leaf)) { throw "Missing shortcut: $($shortcut.Path)" }
+            $target = $shortcutReader.CreateShortcut($shortcut.Path).TargetPath
+            if ($target -ne (Join-Path $programDir $shortcut.Target)) {
+              throw "Unexpected shortcut target for $($shortcut.Path): $target"
+            }
           }
-          Write-Host "[OK] Desktop & Start Menu shortcuts verified" -ForegroundColor Green
+          Write-Host "[OK] Start Center and direct app shortcuts verified" -ForegroundColor Green
 
           # Verify Control Panel shows ONLY Welfarego OFFICE $appVer
           $visibleLo = @()
@@ -266,12 +283,28 @@ jobs:
           python office/scripts/verify_writer_compat.py $soffice
           if ($LASTEXITCODE -ne 0) { throw "Writer DOCX compatibility check failed." }
 
-          # REAL GUI launch verification across Start Center, Document, Spreadsheet, and Presentation!
+          # Verify the installed Welfarego Start Center creates its own GUI window.
+          $launcher = Start-Process -FilePath $launcherPath -WorkingDirectory $programDir -WindowStyle Hidden -PassThru
+          try {
+            $timer = [Diagnostics.Stopwatch]::StartNew()
+            do {
+              $launcher.Refresh()
+              if ($launcher.HasExited) { throw "Start Center exited with code $($launcher.ExitCode)" }
+              if ($launcher.MainWindowTitle -eq "Welfarego OFFICE") { break }
+              Start-Sleep -Milliseconds 250
+            } while ($timer.Elapsed.TotalSeconds -lt 20)
+            if ($launcher.MainWindowTitle -ne "Welfarego OFFICE") { throw "Start Center window did not open" }
+            Write-Host "[OK] Installed Start Center window opened" -ForegroundColor Green
+          } finally {
+            if (-not $launcher.HasExited) { Stop-Process -Id $launcher.Id -ErrorAction SilentlyContinue }
+          }
+
+          # Verify the direct core app launch paths remain usable.
           foreach ($mode in @(
-            @{ Label = "Start Center"; Args = "--norestore" },
             @{ Label = "Document"; Args = "--norestore --writer" },
             @{ Label = "Spreadsheet"; Args = "--norestore --calc" },
-            @{ Label = "Presentation"; Args = "--norestore --impress" }
+            @{ Label = "Presentation"; Args = "--norestore --impress" },
+            @{ Label = "Draw"; Args = "--norestore --draw" }
           )) {
             Write-Host "Testing real GUI launch of soffice.exe ($($mode.Label)) ..." -ForegroundColor Cyan
             $guiErr = Join-Path $env:TEMP "gui_stderr.txt"
@@ -330,6 +363,7 @@ jobs:
               2. **100% 한국어 모던 리본 UI + 워드·엑셀·파워포인트 친숙 리본 탭 & 상단 전체 메뉴바 병행 표시**
               3. **2026 WelfaregoModern 라이트 블루-화이트 테마** + Sukapura SVG 컬러 벡터 아이콘 + 제어판 `Welfarego OFFICE ${{ inputs.app_version }}` 단독 표시
               4. **Microsoft Office 파일 호환 개선**: Word의 계산할 수 없는 표 수식에 대해 저장된 값 표시, PowerPoint 번호 매기기 목록과 Calc의 TEXTBEFORE·TEXTAFTER 처리 개선
+              5. **새 시작 화면**: 주요 오피스 앱과 파일 열기, 최근 문서에 한 곳에서 접근
 
             ### 오픈소스 라이선스 및 소스코드 출처 (MPL-2.0 / LGPLv3)
             - **기반 엔진**: The Document Foundation 공식 오픈소스 LibreOffice `${{ inputs.lo_version }}` (MPL-2.0 및 포함된 LGPLv3·Apache-2.0·MIT 서드파티 구성요소)

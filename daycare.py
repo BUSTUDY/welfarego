@@ -446,7 +446,9 @@ def _build_mpl2_source_zip(ver):
         "patches",
         "config",
         "installer",
+        "launcher",
         "extensions",
+        "branding/icons/soffice.ico",
         "scripts",
     ]
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
