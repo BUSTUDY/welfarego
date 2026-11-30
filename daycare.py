@@ -162,7 +162,7 @@ def portal_globals():
     }
 
 
-@daycare_bp.route("/")
+@daycare_bp.route("/daycare")
 def home():
     bundle = load_eval_bundle()
     return render_template(
@@ -534,12 +534,6 @@ def about():
         active="about",
         page_crumb_name="포털 안내 · 공식 출처 · 개인정보",
     )
-
-
-# 호환 리다이렉트 (/daycare* -> 루트 하위 경로)
-@daycare_bp.route("/daycare")
-def legacy_daycare():
-    return redirect("/", code=301)
 
 
 @daycare_bp.route("/daycare/evaluation")

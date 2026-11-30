@@ -236,9 +236,9 @@
     const kind = document.getElementById('homeSearchKind');
     const qInput = document.getElementById('homeSearchQ');
 
-    document.querySelectorAll('a[href="/#search"]').forEach(link => {
+    document.querySelectorAll('a[href="/daycare#search"]').forEach(link => {
       link.addEventListener('click', e => {
-        if (location.pathname === '/') {
+        if (location.pathname === '/daycare') {
           e.preventDefault();
           document.getElementById('search')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
           qInput?.focus();

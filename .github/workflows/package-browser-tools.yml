@@ -1,9 +1,6 @@
 name: Package browser tools
 on:
   workflow_dispatch:
-  push:
-    branches: ['feature/workspace-portal']
-    paths: ['scripts/web-assets/**']
 permissions:
   contents: write
 jobs:

@@ -27,6 +27,10 @@ class WelfareAppTests(unittest.TestCase):
             urls,
             [
                 "https://welfarego.co.kr/",
+                "https://welfarego.co.kr/daycare",
+                "https://welfarego.co.kr/convert",
+                "https://welfarego.co.kr/design",
+                "https://welfarego.co.kr/writer",
                 "https://welfarego.co.kr/evaluation",
                 "https://welfarego.co.kr/operations",
                 "https://welfarego.co.kr/tools",
@@ -85,7 +89,6 @@ class WelfareAppTests(unittest.TestCase):
 
     def test_legacy_daycare_paths_redirect_permanently(self):
         expected = {
-            "/daycare": "/",
             "/daycare/evaluation": "/evaluation",
             "/daycare/operations": "/operations",
             "/daycare/forms": "/forms",

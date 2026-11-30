@@ -72,6 +72,7 @@
       </a>
 
       <nav class="desktop-nav" aria-label="주요 메뉴">
+        <a href="/daycare"{% if active == 'home' %} aria-current="page" class="is-active"{% endif %}>시설 실무 홈</a>
         {% for item in nav_items if item.key != 'home' %}
         <a href="{{ item.path }}" class="{{ 'is-active' if active == item.key else '' }}"{% if active == item.key %} aria-current="page"{% endif %}>
           {% if item.key == 'evaluation' %}평가매뉴얼
@@ -85,7 +86,7 @@
       </nav>
 
       <div class="header-tools">
-        <a class="icon-btn" href="/#search" aria-label="통합검색"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg></a>
+        <a class="icon-btn" href="/daycare#search" aria-label="통합검색"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg></a>
         <button type="button" class="icon-btn menu-btn" id="btnMenu" aria-label="전체메뉴 열기" aria-expanded="false" aria-controls="drawer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
       </div>
     </div>
@@ -100,6 +101,8 @@
         <a class="pill-btn" href="/evaluation#simulator">자가진단</a>
       </div>
       <div class="drawer-pills">
+        <a class="pill-btn" href="/">전체 서비스</a>
+        <a class="pill-btn" href="/daycare">시설 실무 홈</a>
         <a class="pill-btn" href="/tools">실무 자동화</a>
         <a class="pill-btn" href="/forms">서식 받기</a>
         <a class="pill-btn" href="/operations#fees">수가 계산</a>
