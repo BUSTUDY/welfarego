@@ -1186,7 +1186,14 @@ function setTool(toolName) {
 
   $("shapeOptions").hidden = toolName !== "shape";
   $("fillOptions").hidden = toolName !== "fill";
-  $("eraserOptions").hidden = toolName !== "eraser";
+  const isEraser = toolName === "eraser" || toolName === "bg-eraser";
+  $("eraserOptions").hidden = !isEraser;
+  if (isEraser) {
+    $("eraserModeHint").textContent =
+      toolName === "eraser"
+        ? "일반 지우개: 브러시·연필·도형으로 그린 그림만 지웁니다 (원본 사진 유지)"
+        : "배경 지우개: 사진 배경까지 투명 PNG로 지웁니다 (체크무늬 영역이 투명해짐)";
+  }
   $("textOptions").hidden = toolName !== "text";
   $("cropOptions").hidden = toolName !== "crop";
   $("selectRectOptions").hidden = toolName !== "select-rect";
@@ -1414,8 +1421,8 @@ overlayCanvas.addEventListener("pointerdown", (e) => {
     return;
   }
 
-  // Freehand Paint / Brush / Eraser / Spray / Mosaic Brush / Heal Brush / Mask Brush
-  if (["pencil", "brush", "highlighter", "spray", "eraser", "mosaic-brush", "heal-brush", "mask-brush"].includes(state.tool)) {
+  // Freehand Paint / Brush / Erasers / Spray / Mosaic Brush / Heal Brush / Mask Brush
+  if (["pencil", "brush", "highlighter", "spray", "eraser", "bg-eraser", "mosaic-brush", "heal-brush", "mask-brush"].includes(state.tool)) {
     state.pointer = { mode: "draw", lastX: pt.x, lastY: pt.y };
     applyDrawStep(pt.x, pt.y, pt.x, pt.y, true);
     renderAll();
@@ -1649,53 +1656,33 @@ function applyDrawStep(x1, y1, x2, y2, isStart) {
 
   const pctx = state.paintCanvas.getContext("2d");
 
-  if (tool === "eraser") {
+  if (tool === "eraser" || tool === "bg-eraser") {
     const sz = Math.max(4, state.size * 1.4);
-    if (state.eraserMode === "white") {
-      pctx.save();
-      pctx.strokeStyle = "#ffffff";
-      pctx.lineWidth = sz;
-      pctx.lineCap = "round";
-      pctx.beginPath();
-      pctx.moveTo(x1, y1);
-      pctx.lineTo(x2, y2);
-      pctx.stroke();
-      pctx.restore();
-    } else {
-      // Erase from paintCanvas
-      pctx.save();
-      pctx.globalCompositeOperation = "destination-out";
-      pctx.lineWidth = sz;
-      pctx.lineCap = "round";
-      pctx.beginPath();
-      pctx.moveTo(x1, y1);
-      pctx.lineTo(x2, y2);
-      pctx.stroke();
-      pctx.restore();
-      if (state.eraserMode === "transparent") {
-        // Also erase alpha directly on sourceCanvas (and maskCanvas if active) for true transparent PNG erasing!
-        const sctx = state.sourceCanvas.getContext("2d");
-        sctx.save();
-        sctx.globalCompositeOperation = "destination-out";
-        sctx.lineWidth = sz;
-        sctx.lineCap = "round";
-        sctx.beginPath();
-        sctx.moveTo(x1, y1);
-        sctx.lineTo(x2, y2);
-        sctx.stroke();
-        sctx.restore();
-        if (state.retouchedCanvas) {
-          const rctx = state.retouchedCanvas.getContext("2d");
-          rctx.save();
-          rctx.globalCompositeOperation = "destination-out";
-          rctx.lineWidth = sz;
-          rctx.lineCap = "round";
-          rctx.beginPath();
-          rctx.moveTo(x1, y1);
-          rctx.lineTo(x2, y2);
-          rctx.stroke();
-          rctx.restore();
-        }
+    // 1) 일반 지우개 & 배경 지우개 공통: 브러시·연필·도형으로 그린 레이어 지우기
+    pctx.save();
+    pctx.globalCompositeOperation = "destination-out";
+    pctx.lineWidth = sz;
+    pctx.lineCap = "round";
+    pctx.beginPath();
+    pctx.moveTo(x1, y1);
+    pctx.lineTo(x2, y2);
+    pctx.stroke();
+    pctx.restore();
+
+    // 2) 배경 지우개 전용: 원본 사진·AI 보정·마스크 알파까지 투명 PNG로 지우기
+    if (tool === "bg-eraser") {
+      for (const c of [state.sourceCanvas, state.retouchedCanvas, state.maskCanvas]) {
+        if (!c) continue;
+        const cctx = c.getContext("2d");
+        cctx.save();
+        cctx.globalCompositeOperation = "destination-out";
+        cctx.lineWidth = sz;
+        cctx.lineCap = "round";
+        cctx.beginPath();
+        cctx.moveTo(x1, y1);
+        cctx.lineTo(x2, y2);
+        cctx.stroke();
+        cctx.restore();
       }
     }
     return;
@@ -2511,7 +2498,6 @@ function initUI() {
     $("optToleranceVal").textContent = String(state.tolerance);
   });
   $("optFillTransparent").addEventListener("change", (e) => (state.fillTransparent = e.target.checked));
-  $("optEraserMode").addEventListener("change", (e) => (state.eraserMode = e.target.value));
   $("optMosaicBrushKind").addEventListener("change", (e) => (state.mosaicBrushKind = e.target.value));
   $("optMosaicBrushStrength").addEventListener("input", (e) => {
     state.mosaicBrushStrength = Number(e.target.value);
@@ -2752,19 +2738,19 @@ function initUI() {
 
   $("btnPresetYouth").addEventListener("click", () =>
     applyRetouchPreset(
-      { youth: 68, wrinkle: 72, nasolabial: 64, darkCircle: 62, smooth: 48, brighten: 34, lift: 36, vitality: 48 },
+      { youth: 5, wrinkle: 20, nasolabial: 20, darkCircle: 20, smooth: 20, brighten: 20, lift: 5, vitality: 20 },
       "AI 원클릭 동안 보정"
     )
   );
   $("btnPresetWrinkle").addEventListener("click", () =>
     applyRetouchPreset(
-      { youth: 20, wrinkle: 88, nasolabial: 82, darkCircle: 55, smooth: 30, brighten: 14, lift: 10, vitality: 18 },
+      { youth: 0, wrinkle: 25, nasolabial: 22, darkCircle: 18, smooth: 14, brighten: 8, lift: 0, vitality: 10 },
       "AI 자연 주름 삭제"
     )
   );
   $("btnPresetProfile").addEventListener("click", () =>
     applyRetouchPreset(
-      { youth: 35, wrinkle: 45, nasolabial: 40, darkCircle: 52, smooth: 55, brighten: 50, lift: 22, vitality: 56 },
+      { youth: 5, wrinkle: 15, nasolabial: 15, darkCircle: 20, smooth: 20, brighten: 22, lift: 5, vitality: 20 },
       "AI 화사한 프로필 보정"
     )
   );
@@ -2978,7 +2964,7 @@ function initUI() {
     }
     const keyMap = {
       v: "move", m: "select-rect", c: "crop", p: "pencil", b: "brush",
-      h: "highlighter", a: "spray", e: "eraser", g: "fill", i: "eyedropper",
+      h: "highlighter", a: "spray", e: "eraser", k: "bg-eraser", g: "fill", i: "eyedropper",
       u: "shape", t: "text", x: "mosaic-brush", j: "heal-brush",
     };
     const mapped = keyMap[e.key.toLowerCase()];

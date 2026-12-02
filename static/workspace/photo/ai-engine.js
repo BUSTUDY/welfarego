@@ -528,6 +528,33 @@ export async function detectFacesFast(sourceCanvas) {
   return found;
 }
 
+/**
+ * 영상 편집 실시간 AI 인물 누끼 / 배경 흐림용 초고속 인물 분리 마스크 (MediaPipe Apache-2.0)
+ * @returns {Promise<{ mask: Uint8ClampedArray, width: number, height: number }>}
+ */
+export async function segmentPersonFast(sourceCanvas) {
+  const segmenter = await getSelfieSegmenter();
+  const res = segmenter.segment(sourceCanvas);
+  const masks = res.confidenceMasks;
+  if (!masks || !masks.length) {
+    res.close?.();
+    return null;
+  }
+  const maskObj = masks.length > 1 ? masks[1] : masks[0];
+  const mw = maskObj.width;
+  const mh = maskObj.height;
+  const raw = maskObj.getAsFloat32Array();
+  const alpha = new Uint8ClampedArray(mw * mh);
+  for (let i = 0; i < raw.length; i++) {
+    const v = raw[i];
+    const clean = v < 0.14 ? 0 : v > 0.86 ? 1 : (v - 0.14) / 0.72;
+    alpha[i] = Math.round(clean * 255);
+  }
+  masks.forEach((m) => m.close?.());
+  res.close?.();
+  return { mask: alpha, width: mw, height: mh };
+}
+
 // === Canonical MediaPipe 478 Face Mesh Landmark Polygons ===
 const FACE_OVAL = [
   10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377,
@@ -635,14 +662,17 @@ function applyJawLiftWarp(imgData, rw, rh, landmarks, ox, oy, faceW, faceH, lift
   const nose = landmarks[1] || landmarks[4];
   if (!nose) return imgData;
   const cx = nose.x - ox;
-  const cy = nose.y - oy - faceH * 0.05;
+  const cy = nose.y - oy - faceH * 0.08;
 
   const controls = [];
-  const maxShift = faceW * 0.038 * liftStrength;
-  const radius = faceW * 0.24;
+  // Ultra-gentle, natural cheek/jawline firming (never pinches chin into a V-point)
+  const maxShift = faceW * 0.014 * liftStrength;
+  const radius = faceW * 0.28;
   const r2 = radius * radius;
 
-  for (const idx of [...JAW_LEFT, ...JAW_RIGHT]) {
+  // Use upper-mid jawline points only (exclude sharp chin tip landmarks)
+  const gentleJaw = [132, 58, 172, 136, 361, 288, 397, 365];
+  for (const idx of gentleJaw) {
     const p = landmarks[idx];
     if (!p) continue;
     const px = p.x - ox;
@@ -650,12 +680,11 @@ function applyJawLiftWarp(imgData, rw, rh, landmarks, ox, oy, faceW, faceH, lift
     const dx = cx - px;
     const dy = cy - py;
     const len = Math.hypot(dx, dy) || 1;
-    // Pull inward toward face center and gently upward (youthful lift)
     controls.push({
       x: px,
       y: py,
-      vx: (dx / len) * maxShift,
-      vy: (dy / len) * maxShift * 0.45 - maxShift * 0.35,
+      vx: (dx / len) * maxShift * 0.7,
+      vy: (dy / len) * maxShift * 0.35 - maxShift * 0.3,
     });
   }
 
@@ -676,7 +705,6 @@ function applyJawLiftWarp(imgData, rw, rh, landmarks, ox, oy, faceW, faceH, lift
           dispY += c.vy * w;
         }
       }
-      // Inverse mapping: sample from (x - dispX, y - dispY)
       const sx = Math.max(0, Math.min(rw - 1.001, x - dispX));
       const sy = Math.max(0, Math.min(rh - 1.001, y - dispY));
       const x0 = sx | 0;
@@ -700,18 +728,6 @@ function applyJawLiftWarp(imgData, rw, rh, landmarks, ox, oy, faceW, faceH, lift
 
 /**
  * AI 478-랜드마크 기반 인물 동안·주름 삭제·피부 보정 파이프라인
- * @param {HTMLCanvasElement} sourceCanvas
- * @param {Array} faces detectFacesAndLandmarks 결과 배열
- * @param {Object} settings
- *  - targetFaceIds: null (전체) 또는 Set<string>
- *  - youth: 0..100 (종합 동안 AI)
- *  - wrinkle: 0..100 (이마·눈가·미간 주름 삭제)
- *  - nasolabial: 0..100 (팔자주름 완화)
- *  - darkCircle: 0..100 (눈밑 다크서클 완화)
- *  - smooth: 0..100 (피부 매끄럽게)
- *  - brighten: 0..100 (피부 톤 화사하게)
- *  - lift: 0..100 (얼굴 윤곽 리프팅)
- *  - vitality: 0..100 (눈매 또렷·입술 생기)
  */
 export function applyPortraitRetouchAI(sourceCanvas, faces, settings) {
   const out = document.createElement("canvas");
@@ -723,13 +739,13 @@ export function applyPortraitRetouchAI(sourceCanvas, faces, settings) {
   if (!faces || faces.length === 0) return out;
 
   const youth = (settings.youth || 0) / 100;
-  const wrinkle = Math.min(1, (settings.wrinkle || 0) / 100 + youth * 0.72);
-  const nasolabial = Math.min(1, (settings.nasolabial || 0) / 100 + youth * 0.68);
-  const darkCircle = Math.min(1, (settings.darkCircle || 0) / 100 + youth * 0.65);
-  const smooth = Math.min(1, (settings.smooth || 0) / 100 + youth * 0.55);
-  const brighten = Math.min(1, (settings.brighten || 0) / 100 + youth * 0.42);
-  const lift = Math.min(1, (settings.lift || 0) / 100 + youth * 0.35);
-  const vitality = Math.min(1, (settings.vitality || 0) / 100 + youth * 0.45);
+  const wrinkle = Math.min(1, (settings.wrinkle || 0) / 100 + youth * 0.45);
+  const nasolabial = Math.min(1, (settings.nasolabial || 0) / 100 + youth * 0.4);
+  const darkCircle = Math.min(1, (settings.darkCircle || 0) / 100 + youth * 0.4);
+  const smooth = Math.min(1, (settings.smooth || 0) / 100 + youth * 0.35);
+  const brighten = Math.min(1, (settings.brighten || 0) / 100 + youth * 0.25);
+  const lift = Math.min(1, (settings.lift || 0) / 100 + youth * 0.12);
+  const vitality = Math.min(1, (settings.vitality || 0) / 100 + youth * 0.25);
 
   if (
     wrinkle <= 0.005 &&

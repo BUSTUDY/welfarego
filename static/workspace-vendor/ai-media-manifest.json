@@ -7,6 +7,7 @@
   "mediapipe-vision/models/blaze_face_short_range.tflite": "b4578f35940bf5a1a655214a1cce5cab13eba73c1297cd78e1a04c2380b0152f",
   "mediapipe-vision/models/face_landmarker.task": "64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff",
   "mediapipe-vision/models/selfie_segmenter.tflite": "191ac9529ae506ee0beefa6b2c945a172dab9d07d1e802a290a4e4038226658b",
+  "npm:@huggingface/transformers@4.3.2": "5414fb47b11ae2a8c10a3aac68f833e6fb6e9bde03e9e612ad7da3ea9e9d2663",
   "npm:@mediapipe/tasks-vision@1.2.3": "469602650dab70256df387983ea44e85fa66020335bae85a54fa8fda062ca0a0",
   "npm:mp4-muxer@5.2.2": "5f6c7bae9ad005b32f7fab99268326fe767d7da23e0bb03798c9139861317162",
   "npm:onnxruntime-web@1.31.1": "bdccdb9fbb9ab537247c0c734e9b1d2b1b338b4f2a09faa58f0dc1cfa27c312c",

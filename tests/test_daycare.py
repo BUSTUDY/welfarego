@@ -70,11 +70,30 @@ class DaycareAndOfficeTests(unittest.TestCase):
         self.assertIn("svgedit@7.4.2", self.client.get("/design?mode=vector").get_data(as_text=True))
 
         photo_html = self.client.get("/photo").get_data(as_text=True)
-        for needle in ("원클릭 배경 제거", "AI 얼굴 자동 인식하기", "인물 어려보이게", "주름 삭제", "스티커", "투명 PNG 저장"):
+        for needle in (
+            "원클릭 배경 제거",
+            "AI 얼굴 자동 인식하기",
+            "인물 어려보이게",
+            "주름 삭제",
+            "스티커",
+            "투명 PNG 저장",
+            "일반지우개",
+            "배경지우개",
+        ):
             self.assertIn(needle, photo_html)
 
         video_html = self.client.get("/video").get_data(as_text=True)
-        for needle in ("내보내기 (MP4 · WebM)", "캡컷 스타일 한글 자막", "AI 얼굴 자동 모자이크", "멀티트랙 타임라인"):
+        for needle in (
+            "내보내기 (MP4 · WebM)",
+            "캡컷 스타일 한글 자막",
+            "AI 한국어 음성 자동 자막",
+            "AI 영상 인물 자동 누끼",
+            "AI 배경 흐림",
+            "AI 얼굴 자동 모자이크",
+            "오디오 분리",
+            "정지화면",
+            "멀티트랙 타임라인",
+        ):
             self.assertIn(needle, video_html)
 
         for asset in (
@@ -98,6 +117,7 @@ class DaycareAndOfficeTests(unittest.TestCase):
             "/static/workspace-vendor/mp4-muxer/LICENSE",
             "/static/workspace-vendor/webm-muxer/build/webm-muxer.mjs",
             "/static/workspace-vendor/webm-muxer/LICENSE",
+            "/static/workspace-vendor/transformers/LICENSE",
             "/static/workspace/photo/photo-app.js",
             "/static/workspace/photo/ai-engine.js",
             "/static/workspace/photo/stickers.js",
@@ -106,6 +126,8 @@ class DaycareAndOfficeTests(unittest.TestCase):
             "/static/workspace/video/compositor.js",
             "/static/workspace/video/exporter.js",
             "/static/workspace/video/audio-synth.js",
+            "/static/workspace/video/ai-captions.js",
+            "/static/workspace/video/storage.js",
         ):
             with self.client.get(asset) as response:
                 self.assertEqual(response.status_code, 200, asset)

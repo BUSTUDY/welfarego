@@ -1,6 +1,6 @@
 /**
- * 웰페어고 캡컷 스타일 영상 편집 스튜디오 — 메인 NLE 컨트롤러
- * 100% 브라우저 로컬 처리 · 워터마크 없음 · 상업적 이용 가능
+ * 웰페어고 캡컷 웹 2.0 영상 편집 스튜디오 — 메인 NLE 컨트롤러
+ * 100% 브라우저 로컬 처리 · 워터마크 없음 · 상업적 이용 가능 (MIT · Apache-2.0)
  */
 
 import { STICKERS, loadStickerImage } from "../photo/stickers.js";
@@ -14,12 +14,30 @@ import {
   VIDEO_FILTERS,
   VIDEO_TRANSITIONS,
   VIDEO_VFX,
+  CLIP_ANIM_IN,
+  CLIP_ANIM_OUT,
+  CLIP_ANIM_COMBO,
+  VIDEO_MASKS,
+  SPEED_CURVES,
   TEXT_PRESETS,
   TEXT_ANIMS,
+  mapClipSourceTime,
+  instantSpeedAt,
   evaluateClipProps,
   renderFrame,
 } from "./compositor.js";
-import { exportProjectVideo } from "./exporter.js";
+import {
+  exportProjectVideo,
+  mixProjectAudio,
+  connectVoiceEnhanceChain,
+} from "./exporter.js";
+import { generateAutoCaptionsAI } from "./ai-captions.js";
+import {
+  saveMediaBlobDB,
+  saveProjectStateDB,
+  loadWorkspaceDB,
+  clearWorkspaceDB,
+} from "./storage.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -32,8 +50,8 @@ const ASPECT_MAP = {
   "4:5": { w: 960, h: 1200 },
 };
 
-const mediaMap = new Map(); // id -> { id, type, name, url, duration, width, height, thumb, element, audioBuffer, peaks }
-const stickerImages = new Map(); // url -> HTMLImageElement
+const mediaMap = new Map();
+const stickerImages = new Map();
 
 const state = {
   project: createEmptyProject(),
@@ -43,6 +61,7 @@ const state = {
   pxPerSec: 76,
   snapEnabled: true,
   selectedClipId: null,
+  activeInspTab: "basic",
   history: [],
   historyIndex: -1,
   exportAbort: null,
@@ -50,12 +69,15 @@ const state = {
 };
 
 let audioCtx = null;
+let vuAnalyser = null;
+let vuData = null;
 let activeAudioNodes = [];
 let rafId = null;
 let lastFrameWall = 0;
 let renderBusy = false;
 let pendingRender = false;
 let toastTimer = null;
+let autosaveTimer = null;
 
 const previewCanvas = $("vePreviewCanvas");
 const previewCtx = previewCanvas.getContext("2d");
@@ -74,6 +96,7 @@ function createEmptyProject() {
     height: 720,
     fps: 30,
     bgColor: "#000000",
+    markers: [],
     tracks: [
       { id: "t-text-1", name: "T1 자막", type: "text", hidden: false, muted: false, locked: false },
       { id: "t-ov-1", name: "V2 오버레이", type: "overlay", hidden: false, muted: false, locked: false },
@@ -113,11 +136,22 @@ function getTotalDuration() {
   return Math.max(6, maxEnd);
 }
 
-// === History (Undo / Redo) ===
+// === Auto-Save (IndexedDB) & History ===
 function cloneProjectClean() {
-  return JSON.parse(
-    JSON.stringify(state.project, (k, v) => (k === "_lastBox" ? undefined : v))
-  );
+  return JSON.parse(JSON.stringify(state.project, (k, v) => (k === "_lastBox" ? undefined : v)));
+}
+
+function scheduleAutoSave() {
+  clearTimeout(autosaveTimer);
+  autosaveTimer = setTimeout(async () => {
+    const usedIds = [...new Set(state.project.clips.map((c) => c.mediaId).filter(Boolean))];
+    const ok = await saveProjectStateDB(cloneProjectClean(), usedIds);
+    const pill = $("autosavePill");
+    if (pill && ok) {
+      const d = new Date();
+      pill.textContent = `자동 저장됨 ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+    }
+  }, 600);
 }
 
 function pushHistory() {
@@ -126,6 +160,7 @@ function pushHistory() {
   if (state.history.length > 35) state.history.shift();
   state.historyIndex = state.history.length - 1;
   updateUndoButtons();
+  scheduleAutoSave();
 }
 
 function updateUndoButtons() {
@@ -145,6 +180,7 @@ function undo() {
   renderInspector();
   requestPreviewRender();
   updateUndoButtons();
+  scheduleAutoSave();
   showToast("실행 취소했습니다.");
 }
 
@@ -160,17 +196,42 @@ function redo() {
   renderInspector();
   requestPreviewRender();
   updateUndoButtons();
+  scheduleAutoSave();
   showToast("다시 실행했습니다.");
 }
 
-// === Audio Context Helper ===
+// === Audio Context + Live VU Meter ===
 function ensureAudioCtx() {
   if (!audioCtx) {
     const AC = window.AudioContext || window.webkitAudioContext;
     audioCtx = new AC();
+    vuAnalyser = audioCtx.createAnalyser();
+    vuAnalyser.fftSize = 256;
+    vuData = new Uint8Array(vuAnalyser.frequencyBinCount);
+    vuAnalyser.connect(audioCtx.destination);
   }
   if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
   return audioCtx;
+}
+
+function updateVuMeter(active) {
+  const barL = $("vuBarL");
+  const barR = $("vuBarR");
+  if (!barL || !barR) return;
+  if (!active || !vuAnalyser || !vuData) {
+    barL.style.width = "0%";
+    barR.style.width = "0%";
+    return;
+  }
+  vuAnalyser.getByteTimeDomainData(vuData);
+  let peak = 0;
+  for (let i = 0; i < vuData.length; i++) {
+    const v = Math.abs(vuData[i] - 128) / 128;
+    if (v > peak) peak = v;
+  }
+  const pct = Math.min(100, Math.round(peak * 145));
+  barL.style.width = `${pct}%`;
+  barR.style.width = `${Math.max(0, Math.min(100, pct - 4))}%`;
 }
 
 function stopLiveAudioNodes() {
@@ -183,6 +244,7 @@ function stopLiveAudioNodes() {
     }
   }
   activeAudioNodes = [];
+  updateVuMeter(false);
 }
 
 function scheduleLiveAudioFrom(startTime) {
@@ -239,7 +301,8 @@ function scheduleLiveAudioFrom(startTime) {
       }
     }
 
-    src.connect(gain).connect(ctx.destination);
+    connectVoiceEnhanceChain(ctx, src, gain, Boolean(clip.voiceEnhance));
+    gain.connect(vuAnalyser);
     try {
       src.start(playStart, bufOffset, Math.min(remainTimeline * speed, asset.audioBuffer.duration - bufOffset));
       activeAudioNodes.push(src);
@@ -249,7 +312,7 @@ function scheduleLiveAudioFrom(startTime) {
   }
 }
 
-// === Media Import & Thumbnail / Waveform Generation ===
+// === Media Import, Multi-Frame Filmstrip & Waveform Extraction ===
 async function decodeAudioSafe(arrayBuffer) {
   try {
     const ctx = ensureAudioCtx();
@@ -259,71 +322,93 @@ async function decodeAudioSafe(arrayBuffer) {
   }
 }
 
-function captureVideoThumb(video) {
-  return new Promise((resolve) => {
-    const w = 160;
-    const h = 100;
+function captureVideoFilmstrip(video, count = 6) {
+  return new Promise(async (resolve) => {
+    const dur = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 1;
+    const w = 112;
+    const h = 68;
     const c = document.createElement("canvas");
     c.width = w;
     c.height = h;
-    const draw = () => {
-      try {
-        c.getContext("2d").drawImage(video, 0, 0, w, h);
-        resolve(c.toDataURL("image/jpeg", 0.72));
-      } catch {
-        resolve("");
-      }
-    };
-    if (video.readyState >= 2) {
-      draw();
-      return;
+    const ctx = c.getContext("2d");
+    const frames = [];
+
+    for (let i = 0; i < count; i++) {
+      const t = Math.min(dur - 0.02, (dur * (i + 0.3)) / count);
+      await new Promise((res) => {
+        let done = false;
+        const fin = () => {
+          if (done) return;
+          done = true;
+          clearTimeout(tm);
+          try {
+            ctx.drawImage(video, 0, 0, w, h);
+            frames.push(c.toDataURL("image/jpeg", 0.65));
+          } catch {
+            // ignore
+          }
+          res();
+        };
+        const tm = setTimeout(fin, 450);
+        video.addEventListener("seeked", fin, { once: true });
+        try {
+          video.currentTime = Math.max(0, t);
+        } catch {
+          fin();
+        }
+      });
     }
-    const onReady = () => {
-      video.removeEventListener("loadeddata", onReady);
-      draw();
-    };
-    video.addEventListener("loadeddata", onReady, { once: true });
-    setTimeout(draw, 900);
+    try {
+      video.currentTime = 0;
+    } catch {
+      // ignore
+    }
+    resolve(frames);
   });
 }
 
-async function importMediaFile(file) {
-  const id = uid("m");
-  const url = URL.createObjectURL(file);
+async function importMediaBlob(blob, name, forcedId = null, persist = true) {
+  const id = forcedId || uid("m");
+  const url = URL.createObjectURL(blob);
+  const mime = blob.type || "";
 
-  if (file.type.startsWith("video/")) {
+  if (mime.startsWith("video/")) {
     const video = document.createElement("video");
     video.src = url;
-    video.muted = true; // Web Audio handles synced multi-track audio cleanly!
+    video.muted = true;
     video.playsInline = true;
     video.preload = "auto";
     await new Promise((resolve, reject) => {
       video.onloadedmetadata = resolve;
       video.onerror = () => reject(new Error("동영상을 읽을 수 없습니다."));
     });
-    const thumb = await captureVideoThumb(video);
-    const ab = await file.arrayBuffer();
+    const strip = await captureVideoFilmstrip(video, 6);
+    const thumb = strip[0] || "";
+    const ab = await blob.arrayBuffer();
     const audioBuffer = await decodeAudioSafe(ab);
-    const peaks = audioBuffer ? extractWaveformPeaks(audioBuffer, 80) : null;
+    const peaks = audioBuffer ? extractWaveformPeaks(audioBuffer, 88) : null;
     const asset = {
       id,
       type: "video",
-      name: file.name,
+      name,
       url,
+      blob,
       duration: Math.max(0.2, video.duration || 5),
       width: video.videoWidth || 1280,
       height: video.videoHeight || 720,
       thumb,
+      strip,
       element: video,
       audioBuffer,
       peaks,
     };
     mediaMap.set(id, asset);
+    if (persist) saveMediaBlobDB(id, { name, type: mime }, blob);
     renderMediaLibrary();
     return asset;
   }
 
-  if (file.type.startsWith("image/")) {
+  if (mime.startsWith("image/")) {
     const img = new Image();
     img.src = url;
     await new Promise((resolve, reject) => {
@@ -333,39 +418,45 @@ async function importMediaFile(file) {
     const asset = {
       id,
       type: "image",
-      name: file.name,
+      name,
       url,
+      blob,
       duration: 4.0,
       width: img.naturalWidth || 1280,
       height: img.naturalHeight || 720,
       thumb: url,
+      strip: null,
       element: img,
       audioBuffer: null,
       peaks: null,
     };
     mediaMap.set(id, asset);
+    if (persist) saveMediaBlobDB(id, { name, type: mime }, blob);
     renderMediaLibrary();
     return asset;
   }
 
-  if (file.type.startsWith("audio/")) {
-    const ab = await file.arrayBuffer();
+  if (mime.startsWith("audio/")) {
+    const ab = await blob.arrayBuffer();
     const audioBuffer = await decodeAudioSafe(ab);
     if (!audioBuffer) throw new Error("오디오 형식을 디코딩하지 못했습니다.");
     const asset = {
       id,
       type: "audio",
-      name: file.name,
+      name,
       url,
+      blob,
       duration: Math.max(0.2, audioBuffer.duration),
       width: 0,
       height: 0,
       thumb: "",
+      strip: null,
       element: null,
       audioBuffer,
       peaks: extractWaveformPeaks(audioBuffer, 96),
     };
     mediaMap.set(id, asset);
+    if (persist) saveMediaBlobDB(id, { name, type: mime }, blob);
     renderMediaLibrary();
     return asset;
   }
@@ -374,37 +465,14 @@ async function importMediaFile(file) {
 }
 
 async function importImageFromUrl(url, name) {
-  const id = uid("m");
-  const img = new Image();
-  img.crossOrigin = "anonymous";
-  img.src = url;
-  await new Promise((resolve, reject) => {
-    img.onload = resolve;
-    img.onerror = reject;
-  });
-  const asset = {
-    id,
-    type: "image",
-    name,
-    url,
-    duration: 4.5,
-    width: img.naturalWidth || 1200,
-    height: img.naturalHeight || 800,
-    thumb: url,
-    element: img,
-    audioBuffer: null,
-    peaks: null,
-  };
-  mediaMap.set(id, asset);
-  renderMediaLibrary();
-  return asset;
+  const resp = await fetch(url);
+  const blob = await resp.blob();
+  return importMediaBlob(blob, name, null, true);
 }
 
-// === Adding Clips to Timeline ===
+// === Clip Factories ===
 function findDefaultTrack(kind) {
-  const match = state.project.tracks.find((t) => t.type === kind);
-  if (match) return match;
-  return state.project.tracks[0];
+  return state.project.tracks.find((t) => t.type === kind) || state.project.tracks[0];
 }
 
 function getNextTrackEnd(trackId) {
@@ -432,6 +500,7 @@ function addMediaClipToTimeline(asset, preferredTrackId = null, startAt = null) 
     sourceDuration: asset.duration,
     trimStart: 0,
     speed: 1,
+    speedCurve: "constant",
     x: 0.5,
     y: 0.5,
     scale: 1,
@@ -442,21 +511,42 @@ function addMediaClipToTimeline(asset, preferredTrackId = null, startAt = null) 
     flipH: false,
     flipV: false,
     blendMode: "source-over",
+    clipAnimIn: "none",
+    clipAnimOut: "none",
+    clipAnimCombo: "none",
+    clipAnimDur: 0.6,
+    maskType: "none",
+    maskSize: 78,
+    maskX: 0.5,
+    maskY: 0.5,
+    maskFeather: 0,
+    maskInvert: false,
+    cropTop: 0,
+    cropBottom: 0,
+    cropLeft: 0,
+    cropRight: 0,
     filter: "none",
     vfx: "none",
     brightness: 0,
     contrast: 0,
     saturate: 0,
     temp: 0,
+    exposure: 0,
+    sharpen: 0,
+    fade: 0,
     vignette: 0,
     volume: 1,
     fadeIn: 0,
     fadeOut: 0,
     muted: false,
+    voiceEnhance: false,
     chromaKey: false,
     chromaColor: "#00b140",
     chromaSimilarity: 38,
     chromaSmooth: 18,
+    aiCutout: false,
+    aiBgBlur: false,
+    aiBgBlurStrength: 14,
     faceMosaic: false,
     faceMosaicStrength: 18,
     transitionIn: "none",
@@ -493,6 +583,16 @@ function addColorCardClip(name = "컬러 타이틀 배경", colorA = "#0f294a", 
     scale: 1,
     rotation: 0,
     opacity: 1,
+    clipAnimIn: "none",
+    clipAnimOut: "none",
+    clipAnimCombo: "none",
+    clipAnimDur: 0.6,
+    maskType: "none",
+    maskSize: 78,
+    maskX: 0.5,
+    maskY: 0.5,
+    maskFeather: 0,
+    maskInvert: false,
     filter: "none",
     vfx: "none",
     brightness: 0,
@@ -513,8 +613,10 @@ function addColorCardClip(name = "컬러 타이틀 배경", colorA = "#0f294a", 
   return clip;
 }
 
-function addTextClipFromPreset(preset, startAt = null, duration = 3.2) {
-  const track = findDefaultTrack("text");
+function addTextClipFromPreset(preset, startAt = null, duration = 3.2, targetTrackId = null) {
+  const track = targetTrackId
+    ? state.project.tracks.find((t) => t.id === targetTrackId)
+    : findDefaultTrack("text");
   const start = startAt !== null ? startAt : state.currentTime;
   const clip = {
     id: uid("txt"),
@@ -543,6 +645,8 @@ function addTextClipFromPreset(preset, startAt = null, duration = 3.2) {
     animIn: preset.animIn || "fade",
     animOut: "fade",
     animDur: 0.45,
+    karaoke: Boolean(preset.karaoke),
+    karaokeColor: preset.karaokeColor || "#fde047",
     keyframes: [],
   };
   state.project.clips.push(clip);
@@ -551,7 +655,6 @@ function addTextClipFromPreset(preset, startAt = null, duration = 3.2) {
   renderTimeline();
   renderInspector();
   requestPreviewRender();
-  showToast(`'${preset.name}' 자막을 추가했습니다.`);
   return clip;
 }
 
@@ -576,6 +679,10 @@ function addStickerClip(sticker, startAt = null, duration = 3.5) {
       rotation: 0,
       opacity: 1,
       flipH: false,
+      clipAnimIn: "pop",
+      clipAnimOut: "fade",
+      clipAnimCombo: "none",
+      clipAnimDur: 0.5,
       keyframes: [],
     };
     state.project.clips.push(clip);
@@ -598,15 +705,18 @@ async function addSynthAudioPreset(presetId, startAt = null) {
       type: "audio",
       name: res.name,
       url: res.url,
+      blob: res.blob,
       duration: res.duration,
       width: 0,
       height: 0,
       thumb: "",
+      strip: null,
       element: null,
       audioBuffer: res.audioBuffer,
       peaks: res.peaks,
     };
     mediaMap.set(id, asset);
+    saveMediaBlobDB(id, { name: res.name, type: "audio/wav" }, res.blob);
     renderMediaLibrary();
     return addMediaClipToTimeline(asset, null, startAt !== null ? startAt : state.currentTime);
   } catch (err) {
@@ -616,48 +726,221 @@ async function addSynthAudioPreset(presetId, startAt = null) {
   }
 }
 
-// === Sample Multi-Track Demo Project ===
+// === Pro Tools: Detach Audio, Freeze Frame, AI Auto-Captions, Batch Subtitle Style ===
+function extractAudioFromSelectedClip() {
+  const clip = state.project.clips.find((c) => c.id === state.selectedClipId);
+  if (!clip || clip.type !== "video") {
+    showToast("오디오를 분리할 동영상 클립을 먼저 선택하세요.");
+    return;
+  }
+  const asset = mediaMap.get(clip.mediaId);
+  if (!asset?.audioBuffer) {
+    showToast("이 동영상에는 오디오 트랙이 없습니다.");
+    return;
+  }
+  const audTrack = findDefaultTrack("audio");
+  const audClip = {
+    id: uid("aud"),
+    trackId: audTrack.id,
+    mediaId: clip.mediaId,
+    type: "audio",
+    name: `${clip.name} (분리 오디오)`,
+    start: clip.start,
+    duration: clip.duration,
+    sourceDuration: clip.sourceDuration,
+    trimStart: clip.trimStart || 0,
+    speed: clip.speed || 1,
+    volume: clip.volume ?? 1,
+    fadeIn: clip.fadeIn || 0,
+    fadeOut: clip.fadeOut || 0,
+    muted: false,
+    voiceEnhance: Boolean(clip.voiceEnhance),
+    keyframes: [],
+  };
+  clip.muted = true;
+  state.project.clips.push(audClip);
+  state.selectedClipId = audClip.id;
+  pushHistory();
+  renderTimeline();
+  renderInspector();
+  showToast("동영상에서 오디오 트랙을 분리했습니다!");
+}
+
+async function insertFreezeFrameAtPlayhead() {
+  const t = state.currentTime;
+  // Capture exact current composite frame or selected video frame as a crisp PNG asset
+  await requestPreviewRender();
+  const blob = await new Promise((resolve) => previewCanvas.toBlob(resolve, "image/png"));
+  if (!blob) return;
+  const asset = await importMediaBlob(blob, `정지화면_${t.toFixed(1)}초.png`, null, true);
+  const vidTrack = findDefaultTrack("video");
+
+  // If playhead is inside a video/image clip on V1, split it and shift right half by 2.5s!
+  const freezeDur = 2.5;
+  const hitClip = state.project.clips.find(
+    (c) => c.trackId === vidTrack.id && t > c.start + 0.08 && t < c.start + c.duration - 0.08
+  );
+  if (hitClip) {
+    state.selectedClipId = hitClip.id;
+    splitSelectedClip();
+    // Shift everything on vidTrack starting at >= t by freezeDur
+    for (const c of state.project.clips) {
+      if (c.trackId === vidTrack.id && c.start >= t - 0.02) {
+        c.start = Number((c.start + freezeDur).toFixed(3));
+      }
+    }
+    const fClip = addMediaClipToTimeline(asset, vidTrack.id, t);
+    fClip.duration = freezeDur;
+    fClip.fit = "cover";
+  } else {
+    const ovTrack = findDefaultTrack("overlay");
+    const fClip = addMediaClipToTimeline(asset, ovTrack.id, t);
+    fClip.duration = freezeDur;
+    fClip.fit = "cover";
+  }
+  pushHistory();
+  renderTimeline();
+  renderInspector();
+  requestPreviewRender();
+  showToast("현재 장면을 2.5초 정지 화면(프리즈 프레임)으로 삽입했습니다!");
+}
+
+async function runAutoCaptionsFlow() {
+  const progWrap = $("aiCapProgWrap");
+  const fill = $("aiCapFill");
+  const msgEl = $("aiCapMsg");
+  const btn = $("btnAutoCaption");
+
+  // Pick audio source: selected clip's audio OR full timeline mixed audio!
+  let targetBuf = null;
+  let offsetSec = 0;
+  const selClip = state.project.clips.find((c) => c.id === state.selectedClipId);
+  if (selClip && (selClip.type === "video" || selClip.type === "audio")) {
+    const asset = mediaMap.get(selClip.mediaId);
+    if (asset?.audioBuffer) {
+      targetBuf = asset.audioBuffer;
+      offsetSec = selClip.start;
+    }
+  }
+  if (!targetBuf) {
+    const total = getTotalDuration();
+    targetBuf = await mixProjectAudio(state.project, mediaMap, total, 16000);
+    offsetSec = 0;
+  }
+  if (!targetBuf) {
+    showToast("먼저 음성이 포함된 동영상 또는 오디오 파일을 타임라인에 넣어주세요.", 3600);
+    return;
+  }
+
+  progWrap.hidden = false;
+  btn.disabled = true;
+  fill.style.width = "4%";
+  msgEl.textContent = "한국어 음성 자동 자막 AI를 준비 중...";
+
+  try {
+    const model = $("aiCaptionModel").value;
+    const karaoke = $("aiCaptionKaraoke").checked;
+    const segments = await generateAutoCaptionsAI(targetBuf, {
+      model,
+      language: "korean",
+      offsetSec,
+      onProgress: (pct, msg) => {
+        fill.style.width = `${pct}%`;
+        msgEl.textContent = msg;
+      },
+    });
+    if (!segments.length) {
+      showToast("인식된 한국어 발화가 없습니다. 음성이 또렷한 클립을 선택해 주세요.", 3800);
+      return;
+    }
+    const track = findDefaultTrack("text");
+    const basePreset = karaoke ? TEXT_PRESETS[1] : TEXT_PRESETS[0];
+    for (const seg of segments) {
+      const c = addTextClipFromPreset(basePreset, seg.start, Math.max(0.4, seg.end - seg.start), track.id);
+      c.text = seg.text;
+      c.name = seg.text.slice(0, 14);
+      c.karaoke = karaoke;
+    }
+    pushHistory();
+    renderTimeline();
+    renderInspector();
+    requestPreviewRender();
+    showToast(`AI 한국어 자동 자막 ${segments.length}줄을 타임라인에 배치했습니다!`, 4200);
+  } catch (err) {
+    console.error(err);
+    msgEl.textContent = `안내: ${err.message || err}`;
+    showToast(err.message || "자동 자막 생성 중 오류가 발생했습니다.", 4200);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function applyStyleToAllSubtitles(sourceClip) {
+  if (!sourceClip || sourceClip.type !== "text") return;
+  let count = 0;
+  for (const c of state.project.clips) {
+    if (c.type !== "text") continue;
+    c.fontSize = sourceClip.fontSize;
+    c.fontFamily = sourceClip.fontFamily;
+    c.bold = sourceClip.bold;
+    c.italic = sourceClip.italic;
+    c.color = sourceClip.color;
+    c.strokeColor = sourceClip.strokeColor;
+    c.strokeWidth = sourceClip.strokeWidth;
+    c.bgEnabled = sourceClip.bgEnabled;
+    c.bgColor = sourceClip.bgColor;
+    c.animIn = sourceClip.animIn;
+    c.animOut = sourceClip.animOut;
+    c.karaoke = sourceClip.karaoke;
+    c.karaokeColor = sourceClip.karaokeColor;
+    c.y = sourceClip.y;
+    count++;
+  }
+  pushHistory();
+  requestPreviewRender();
+  showToast(`타임라인의 모든 자막(${count}개)에 동일한 스타일을 일괄 적용했습니다!`);
+}
+
+// === Sample Multi-Track CapCut 2.0 Demo Project ===
 async function loadDemoProject() {
   stopPlayback();
-  showToast("체험용 캡컷 데모 프로젝트를 구성하는 중...");
+  showToast("캡컷 2.0 데모 프로젝트를 구성하는 중...");
   state.project = createEmptyProject();
   state.currentTime = 0;
 
   const sampleImg = await importImageFromUrl("/static/workspace/photo/sample-group.jpg", "커뮤니티 단체사진.jpg");
   const vidTrack = findDefaultTrack("video");
   const ovTrack = findDefaultTrack("overlay");
-  const txtTrack = findDefaultTrack("text");
   const audTrack = findDefaultTrack("audio");
 
-  // 1) Opening animated gradient card (0s ~ 3.0s)
   addColorCardClip("오프닝 타이틀 배경", "#0f294a", "#0284c7", 3.0, 0);
 
-  // 2) Sample group portrait with Crossfade transition & smooth Ken Burns zoom keyframe (3.0s ~ 8.0s)
   const photoClip = addMediaClipToTimeline(sampleImg, vidTrack.id, 3.0);
   photoClip.duration = 5.0;
   photoClip.fit = "cover";
   photoClip.transitionIn = "crossfade";
   photoClip.transitionDur = 0.7;
   photoClip.filter = "warm-vlog";
+  photoClip.clipAnimCombo = "kenBurns";
   photoClip.keyframes = [
     { time: 0, props: { x: 0.5, y: 0.5, scale: 1.0, rotation: 0, opacity: 1 }, easing: "easeInOut" },
-    { time: 5.0, props: { x: 0.5, y: 0.48, scale: 1.12, rotation: 0, opacity: 1 }, easing: "easeInOut" },
+    { time: 5.0, props: { x: 0.5, y: 0.48, scale: 1.1, rotation: 0, opacity: 1 }, easing: "easeInOut" },
   ];
 
-  // 3) Korean CapCut titles & subtitles (multi-track so simultaneous titles never overlap on timeline!)
-  const t1 = addTextClipFromPreset(TEXT_PRESETS[3], 0.25, 2.5);
+  // Clean non-overlapping multi-track subtitles + dynamic karaoke caption!
+  const t1 = addTextClipFromPreset(TEXT_PRESETS[4], 0.25, 2.5);
   t1.text = "2026 우리 센터 봄 나들이";
   const subTrack2 = { id: uid("t-txt"), name: "T2 보조 자막", type: "text", hidden: false, muted: false, locked: false };
   state.project.tracks.splice(1, 0, subTrack2);
-  const t2 = addTextClipFromPreset(TEXT_PRESETS[4], 0.55, 2.2);
-  t2.trackId = subTrack2.id;
+  const t2 = addTextClipFromPreset(TEXT_PRESETS[5], 0.55, 2.2, subTrack2.id);
   t2.text = "웰페어고 스튜디오 · 무료 영상 편집";
   t2.y = 0.68;
-  const t3 = addTextClipFromPreset(TEXT_PRESETS[1], 3.4, 4.2);
+
+  // Dynamic word-highlight karaoke subtitle on the photo scene!
+  const t3 = addTextClipFromPreset(TEXT_PRESETS[1], 3.3, 4.4);
   t3.text = "어르신과 함께하는 웃음 가득한 하루!";
   t3.y = 0.85;
 
-  // 4) Commercial-free SVG sticker with bounce scale keyframe
   const badgeSticker = STICKERS.find((s) => s.id === "sparkle") || STICKERS[0];
   const stImg = await loadStickerImage(badgeSticker);
   stickerImages.set(badgeSticker.dataUrl, stImg);
@@ -674,17 +957,16 @@ async function loadDemoProject() {
     x: 0.87,
     y: 0.18,
     scale: 0.75,
-    rotation: -8,
+    rotation: -6,
     opacity: 1,
     flipH: false,
-    keyframes: [
-      { time: 0, props: { x: 0.87, y: 0.18, scale: 0.5, rotation: -15, opacity: 0 }, easing: "easeOut" },
-      { time: 0.5, props: { x: 0.87, y: 0.18, scale: 0.82, rotation: 6, opacity: 1 }, easing: "easeInOut" },
-      { time: 3.8, props: { x: 0.87, y: 0.18, scale: 0.76, rotation: -6, opacity: 1 }, easing: "easeInOut" },
-    ],
+    clipAnimIn: "pop",
+    clipAnimOut: "fade",
+    clipAnimCombo: "float",
+    clipAnimDur: 0.5,
+    keyframes: [],
   });
 
-  // 5) Commercial-free Piano BGM (0s ~ 8.0s with fade out!) + Ding SFX
   const bgmClip = await addSynthAudioPreset("bgm-piano", 0);
   if (bgmClip) {
     bgmClip.trackId = audTrack.id;
@@ -694,6 +976,11 @@ async function loadDemoProject() {
     bgmClip.fadeOut = 1.2;
   }
 
+  state.project.markers = [
+    { id: uid("mk"), time: 3.0, label: "장면 전환" },
+    { id: uid("mk"), time: 5.5, label: "하이라이트" },
+  ];
+
   state.selectedClipId = photoClip.id;
   state.history = [];
   state.historyIndex = -1;
@@ -702,10 +989,10 @@ async function loadDemoProject() {
   renderTimeline();
   renderInspector();
   await requestPreviewRender();
-  showToast("샘플 프로젝트가 준비되었습니다! ▶ 재생 또는 MP4 내보내기를 바로 체험해 보세요.", 4200);
+  showToast("캡컷 2.0 데모 프로젝트가 준비되었습니다! ▶ 재생 또는 MP4 내보내기를 체험해 보세요.", 4200);
 }
 
-// === Preview Canvas Rendering & Sync ===
+// === Preview Canvas Rendering & Direct Move / Resize / Rotate ===
 function syncAspectCanvas() {
   const dim = ASPECT_MAP[state.project.aspect] || ASPECT_MAP["16:9"];
   state.project.width = dim.w;
@@ -745,8 +1032,9 @@ function syncVideosToTime(t, playing) {
     const inRange = t >= clip.start && t < clip.start + clip.duration;
     if (inRange) {
       activeIds.add(asset.id);
-      const target = Math.max(0, Math.min((video.duration || 999) - 0.02, (clip.trimStart || 0) + (t - clip.start) * (clip.speed || 1)));
-      video.playbackRate = Math.max(0.25, Math.min(4, clip.speed || 1));
+      const local = t - clip.start;
+      const target = Math.max(0, Math.min((video.duration || 999) - 0.02, mapClipSourceTime(clip, local)));
+      video.playbackRate = instantSpeedAt(clip, local);
       if (playing) {
         if (Math.abs(video.currentTime - target) > 0.28) {
           try {
@@ -840,7 +1128,8 @@ function drawPreviewSelectionOverlay(snapX = false, snapY = false) {
   previewOverlayCtx.setLineDash([7, 5]);
   previewOverlayCtx.strokeRect(-b.w / 2, -b.h / 2, b.w, b.h);
   previewOverlayCtx.setLineDash([]);
-  // Corner dots
+
+  // 4 Corner Resize Handles
   previewOverlayCtx.fillStyle = "#ffffff";
   for (const [cx, cy] of [
     [-b.w / 2, -b.h / 2],
@@ -848,20 +1137,31 @@ function drawPreviewSelectionOverlay(snapX = false, snapY = false) {
     [b.w / 2, b.h / 2],
     [-b.w / 2, b.h / 2],
   ]) {
-    previewOverlayCtx.fillRect(cx - 5, cy - 5, 10, 10);
-    previewOverlayCtx.strokeRect(cx - 5, cy - 5, 10, 10);
+    previewOverlayCtx.fillRect(cx - 7, cy - 7, 14, 14);
+    previewOverlayCtx.strokeRect(cx - 7, cy - 7, 14, 14);
   }
+
+  // Top Rotation Handle Knob
+  const rotY = -b.h / 2 - 34;
+  previewOverlayCtx.beginPath();
+  previewOverlayCtx.moveTo(0, -b.h / 2);
+  previewOverlayCtx.lineTo(0, rotY);
+  previewOverlayCtx.stroke();
+  previewOverlayCtx.beginPath();
+  previewOverlayCtx.arc(0, rotY, 9, 0, Math.PI * 2);
+  previewOverlayCtx.fillStyle = "#2563eb";
+  previewOverlayCtx.fill();
+  previewOverlayCtx.strokeStyle = "#ffffff";
+  previewOverlayCtx.lineWidth = 2.5;
+  previewOverlayCtx.stroke();
+
   previewOverlayCtx.restore();
 }
 
-// Direct drag-to-move selected clip (text/sticker/PIP) on Preview Canvas!
+// Direct On-Canvas Move / Resize / Rotate!
 let previewDrag = null;
-previewOverlay.addEventListener("pointerdown", (e) => {
-  const rect = previewOverlay.getBoundingClientRect();
-  const px = ((e.clientX - rect.left) / rect.width) * previewOverlay.width;
-  const py = ((e.clientY - rect.top) / rect.height) * previewOverlay.height;
 
-  // Hit test active text/sticker/overlay clips top-to-bottom
+function hitTestPreviewClip(px, py) {
   const active = state.project.clips
     .filter(
       (c) =>
@@ -873,19 +1173,59 @@ previewOverlay.addEventListener("pointerdown", (e) => {
     )
     .reverse();
 
-  const hit = active.find((c) => {
+  for (const c of active) {
     const b = c._lastBox;
-    return Math.abs(px - b.cx) <= b.w / 2 + 16 && Math.abs(py - b.cy) <= b.h / 2 + 16;
-  });
+    const rad = -((b.rotation || 0) * Math.PI) / 180;
+    const dx = px - b.cx;
+    const dy = py - b.cy;
+    const lx = dx * Math.cos(rad) - dy * Math.sin(rad);
+    const ly = dx * Math.sin(rad) + dy * Math.cos(rad);
+
+    if (c.id === state.selectedClipId) {
+      if (Math.hypot(lx, ly - (-b.h / 2 - 34)) <= 22) return { clip: c, mode: "rotate" };
+      for (const [hx, hy] of [
+        [-b.w / 2, -b.h / 2],
+        [b.w / 2, -b.h / 2],
+        [b.w / 2, b.h / 2],
+        [-b.w / 2, b.h / 2],
+      ]) {
+        if (Math.hypot(lx - hx, ly - hy) <= 22) return { clip: c, mode: "scale" };
+      }
+    }
+    if (Math.abs(lx) <= b.w / 2 + 16 && Math.abs(ly) <= b.h / 2 + 16) {
+      return { clip: c, mode: "move" };
+    }
+  }
+  return null;
+}
+
+previewOverlay.addEventListener("pointerdown", (e) => {
+  const rect = previewOverlay.getBoundingClientRect();
+  const px = ((e.clientX - rect.left) / rect.width) * previewOverlay.width;
+  const py = ((e.clientY - rect.top) / rect.height) * previewOverlay.height;
+  const hit = hitTestPreviewClip(px, py);
   if (!hit) return;
 
   previewOverlay.setPointerCapture(e.pointerId);
-  state.selectedClipId = hit.id;
+  state.selectedClipId = hit.clip.id;
   renderTimeline();
   renderInspector();
-  const local = state.currentTime - hit.start;
-  const props = evaluateClipProps(hit, local);
-  previewDrag = { clip: hit, startPx: px, startPy: py, origX: props.x, origY: props.y };
+  const local = state.currentTime - hit.clip.start;
+  const props = evaluateClipProps(hit.clip, local);
+  const b = hit.clip._lastBox;
+  previewDrag = {
+    clip: hit.clip,
+    mode: hit.mode,
+    startPx: px,
+    startPy: py,
+    startDist: Math.max(20, Math.hypot(px - b.cx, py - b.cy)),
+    origX: props.x,
+    origY: props.y,
+    origScale: props.scale,
+    origRot: props.rotation || 0,
+    cx: b.cx,
+    cy: b.cy,
+  };
 });
 
 previewOverlay.addEventListener("pointermove", (e) => {
@@ -893,22 +1233,35 @@ previewOverlay.addEventListener("pointermove", (e) => {
   const rect = previewOverlay.getBoundingClientRect();
   const px = ((e.clientX - rect.left) / rect.width) * previewOverlay.width;
   const py = ((e.clientY - rect.top) / rect.height) * previewOverlay.height;
-  let nx = previewDrag.origX + (px - previewDrag.startPx) / previewOverlay.width;
-  let ny = previewDrag.origY + (py - previewDrag.startPy) / previewOverlay.height;
+  const d = previewDrag;
 
-  let snapX = false,
-    snapY = false;
-  if (Math.abs(nx - 0.5) < 0.018) {
-    nx = 0.5;
-    snapX = true;
+  if (d.mode === "move") {
+    let nx = d.origX + (px - d.startPx) / previewOverlay.width;
+    let ny = d.origY + (py - d.startPy) / previewOverlay.height;
+    let snapX = false,
+      snapY = false;
+    if (Math.abs(nx - 0.5) < 0.018) {
+      nx = 0.5;
+      snapX = true;
+    }
+    if (Math.abs(ny - 0.5) < 0.018) {
+      ny = 0.5;
+      snapY = true;
+    }
+    updateClipAnimProp(d.clip, "x", Number(nx.toFixed(4)));
+    updateClipAnimProp(d.clip, "y", Number(ny.toFixed(4)));
+    requestPreviewRender().then(() => drawPreviewSelectionOverlay(snapX, snapY));
+  } else if (d.mode === "scale") {
+    const curDist = Math.max(12, Math.hypot(px - d.cx, py - d.cy));
+    const ns = Math.max(0.15, Math.min(3.0, d.origScale * (curDist / d.startDist)));
+    updateClipAnimProp(d.clip, "scale", Number(ns.toFixed(3)));
+    requestPreviewRender();
+  } else if (d.mode === "rotate") {
+    const deg = Math.round((Math.atan2(py - d.cy, px - d.cx) * 180) / Math.PI + 90);
+    const snappedDeg = Math.abs(deg % 90) < 4 ? Math.round(deg / 90) * 90 : deg;
+    updateClipAnimProp(d.clip, "rotation", ((snappedDeg + 180) % 360) - 180);
+    requestPreviewRender();
   }
-  if (Math.abs(ny - 0.5) < 0.018) {
-    ny = 0.5;
-    snapY = true;
-  }
-  updateClipAnimProp(previewDrag.clip, "x", Number(nx.toFixed(4)));
-  updateClipAnimProp(previewDrag.clip, "y", Number(ny.toFixed(4)));
-  requestPreviewRender().then(() => drawPreviewSelectionOverlay(snapX, snapY));
 });
 
 previewOverlay.addEventListener("pointerup", () => {
@@ -954,6 +1307,7 @@ function startPlayback() {
         return;
       }
     }
+    updateVuMeter(true);
     updatePlayheadUI();
     requestPreviewRender();
     rafId = requestAnimationFrame(tick);
@@ -989,7 +1343,7 @@ function updatePlayheadUI() {
   updateTimecodeUI();
 }
 
-// === Timeline Rendering & Interactive Drag / Trim / Snap ===
+// === Timeline Rendering, Markers, Multi-Frame Filmstrip & Context Menu ===
 function drawRuler(totalWidthPx) {
   const canvas = $("tlRulerCanvas");
   canvas.width = totalWidthPx;
@@ -1020,6 +1374,31 @@ function drawRuler(totalWidthPx) {
   }
 }
 
+function renderMarkers() {
+  const wrap = $("tlMarkers");
+  if (!wrap) return;
+  wrap.innerHTML = "";
+  for (const mk of state.project.markers || []) {
+    const pin = document.createElement("div");
+    pin.className = "ve-marker-pin";
+    pin.style.left = `${Math.round(mk.time * state.pxPerSec)}px`;
+    pin.title = `${mk.label || "마커"} (${mk.time.toFixed(2)}초) — 클릭: 이동 · 우클릭: 삭제`;
+    pin.addEventListener("pointerdown", (e) => {
+      e.stopPropagation();
+      if (e.button === 0) seekTo(mk.time);
+    });
+    pin.addEventListener("contextmenu", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      state.project.markers = state.project.markers.filter((m) => m.id !== mk.id);
+      pushHistory();
+      renderMarkers();
+      showToast("마커를 삭제했습니다.");
+    });
+    wrap.appendChild(pin);
+  }
+}
+
 function drawWaveformIntoCanvas(canvas, peaks) {
   if (!peaks || !peaks.length) return;
   const ctx = canvas.getContext("2d");
@@ -1036,6 +1415,7 @@ function drawWaveformIntoCanvas(canvas, peaks) {
 
 function getSnapPoints(excludeClipId) {
   const pts = [0, state.currentTime];
+  for (const mk of state.project.markers || []) pts.push(mk.time);
   for (const c of state.project.clips) {
     if (c.id === excludeClipId) continue;
     pts.push(c.start, c.start + c.duration);
@@ -1065,6 +1445,7 @@ function renderTimeline() {
   const totalWidth = Math.max($("tlScroll").clientWidth, Math.ceil(totalSec * state.pxPerSec));
   $("tlInner").style.width = `${totalWidth}px`;
   drawRuler(totalWidth);
+  renderMarkers();
 
   const headerList = $("tlHeaderList");
   const lanesWrap = $("tlLanes");
@@ -1072,7 +1453,6 @@ function renderTimeline() {
   lanesWrap.innerHTML = "";
 
   for (const track of state.project.tracks) {
-    // Track Header
     const th = document.createElement("div");
     th.className = "ve-track-head";
     th.innerHTML = `
@@ -1099,7 +1479,6 @@ function renderTimeline() {
     });
     headerList.appendChild(th);
 
-    // Track Lane
     const lane = document.createElement("div");
     lane.className = "ve-lane";
     lane.dataset.trackId = track.id;
@@ -1117,7 +1496,19 @@ function renderTimeline() {
       el.style.width = `${widthPx}px`;
 
       const asset = clip.mediaId ? mediaMap.get(clip.mediaId) : null;
-      if (asset?.thumb) {
+      if (asset?.strip?.length && clip.type === "video") {
+        // Real multi-frame scene filmstrip!
+        const strip = document.createElement("div");
+        strip.className = "ve-clip-strip";
+        const count = Math.max(1, Math.min(asset.strip.length, Math.ceil(widthPx / 56)));
+        for (let i = 0; i < count; i++) {
+          const im = document.createElement("img");
+          im.src = asset.strip[Math.floor((i / count) * asset.strip.length)];
+          im.alt = "";
+          strip.appendChild(im);
+        }
+        el.appendChild(strip);
+      } else if (asset?.thumb) {
         const bg = document.createElement("div");
         bg.className = "ve-clip-thumb";
         bg.style.backgroundImage = `url("${asset.thumb}")`;
@@ -1138,7 +1529,6 @@ function renderTimeline() {
       label.textContent = clip.type === "text" ? clip.text : clip.name;
       el.appendChild(label);
 
-      // Transition badge
       if (clip.transitionIn && clip.transitionIn !== "none") {
         const tb = document.createElement("span");
         tb.className = "ve-clip-trans";
@@ -1147,7 +1537,6 @@ function renderTimeline() {
         el.appendChild(tb);
       }
 
-      // Keyframe diamond indicators
       for (const kf of clip.keyframes || []) {
         const dot = document.createElement("span");
         dot.className = "ve-clip-kf";
@@ -1155,13 +1544,22 @@ function renderTimeline() {
         el.appendChild(dot);
       }
 
-      // Left / Right Trim Handles
       const hL = document.createElement("div");
       hL.className = "ve-trim-handle left";
       const hR = document.createElement("div");
       hR.className = "ve-trim-handle right";
       el.appendChild(hL);
       el.appendChild(hR);
+
+      // Right-click context menu on every clip
+      el.addEventListener("contextmenu", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        state.selectedClipId = clip.id;
+        renderTimeline();
+        renderInspector();
+        openContextMenu(e.clientX, e.clientY);
+      });
 
       if (!track.locked) {
         bindClipTimelineInteractions(el, hL, hR, clip);
@@ -1181,9 +1579,24 @@ function renderTimeline() {
   updatePlayheadUI();
 }
 
+function openContextMenu(x, y) {
+  const menu = $("veCtxMenu");
+  menu.hidden = false;
+  const mw = 196;
+  const mh = 240;
+  menu.style.left = `${Math.min(window.innerWidth - mw - 8, x)}px`;
+  menu.style.top = `${Math.min(window.innerHeight - mh - 8, y)}px`;
+}
+
+function closeContextMenu() {
+  $("veCtxMenu").hidden = true;
+}
+
 function bindClipTimelineInteractions(el, hL, hR, clip) {
   const startDrag = (mode, e) => {
+    if (e.button !== 0) return;
     e.stopPropagation();
+    closeContextMenu();
     state.selectedClipId = clip.id;
     const origStart = clip.start;
     const origDur = clip.duration;
@@ -1203,7 +1616,6 @@ function bindClipTimelineInteractions(el, hL, hR, clip) {
         } else {
           snapLine.hidden = true;
         }
-        // Check vertical track move across compatible tracks
         const dy = ev.clientY - startY;
         if (Math.abs(dy) > 30) {
           const lanes = [...document.querySelectorAll(".ve-lane")];
@@ -1277,7 +1689,28 @@ function isTrackCompatible(clip, track) {
   return track.type === "video" || track.type === "overlay";
 }
 
-// === Split / Duplicate / Delete / Ripple Delete ===
+// === Split / Duplicate / Delete / Ripple / Keyframe ===
+function addKeyframeToSelected() {
+  const clip = state.project.clips.find((c) => c.id === state.selectedClipId);
+  if (!clip || clip.type === "audio") {
+    showToast("키프레임을 추가할 영상·자막·스티커 클립을 선택하세요.");
+    return;
+  }
+  const lt = Number(Math.max(0, Math.min(clip.duration, state.currentTime - clip.start)).toFixed(3));
+  const cur = evaluateClipProps(clip, lt);
+  clip.keyframes = clip.keyframes || [];
+  const existing = clip.keyframes.find((k) => Math.abs(k.time - lt) < 0.05);
+  if (existing) existing.props = { ...cur };
+  else {
+    clip.keyframes.push({ time: lt, props: { ...cur }, easing: "easeInOut" });
+    clip.keyframes.sort((a, b) => a.time - b.time);
+  }
+  pushHistory();
+  renderTimeline();
+  renderInspector();
+  showToast(`${lt.toFixed(2)}초 위치에 키프레임(◆)을 찍었습니다.`);
+}
+
 function splitSelectedClip() {
   const clip = state.project.clips.find((c) => c.id === state.selectedClipId);
   if (!clip) {
@@ -1351,14 +1784,16 @@ function deleteSelectedClip(ripple = false) {
   showToast(ripple ? "리플 삭제했습니다." : "클립을 삭제했습니다.");
 }
 
-// === Right Inspector Panel (Dynamic per Clip Type) ===
+// === Tabbed Right Inspector (CapCut 2.0) ===
 function renderInspector() {
   const body = $("inspBody");
+  const tabsEl = $("inspTabs");
   const clip = state.project.clips.find((c) => c.id === state.selectedClipId);
   if (!clip) {
     $("inspTitle").textContent = "클립 속성";
     $("inspTypeBadge").textContent = "";
-    body.innerHTML = `<div class="ve-empty-insp">타임라인에서 클립을 클릭하면<br>변형 · 키프레임 · 속도 · 색보정 · 자막 · 오디오 · AI 모자이크를 세밀하게 조절할 수 있습니다.</div>`;
+    tabsEl.hidden = true;
+    body.innerHTML = `<div class="ve-empty-insp">타임라인에서 클립을 클릭하면<br>변형 · 키프레임 · 클립 애니메이션 · 원형/분할 마스크 · 크롭 · 속도 곡선 · 색보정 · AI 인물 누끼/모자이크 · 오디오 소음 제거를 세밀하게 조절할 수 있습니다.</div>`;
     return;
   }
 
@@ -1376,55 +1811,60 @@ function renderInspector() {
   const isVisual = ["video", "image", "sticker", "text", "colorcard"].includes(clip.type);
   const isMediaVisual = ["video", "image"].includes(clip.type);
   const isAudible = ["video", "audio"].includes(clip.type);
+
+  tabsEl.hidden = clip.type === "audio";
+  if (clip.type === "audio") state.activeInspTab = "color";
+  document.querySelectorAll("#inspTabs .ve-itab").forEach((t) => {
+    t.classList.toggle("is-active", t.dataset.itab === state.activeInspTab);
+  });
+
   const localTime = Math.max(0, Math.min(clip.duration, state.currentTime - clip.start));
   const curProps = evaluateClipProps(clip, localTime);
-
+  const tab = state.activeInspTab;
   let html = "";
 
-  // 1) Text editing section
-  if (clip.type === "text") {
+  // TAB 1: 기본 (텍스트 + 변형 + 키프레임)
+  if (tab === "basic" && isVisual) {
+    if (clip.type === "text") {
+      html += `
+        <div class="ve-sec">
+          <h3>자막 · 텍스트 스타일</h3>
+          <label class="ve-field">자막 문구<textarea id="inText">${escapeHtml(clip.text || "")}</textarea></label>
+          <div class="ve-grid-2">
+            <label class="ve-field">글자 크기<input type="number" id="inFontSize" min="14" max="180" value="${clip.fontSize || 44}"></label>
+            <label class="ve-field">등장 애니메이션
+              <select id="inAnimIn">${TEXT_ANIMS.map((a) => `<option value="${a.id}" ${clip.animIn === a.id ? "selected" : ""}>${a.name}</option>`).join("")}</select>
+            </label>
+          </div>
+          <div class="ve-grid-2">
+            <label class="ve-field">글자 색<input type="color" id="inTextColor" value="${toHexColor(clip.color, "#ffffff")}"></label>
+            <label class="ve-field">외곽선 색<input type="color" id="inStrokeColor" value="${toHexColor(clip.strokeColor, "#0f172a")}"></label>
+          </div>
+          <div class="ve-slider"><label>외곽선 두께</label><output id="inStrokeWVal">${clip.strokeWidth ?? 6}px</output><input type="range" id="inStrokeW" min="0" max="16" value="${clip.strokeWidth ?? 6}"></div>
+          <label style="display:flex;align-items:center;gap:6px;font-size:0.78rem;margin:4px 0;"><input type="checkbox" id="inTextBg" ${clip.bgEnabled ? "checked" : ""}> 반투명 자막 배경 박스</label>
+          <label style="display:flex;align-items:center;gap:6px;font-size:0.78rem;margin:4px 0;"><input type="checkbox" id="inKaraoke" ${clip.karaoke ? "checked" : ""}> 단어별 강조 동적 자막 (쇼츠 스타일)</label>
+          <button type="button" class="ve-btn ve-btn-sm" id="btnApplyAllSubs" style="width:100%;margin-top:6px;">모든 자막에 현재 스타일 일괄 적용</button>
+        </div>
+      `;
+    }
+    if (clip.type === "colorcard") {
+      html += `
+        <div class="ve-sec">
+          <h3>배경 그라데이션 색상</h3>
+          <div class="ve-grid-2">
+            <label class="ve-field">시작 색<input type="color" id="inCardA" value="${clip.colorA || "#0f294a"}"></label>
+            <label class="ve-field">끝 색<input type="color" id="inCardB" value="${clip.colorB || "#1d4ed8"}"></label>
+          </div>
+        </div>
+      `;
+    }
     html += `
       <div class="ve-sec">
-        <h3>자막 · 텍스트 편집</h3>
-        <label class="ve-field">자막 문구<textarea id="inText">${escapeHtml(clip.text || "")}</textarea></label>
-        <div class="ve-grid-2">
-          <label class="ve-field">글자 크기<input type="number" id="inFontSize" min="14" max="180" value="${clip.fontSize || 44}"></label>
-          <label class="ve-field">등장 애니메이션
-            <select id="inAnimIn">${TEXT_ANIMS.map((a) => `<option value="${a.id}" ${clip.animIn === a.id ? "selected" : ""}>${a.name}</option>`).join("")}</select>
-          </label>
-        </div>
-        <div class="ve-grid-2">
-          <label class="ve-field">글자 색<input type="color" id="inTextColor" value="${toHexColor(clip.color, "#ffffff")}"></label>
-          <label class="ve-field">외곽선 색<input type="color" id="inStrokeColor" value="${toHexColor(clip.strokeColor, "#0f172a")}"></label>
-        </div>
-        <div class="ve-slider"><label>외곽선 두께</label><output id="inStrokeWVal">${clip.strokeWidth ?? 6}px</output><input type="range" id="inStrokeW" min="0" max="16" value="${clip.strokeWidth ?? 6}"></div>
-        <label style="display:flex;align-items:center;gap:6px;font-size:0.78rem;margin-top:4px;"><input type="checkbox" id="inTextBg" ${clip.bgEnabled ? "checked" : ""}> 반투명 자막 배경 박스 표시</label>
-      </div>
-    `;
-  }
-
-  // 2) Color card colors
-  if (clip.type === "colorcard") {
-    html += `
-      <div class="ve-sec">
-        <h3>배경 그라데이션 색상</h3>
-        <div class="ve-grid-2">
-          <label class="ve-field">시작 색<input type="color" id="inCardA" value="${clip.colorA || "#0f294a"}"></label>
-          <label class="ve-field">끝 색<input type="color" id="inCardB" value="${clip.colorB || "#1d4ed8"}"></label>
-        </div>
-      </div>
-    `;
-  }
-
-  // 3) Transform + Keyframe Animation
-  if (isVisual) {
-    html += `
-      <div class="ve-sec">
-        <h3>변형 · 키프레임 애니메이션 <button type="button" class="ve-btn ve-btn-sm ve-btn-primary" id="btnAddKf">◆ 키프레임 추가</button></h3>
-        <div class="ve-slider"><label>크기 (확대/축소)</label><output id="inScaleVal">${Math.round(curProps.scale * 100)}%</output><input type="range" id="inScale" min="15" max="280" value="${Math.round(curProps.scale * 100)}"></div>
+        <h3>변형 · 키프레임 <button type="button" class="ve-btn ve-btn-sm ve-btn-primary" id="btnAddKf">◆ 키프레임</button></h3>
+        <div class="ve-slider"><label>크기 (화면 모서리 드래그 가능)</label><output id="inScaleVal">${Math.round(curProps.scale * 100)}%</output><input type="range" id="inScale" min="15" max="280" value="${Math.round(curProps.scale * 100)}"></div>
         <div class="ve-slider"><label>가로 위치 X</label><output id="inXVal">${Math.round(curProps.x * 100)}%</output><input type="range" id="inX" min="0" max="100" value="${Math.round(curProps.x * 100)}"></div>
         <div class="ve-slider"><label>세로 위치 Y</label><output id="inYVal">${Math.round(curProps.y * 100)}%</output><input type="range" id="inY" min="0" max="100" value="${Math.round(curProps.y * 100)}"></div>
-        <div class="ve-slider"><label>회전</label><output id="inRotVal">${Math.round(curProps.rotation)}°</output><input type="range" id="inRot" min="-180" max="180" value="${Math.round(curProps.rotation)}"></div>
+        <div class="ve-slider"><label>회전 (상단 손잡이 드래그 가능)</label><output id="inRotVal">${Math.round(curProps.rotation)}°</output><input type="range" id="inRot" min="-180" max="180" value="${Math.round(curProps.rotation)}"></div>
         <div class="ve-slider"><label>불투명도</label><output id="inOpVal">${Math.round(curProps.opacity * 100)}%</output><input type="range" id="inOp" min="0" max="100" value="${Math.round(curProps.opacity * 100)}"></div>
         ${
           isMediaVisual
@@ -1451,11 +1891,11 @@ function renderInspector() {
               </div>`
             : ""
         }
-        <div class="ve-kf-list" id="inspKfList">
+        <div class="ve-kf-list">
           ${(clip.keyframes || [])
             .map(
               (k, i) =>
-                `<span class="ve-kf-chip">◆ ${k.time.toFixed(2)}초 <button type="button" data-kf-jump="${i}" style="background:none;border:0;color:#fff;padding:0 2px;">이동</button><button type="button" data-kf-del="${i}" style="background:none;border:0;color:#fca5a5;padding:0 2px;">✕</button></span>`
+                `<span class="ve-kf-chip">◆ ${k.time.toFixed(2)}s <button type="button" data-kf-jump="${i}" style="background:none;border:0;color:#fff;padding:0 2px;">이동</button><button type="button" data-kf-del="${i}" style="background:none;border:0;color:#fca5a5;padding:0 2px;">✕</button></span>`
             )
             .join("")}
         </div>
@@ -1463,69 +1903,125 @@ function renderInspector() {
     `;
   }
 
-  // 4) Speed & Transition & Color Grading & AI Tools (for Video / Image)
-  if (isMediaVisual || clip.type === "colorcard") {
+  // TAB 2: 애니메이션 & 전환
+  if (tab === "anim" && isVisual) {
     html += `
       <div class="ve-sec">
-        <h3>전환 · 속도 · 색보정</h3>
+        <h3>클립 인 · 아웃 · 콤보 애니메이션</h3>
         ${
-          clip.type === "video"
-            ? `<div class="ve-slider"><label>재생 속도 (배속)</label><output id="inSpeedVal">${(clip.speed || 1).toFixed(2)}x</output><input type="range" id="inSpeed" min="25" max="400" step="25" value="${Math.round((clip.speed || 1) * 100)}"></div>`
-            : ""
+          clip.type === "text"
+            ? `<label class="ve-field">등장 애니메이션<select id="inAnimIn">${TEXT_ANIMS.map((a) => `<option value="${a.id}" ${clip.animIn === a.id ? "selected" : ""}>${a.name}</option>`).join("")}</select></label>
+               <label class="ve-field">퇴장 애니메이션<select id="inAnimOut">${TEXT_ANIMS.filter((a) => a.id !== "typewriter").map((a) => `<option value="${a.id}" ${clip.animOut === a.id ? "selected" : ""}>${a.name}</option>`).join("")}</select></label>`
+            : `<label class="ve-field">인 (등장 모션)<select id="inClipAnimIn">${CLIP_ANIM_IN.map((a) => `<option value="${a.id}" ${clip.clipAnimIn === a.id ? "selected" : ""}>${a.name}</option>`).join("")}</select></label>
+               <label class="ve-field">아웃 (퇴장 모션)<select id="inClipAnimOut">${CLIP_ANIM_OUT.map((a) => `<option value="${a.id}" ${clip.clipAnimOut === a.id ? "selected" : ""}>${a.name}</option>`).join("")}</select></label>
+               <label class="ve-field">콤보 (전체 구간 움직임)<select id="inClipAnimCombo">${CLIP_ANIM_COMBO.map((a) => `<option value="${a.id}" ${clip.clipAnimCombo === a.id ? "selected" : ""}>${a.name}</option>`).join("")}</select></label>
+               <div class="ve-slider"><label>애니메이션 길이</label><output id="inClipAnimDurVal">${(clip.clipAnimDur ?? 0.6).toFixed(1)}s</output><input type="range" id="inClipAnimDur" min="0.2" max="2.5" step="0.1" value="${clip.clipAnimDur ?? 0.6}"></div>`
         }
-        <div class="ve-grid-2">
-          <label class="ve-field" style="margin:0;">시작 전환
-            <select id="inTrans">${VIDEO_TRANSITIONS.map((t) => `<option value="${t.id}" ${clip.transitionIn === t.id ? "selected" : ""}>${t.name}</option>`).join("")}</select>
-          </label>
-          <label class="ve-field" style="margin:0;">전환 시간(초)
-            <input type="number" id="inTransDur" min="0.2" max="2.5" step="0.1" value="${clip.transitionDur ?? 0.6}">
-          </label>
-        </div>
-        <div class="ve-slider" style="margin-top:8px;"><label>밝기</label><output id="inBrVal">${clip.brightness || 0}</output><input type="range" id="inBr" min="-60" max="60" value="${clip.brightness || 0}"></div>
-        <div class="ve-slider"><label>대비</label><output id="inCtVal">${clip.contrast || 0}</output><input type="range" id="inCt" min="-60" max="60" value="${clip.contrast || 0}"></div>
-        <div class="ve-slider"><label>채도</label><output id="inStVal">${clip.saturate || 0}</output><input type="range" id="inSt" min="-100" max="100" value="${clip.saturate || 0}"></div>
-        <div class="ve-slider"><label>색온도</label><output id="inTmpVal">${clip.temp || 0}</output><input type="range" id="inTmp" min="-50" max="50" value="${clip.temp || 0}"></div>
       </div>
     `;
+    if (isMediaVisual || clip.type === "colorcard") {
+      html += `
+        <div class="ve-sec">
+          <h3>앞 클립 연결 전환 (트랜지션)</h3>
+          <div class="ve-grid-2">
+            <label class="ve-field" style="margin:0;">전환 종류
+              <select id="inTrans">${VIDEO_TRANSITIONS.map((t) => `<option value="${t.id}" ${clip.transitionIn === t.id ? "selected" : ""}>${t.name}</option>`).join("")}</select>
+            </label>
+            <label class="ve-field" style="margin:0;">전환 시간(초)
+              <input type="number" id="inTransDur" min="0.2" max="2.5" step="0.1" value="${clip.transitionDur ?? 0.6}">
+            </label>
+          </div>
+        </div>
+      `;
+    }
   }
 
-  if (isMediaVisual) {
+  // TAB 3: 모양 마스크 & 4방향 크롭
+  if (tab === "mask" && isVisual) {
     html += `
       <div class="ve-sec">
-        <h3>AI 얼굴 모자이크 · 크로마키</h3>
-        <label style="display:flex;align-items:center;gap:6px;font-size:0.79rem;margin-bottom:7px;">
-          <input type="checkbox" id="inFaceMosaic" ${clip.faceMosaic ? "checked" : ""}> AI 얼굴 자동 모자이크 (초상권 보호)
+        <h3>모양 마스크 (PIP · 분할화면)</h3>
+        <label class="ve-field">마스크 모양
+          <select id="inMaskType">${VIDEO_MASKS.map((m) => `<option value="${m.id}" ${(clip.maskType || "none") === m.id ? "selected" : ""}>${m.name}</option>`).join("")}</select>
         </label>
-        <label style="display:flex;align-items:center;gap:6px;font-size:0.79rem;margin-bottom:7px;">
-          <input type="checkbox" id="inBlurBg" ${clip.blurBg ? "checked" : ""}> 세로·가로 여백 흐림 배경 채우기
-        </label>
-        <label style="display:flex;align-items:center;gap:6px;font-size:0.79rem;margin-bottom:7px;">
-          <input type="checkbox" id="inChroma" ${clip.chromaKey ? "checked" : ""}> 크로마키 (그린스크린 투명 제거)
-        </label>
-        <div id="chromaSubWrap" ${clip.chromaKey ? "" : "hidden"}>
-          <label class="ve-field">제거할 배경색<input type="color" id="inChromaColor" value="${clip.chromaColor || "#00b140"}"></label>
-          <div class="ve-slider"><label>유사도 범위</label><output id="inChromaSimVal">${clip.chromaSimilarity ?? 38}</output><input type="range" id="inChromaSim" min="10" max="90" value="${clip.chromaSimilarity ?? 38}"></div>
+        <div class="ve-slider"><label>마스크 크기</label><output id="inMaskSizeVal">${clip.maskSize ?? 78}%</output><input type="range" id="inMaskSize" min="15" max="120" value="${clip.maskSize ?? 78}"></div>
+        <div class="ve-slider"><label>마스크 가로 위치</label><output id="inMaskXVal">${Math.round((clip.maskX ?? 0.5) * 100)}%</output><input type="range" id="inMaskX" min="5" max="95" value="${Math.round((clip.maskX ?? 0.5) * 100)}"></div>
+        <div class="ve-slider"><label>마스크 세로 위치</label><output id="inMaskYVal">${Math.round((clip.maskY ?? 0.5) * 100)}%</output><input type="range" id="inMaskY" min="5" max="95" value="${Math.round((clip.maskY ?? 0.5) * 100)}"></div>
+        <div class="ve-slider"><label>경계 부드럽게 (페더)</label><output id="inMaskFeatherVal">${clip.maskFeather ?? 0}px</output><input type="range" id="inMaskFeather" min="0" max="40" value="${clip.maskFeather ?? 0}"></div>
+        <label style="display:flex;align-items:center;gap:6px;font-size:0.78rem;"><input type="checkbox" id="inMaskInvert" ${clip.maskInvert ? "checked" : ""}> 마스크 영역 반전</label>
+      </div>
+    `;
+    if (isMediaVisual) {
+      html += `
+        <div class="ve-sec">
+          <h3>영상 · 사진 4방향 자르기 (크롭)</h3>
+          <div class="ve-slider"><label>위쪽 자르기</label><output id="inCropTVal">${clip.cropTop || 0}%</output><input type="range" id="inCropT" min="0" max="45" value="${clip.cropTop || 0}"></div>
+          <div class="ve-slider"><label>아래쪽 자르기</label><output id="inCropBVal">${clip.cropBottom || 0}%</output><input type="range" id="inCropB" min="0" max="45" value="${clip.cropBottom || 0}"></div>
+          <div class="ve-slider"><label>왼쪽 자르기</label><output id="inCropLVal">${clip.cropLeft || 0}%</output><input type="range" id="inCropL" min="0" max="45" value="${clip.cropLeft || 0}"></div>
+          <div class="ve-slider"><label>오른쪽 자르기</label><output id="inCropRVal">${clip.cropRight || 0}%</output><input type="range" id="inCropR" min="0" max="45" value="${clip.cropRight || 0}"></div>
         </div>
-      </div>
-    `;
+      `;
+    }
   }
 
-  // 5) Audio Controls
-  if (isAudible) {
-    html += `
-      <div class="ve-sec">
-        <h3>오디오 볼륨 · 페이드</h3>
-        <div class="ve-slider"><label>음량</label><output id="inVolVal">${Math.round((clip.volume ?? 1) * 100)}%</output><input type="range" id="inVol" min="0" max="200" value="${Math.round((clip.volume ?? 1) * 100)}"></div>
-        <div class="ve-slider"><label>페이드 인 (초)</label><output id="inFadeInVal">${(clip.fadeIn || 0).toFixed(1)}s</output><input type="range" id="inFadeIn" min="0" max="4" step="0.1" value="${clip.fadeIn || 0}"></div>
-        <div class="ve-slider"><label>페이드 아웃 (초)</label><output id="inFadeOutVal">${(clip.fadeOut || 0).toFixed(1)}s</output><input type="range" id="inFadeOut" min="0" max="4" step="0.1" value="${clip.fadeOut || 0}"></div>
-        <label style="display:flex;align-items:center;gap:6px;font-size:0.79rem;"><input type="checkbox" id="inClipMute" ${clip.muted ? "checked" : ""}> 이 클립 음소거</label>
-      </div>
-    `;
+  // TAB 4: 색상 · AI · 속도 곡선 · 오디오
+  if (tab === "color") {
+    if (isMediaVisual) {
+      html += `
+        <div class="ve-sec">
+          <h3>AI 인물 누끼 · 모자이크 · 크로마키</h3>
+          <label style="display:flex;align-items:center;gap:6px;font-size:0.79rem;margin-bottom:6px;"><input type="checkbox" id="inAiCutout" ${clip.aiCutout ? "checked" : ""}> AI 인물 자동 누끼 (배경 투명 제거)</label>
+          <label style="display:flex;align-items:center;gap:6px;font-size:0.79rem;margin-bottom:6px;"><input type="checkbox" id="inAiBgBlur" ${clip.aiBgBlur ? "checked" : ""}> AI 배경 흐림 (DSLR 아웃포커싱)</label>
+          <div class="ve-slider" id="aiBgBlurSliderWrap" ${clip.aiBgBlur ? "" : "hidden"}><label>배경 흐림 강도</label><output id="inAiBgBlurVal">${clip.aiBgBlurStrength ?? 14}px</output><input type="range" id="inAiBgBlurStr" min="4" max="30" value="${clip.aiBgBlurStrength ?? 14}"></div>
+          <label style="display:flex;align-items:center;gap:6px;font-size:0.79rem;margin-bottom:6px;"><input type="checkbox" id="inFaceMosaic" ${clip.faceMosaic ? "checked" : ""}> AI 얼굴 자동 모자이크 (초상권 보호)</label>
+          <label style="display:flex;align-items:center;gap:6px;font-size:0.79rem;margin-bottom:6px;"><input type="checkbox" id="inBlurBg" ${clip.blurBg ? "checked" : ""}> 세로·가로 여백 블러 채우기</label>
+          <label style="display:flex;align-items:center;gap:6px;font-size:0.79rem;margin-bottom:6px;"><input type="checkbox" id="inChroma" ${clip.chromaKey ? "checked" : ""}> 크로마키 (그린스크린 투명 제거)</label>
+          <div id="chromaSubWrap" ${clip.chromaKey ? "" : "hidden"}>
+            <label class="ve-field">제거할 배경색<input type="color" id="inChromaColor" value="${clip.chromaColor || "#00b140"}"></label>
+            <div class="ve-slider"><label>유사도 범위</label><output id="inChromaSimVal">${clip.chromaSimilarity ?? 38}</output><input type="range" id="inChromaSim" min="10" max="90" value="${clip.chromaSimilarity ?? 38}"></div>
+          </div>
+        </div>
+        <div class="ve-sec">
+          <h3>정밀 색보정 (컬러 그레이딩)</h3>
+          <div class="ve-slider"><label>노출</label><output id="inExpVal">${clip.exposure || 0}</output><input type="range" id="inExp" min="-50" max="50" value="${clip.exposure || 0}"></div>
+          <div class="ve-slider"><label>밝기</label><output id="inBrVal">${clip.brightness || 0}</output><input type="range" id="inBr" min="-60" max="60" value="${clip.brightness || 0}"></div>
+          <div class="ve-slider"><label>대비</label><output id="inCtVal">${clip.contrast || 0}</output><input type="range" id="inCt" min="-60" max="60" value="${clip.contrast || 0}"></div>
+          <div class="ve-slider"><label>채도</label><output id="inStVal">${clip.saturate || 0}</output><input type="range" id="inSt" min="-100" max="100" value="${clip.saturate || 0}"></div>
+          <div class="ve-slider"><label>색온도</label><output id="inTmpVal">${clip.temp || 0}</output><input type="range" id="inTmp" min="-50" max="50" value="${clip.temp || 0}"></div>
+          <div class="ve-slider"><label>선명도 (샤픈)</label><output id="inShpVal">${clip.sharpen || 0}</output><input type="range" id="inShp" min="0" max="100" value="${clip.sharpen || 0}"></div>
+          <div class="ve-slider"><label>필름 페이드</label><output id="inFadVal">${clip.fade || 0}</output><input type="range" id="inFad" min="0" max="80" value="${clip.fade || 0}"></div>
+          <div class="ve-slider"><label>비네팅</label><output id="inVigVal">${clip.vignette || 0}</output><input type="range" id="inVig" min="0" max="100" value="${clip.vignette || 0}"></div>
+        </div>
+      `;
+    }
+    if (clip.type === "video") {
+      html += `
+        <div class="ve-sec">
+          <h3>배속 · 속도 곡선 (스피드 램핑)</h3>
+          <div class="ve-slider"><label>기본 배속</label><output id="inSpeedVal">${(clip.speed || 1).toFixed(2)}x</output><input type="range" id="inSpeed" min="25" max="400" step="25" value="${Math.round((clip.speed || 1) * 100)}"></div>
+          <label class="ve-field">속도 곡선 프리셋
+            <select id="inSpeedCurve">${SPEED_CURVES.map((s) => `<option value="${s.id}" ${(clip.speedCurve || "constant") === s.id ? "selected" : ""}>${s.name}</option>`).join("")}</select>
+          </label>
+        </div>
+      `;
+    }
+    if (isAudible) {
+      html += `
+        <div class="ve-sec">
+          <h3>오디오 볼륨 · 소음 정리 · 페이드</h3>
+          <div class="ve-slider"><label>음량</label><output id="inVolVal">${Math.round((clip.volume ?? 1) * 100)}%</output><input type="range" id="inVol" min="0" max="200" value="${Math.round((clip.volume ?? 1) * 100)}"></div>
+          <div class="ve-slider"><label>페이드 인 (초)</label><output id="inFadeInVal">${(clip.fadeIn || 0).toFixed(1)}s</output><input type="range" id="inFadeIn" min="0" max="4" step="0.1" value="${clip.fadeIn || 0}"></div>
+          <div class="ve-slider"><label>페이드 아웃 (초)</label><output id="inFadeOutVal">${(clip.fadeOut || 0).toFixed(1)}s</output><input type="range" id="inFadeOut" min="0" max="4" step="0.1" value="${clip.fadeOut || 0}"></div>
+          <label style="display:flex;align-items:center;gap:6px;font-size:0.79rem;margin-bottom:6px;"><input type="checkbox" id="inVoiceEnhance" ${clip.voiceEnhance ? "checked" : ""}> 목소리 선명화 · 저음 잡음 제거</label>
+          <label style="display:flex;align-items:center;gap:6px;font-size:0.79rem;"><input type="checkbox" id="inClipMute" ${clip.muted ? "checked" : ""}> 이 클립 음소거</label>
+        </div>
+      `;
+    }
   }
 
-  body.innerHTML = html;
+  body.innerHTML = html || `<div class="ve-empty-insp">이 클립 유형에서는 다른 탭의 속성을 이용하세요.</div>`;
 
-  // Bind inspector inputs cleanly
+  // Bind inspector inputs
   const refresh = (saveHist = false) => {
     if (saveHist) pushHistory();
     renderTimeline();
@@ -1542,6 +2038,10 @@ function renderInspector() {
   });
   $("inAnimIn")?.addEventListener("change", (e) => {
     clip.animIn = e.target.value;
+    refresh(true);
+  });
+  $("inAnimOut")?.addEventListener("change", (e) => {
+    clip.animOut = e.target.value;
     refresh(true);
   });
   $("inTextColor")?.addEventListener("input", (e) => {
@@ -1561,6 +2061,11 @@ function renderInspector() {
     clip.bgEnabled = e.target.checked;
     refresh(true);
   });
+  $("inKaraoke")?.addEventListener("change", (e) => {
+    clip.karaoke = e.target.checked;
+    refresh(true);
+  });
+  $("btnApplyAllSubs")?.addEventListener("click", () => applyStyleToAllSubtitles(clip));
 
   $("inCardA")?.addEventListener("input", (e) => {
     clip.colorA = e.target.value;
@@ -1572,53 +2077,32 @@ function renderInspector() {
   });
 
   $("inScale")?.addEventListener("input", (e) => {
-    const v = Number(e.target.value) / 100;
     $("inScaleVal").textContent = `${e.target.value}%`;
-    updateClipAnimProp(clip, "scale", v);
+    updateClipAnimProp(clip, "scale", Number(e.target.value) / 100);
     requestPreviewRender();
   });
   $("inX")?.addEventListener("input", (e) => {
-    const v = Number(e.target.value) / 100;
     $("inXVal").textContent = `${e.target.value}%`;
-    updateClipAnimProp(clip, "x", v);
+    updateClipAnimProp(clip, "x", Number(e.target.value) / 100);
     requestPreviewRender();
   });
   $("inY")?.addEventListener("input", (e) => {
-    const v = Number(e.target.value) / 100;
     $("inYVal").textContent = `${e.target.value}%`;
-    updateClipAnimProp(clip, "y", v);
+    updateClipAnimProp(clip, "y", Number(e.target.value) / 100);
     requestPreviewRender();
   });
   $("inRot")?.addEventListener("input", (e) => {
-    const v = Number(e.target.value);
-    $("inRotVal").textContent = `${v}°`;
-    updateClipAnimProp(clip, "rotation", v);
+    $("inRotVal").textContent = `${e.target.value}°`;
+    updateClipAnimProp(clip, "rotation", Number(e.target.value));
     requestPreviewRender();
   });
   $("inOp")?.addEventListener("input", (e) => {
-    const v = Number(e.target.value) / 100;
     $("inOpVal").textContent = `${e.target.value}%`;
-    updateClipAnimProp(clip, "opacity", v);
+    updateClipAnimProp(clip, "opacity", Number(e.target.value) / 100);
     requestPreviewRender();
   });
 
-  $("btnAddKf")?.addEventListener("click", () => {
-    const lt = Number(Math.max(0, Math.min(clip.duration, state.currentTime - clip.start)).toFixed(3));
-    const cur = evaluateClipProps(clip, lt);
-    clip.keyframes = clip.keyframes || [];
-    const existing = clip.keyframes.find((k) => Math.abs(k.time - lt) < 0.05);
-    if (existing) {
-      existing.props = { ...cur };
-    } else {
-      clip.keyframes.push({ time: lt, props: { ...cur }, easing: "easeInOut" });
-      clip.keyframes.sort((a, b) => a.time - b.time);
-    }
-    pushHistory();
-    renderTimeline();
-    renderInspector();
-    showToast(`${lt.toFixed(2)}초 위치에 키프레임(◆)을 찍었습니다.`);
-  });
-
+  $("btnAddKf")?.addEventListener("click", addKeyframeToSelected);
   body.querySelectorAll("[data-kf-jump]").forEach((b) => {
     b.addEventListener("click", () => {
       const kf = clip.keyframes[Number(b.dataset.kfJump)];
@@ -1652,15 +2136,24 @@ function renderInspector() {
     refresh(true);
   });
 
-  $("inSpeed")?.addEventListener("input", (e) => {
-    const oldSpeed = clip.speed || 1;
-    const newSpeed = Number(e.target.value) / 100;
-    clip.speed = newSpeed;
-    clip.duration = Math.max(0.2, Number(((clip.duration * oldSpeed) / newSpeed).toFixed(3)));
-    $("inSpeedVal").textContent = `${newSpeed.toFixed(2)}x`;
-    refresh(false);
+  // Animation tab bindings
+  $("inClipAnimIn")?.addEventListener("change", (e) => {
+    clip.clipAnimIn = e.target.value;
+    refresh(true);
   });
-
+  $("inClipAnimOut")?.addEventListener("change", (e) => {
+    clip.clipAnimOut = e.target.value;
+    refresh(true);
+  });
+  $("inClipAnimCombo")?.addEventListener("change", (e) => {
+    clip.clipAnimCombo = e.target.value;
+    refresh(true);
+  });
+  $("inClipAnimDur")?.addEventListener("input", (e) => {
+    clip.clipAnimDur = Number(e.target.value);
+    $("inClipAnimDurVal").textContent = `${clip.clipAnimDur.toFixed(1)}s`;
+    requestPreviewRender();
+  });
   $("inTrans")?.addEventListener("change", (e) => {
     clip.transitionIn = e.target.value;
     refresh(true);
@@ -1670,18 +2163,76 @@ function renderInspector() {
     refresh(true);
   });
 
-  const bindNumSlider = (id, key, suffix = "") => {
+  // Mask & Crop bindings
+  $("inMaskType")?.addEventListener("change", (e) => {
+    clip.maskType = e.target.value;
+    refresh(true);
+  });
+  $("inMaskSize")?.addEventListener("input", (e) => {
+    clip.maskSize = Number(e.target.value);
+    $("inMaskSizeVal").textContent = `${clip.maskSize}%`;
+    requestPreviewRender();
+  });
+  $("inMaskX")?.addEventListener("input", (e) => {
+    clip.maskX = Number(e.target.value) / 100;
+    $("inMaskXVal").textContent = `${e.target.value}%`;
+    requestPreviewRender();
+  });
+  $("inMaskY")?.addEventListener("input", (e) => {
+    clip.maskY = Number(e.target.value) / 100;
+    $("inMaskYVal").textContent = `${e.target.value}%`;
+    requestPreviewRender();
+  });
+  $("inMaskFeather")?.addEventListener("input", (e) => {
+    clip.maskFeather = Number(e.target.value);
+    $("inMaskFeatherVal").textContent = `${clip.maskFeather}px`;
+    requestPreviewRender();
+  });
+  $("inMaskInvert")?.addEventListener("change", (e) => {
+    clip.maskInvert = e.target.checked;
+    refresh(true);
+  });
+
+  const bindNum = (id, key, suffix = "") => {
     $(id)?.addEventListener("input", (e) => {
       clip[key] = Number(e.target.value);
       $(`${id}Val`).textContent = `${clip[key]}${suffix}`;
       requestPreviewRender();
     });
   };
-  bindNumSlider("inBr", "brightness");
-  bindNumSlider("inCt", "contrast");
-  bindNumSlider("inSt", "saturate");
-  bindNumSlider("inTmp", "temp");
+  bindNum("inCropT", "cropTop", "%");
+  bindNum("inCropB", "cropBottom", "%");
+  bindNum("inCropL", "cropLeft", "%");
+  bindNum("inCropR", "cropRight", "%");
+  bindNum("inExp", "exposure");
+  bindNum("inBr", "brightness");
+  bindNum("inCt", "contrast");
+  bindNum("inSt", "saturate");
+  bindNum("inTmp", "temp");
+  bindNum("inShp", "sharpen");
+  bindNum("inFad", "fade");
+  bindNum("inVig", "vignette");
 
+  // AI & Chroma bindings
+  $("inAiCutout")?.addEventListener("change", (e) => {
+    clip.aiCutout = e.target.checked;
+    if (clip.aiCutout) clip.aiBgBlur = false;
+    refresh(true);
+    renderInspector();
+    if (clip.aiCutout) showToast("AI 인물 자동 누끼가 적용되었습니다.");
+  });
+  $("inAiBgBlur")?.addEventListener("change", (e) => {
+    clip.aiBgBlur = e.target.checked;
+    if (clip.aiBgBlur) clip.aiCutout = false;
+    refresh(true);
+    renderInspector();
+    if (clip.aiBgBlur) showToast("AI 배경 흐림(아웃포커싱)이 적용되었습니다.");
+  });
+  $("inAiBgBlurStr")?.addEventListener("input", (e) => {
+    clip.aiBgBlurStrength = Number(e.target.value);
+    $("inAiBgBlurVal").textContent = `${clip.aiBgBlurStrength}px`;
+    requestPreviewRender();
+  });
   $("inFaceMosaic")?.addEventListener("change", (e) => {
     clip.faceMosaic = e.target.checked;
     refresh(true);
@@ -1706,6 +2257,19 @@ function renderInspector() {
     requestPreviewRender();
   });
 
+  // Speed & Audio bindings
+  $("inSpeed")?.addEventListener("input", (e) => {
+    const oldSpeed = clip.speed || 1;
+    const newSpeed = Number(e.target.value) / 100;
+    clip.speed = newSpeed;
+    clip.duration = Math.max(0.2, Number(((clip.duration * oldSpeed) / newSpeed).toFixed(3)));
+    $("inSpeedVal").textContent = `${newSpeed.toFixed(2)}x`;
+    refresh(false);
+  });
+  $("inSpeedCurve")?.addEventListener("change", (e) => {
+    clip.speedCurve = e.target.value;
+    refresh(true);
+  });
   $("inVol")?.addEventListener("input", (e) => {
     clip.volume = Number(e.target.value) / 100;
     $("inVolVal").textContent = `${e.target.value}%`;
@@ -1717,6 +2281,11 @@ function renderInspector() {
   $("inFadeOut")?.addEventListener("input", (e) => {
     clip.fadeOut = Number(e.target.value);
     $("inFadeOutVal").textContent = `${clip.fadeOut.toFixed(1)}s`;
+  });
+  $("inVoiceEnhance")?.addEventListener("change", (e) => {
+    clip.voiceEnhance = e.target.checked;
+    refresh(true);
+    if (clip.voiceEnhance) showToast("목소리 선명화·저음 잡음 제거가 적용되었습니다.");
   });
   $("inClipMute")?.addEventListener("change", (e) => {
     clip.muted = e.target.checked;
@@ -1761,51 +2330,17 @@ function importSrtText(srt) {
     const end = parseSrtTime(b);
     const text = lines.slice(timeIdx + 1).join("\n").trim();
     if (!text || end <= start) continue;
-    state.project.clips.push({
-      id: uid("srt"),
-      trackId: track.id,
-      type: "text",
-      name: text.slice(0, 14),
-      text,
-      start: Number(start.toFixed(3)),
-      duration: Number((end - start).toFixed(3)),
-      sourceDuration: 60,
-      trimStart: 0,
-      x: 0.5,
-      y: 0.86,
-      scale: 1,
-      rotation: 0,
-      opacity: 1,
-      fontSize: 42,
-      fontFamily: "'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif",
-      bold: true,
-      italic: false,
-      color: "#ffffff",
-      strokeColor: "#0f172a",
-      strokeWidth: 6,
-      bgEnabled: true,
-      bgColor: "rgba(15, 23, 42, 0.72)",
-      animIn: "fade",
-      animOut: "fade",
-      animDur: 0.25,
-      keyframes: [],
-    });
+    const c = addTextClipFromPreset(TEXT_PRESETS[0], start, end - start, track.id);
+    c.text = text;
+    c.name = text.slice(0, 14);
     count++;
   }
-  if (count > 0) {
-    pushHistory();
-    renderTimeline();
-    requestPreviewRender();
-    showToast(`SRT 자막 ${count}개를 타임라인에 불러왔습니다.`);
-  } else {
-    showToast("유효한 SRT 자막 항목을 찾지 못했습니다.");
-  }
+  if (count > 0) showToast(`SRT 자막 ${count}개를 타임라인에 불러왔습니다.`);
+  else showToast("유효한 SRT 자막 항목을 찾지 못했습니다.");
 }
 
 function exportSrtFile() {
-  const texts = state.project.clips
-    .filter((c) => c.type === "text")
-    .sort((a, b) => a.start - b.start);
+  const texts = state.project.clips.filter((c) => c.type === "text").sort((a, b) => a.start - b.start);
   if (!texts.length) {
     showToast("내보낼 자막 클립이 없습니다.");
     return;
@@ -1846,18 +2381,19 @@ function renderMediaLibrary() {
 }
 
 function populateStaticLibraries() {
-  // Text presets
   const tpWrap = $("textPresetList");
   for (const preset of TEXT_PRESETS) {
     const b = document.createElement("button");
     b.type = "button";
     b.className = "ve-preset-item";
     b.innerHTML = `<span><strong>${preset.name}</strong><small>${preset.text}</small></span><span>+ 추가</span>`;
-    b.addEventListener("click", () => addTextClipFromPreset(preset));
+    b.addEventListener("click", () => {
+      addTextClipFromPreset(preset);
+      showToast(`'${preset.name}' 자막을 추가했습니다.`);
+    });
     tpWrap.appendChild(b);
   }
 
-  // Built-in commercial-free BGM & SFX
   const bgmWrap = $("bgmList");
   for (const item of BUILTIN_BGM) {
     const b = document.createElement("button");
@@ -1878,7 +2414,6 @@ function populateStaticLibraries() {
     sfxWrap.appendChild(b);
   }
 
-  // Stickers
   const stGrid = $("veStickerGrid");
   for (const st of STICKERS) {
     const b = document.createElement("button");
@@ -1890,7 +2425,6 @@ function populateStaticLibraries() {
     stGrid.appendChild(b);
   }
 
-  // Filters
   const fltGrid = $("veFilterGrid");
   for (const f of VIDEO_FILTERS) {
     const b = document.createElement("button");
@@ -1911,7 +2445,6 @@ function populateStaticLibraries() {
     fltGrid.appendChild(b);
   }
 
-  // VFX
   const vfxGrid = $("veVfxGrid");
   for (const v of VIDEO_VFX) {
     const b = document.createElement("button");
@@ -1932,7 +2465,27 @@ function populateStaticLibraries() {
     vfxGrid.appendChild(b);
   }
 
-  // Transitions
+  const qaGrid = $("veQuickAnimGrid");
+  for (const anim of CLIP_ANIM_IN) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "ve-btn ve-btn-sm";
+    b.textContent = anim.name;
+    b.addEventListener("click", () => {
+      const clip = state.project.clips.find((c) => c.id === state.selectedClipId);
+      if (!clip || clip.type === "audio" || clip.type === "text") {
+        showToast("클립 모션을 적용할 영상·이미지·스티커 클립을 선택하세요.");
+        return;
+      }
+      clip.clipAnimIn = anim.id;
+      pushHistory();
+      renderInspector();
+      requestPreviewRender();
+      showToast(`'${anim.name}' 등장 모션을 적용했습니다.`);
+    });
+    qaGrid.appendChild(b);
+  }
+
   const trGrid = $("veTransGrid");
   for (const tr of VIDEO_TRANSITIONS) {
     const b = document.createElement("button");
@@ -1969,7 +2522,6 @@ async function startExportFlow() {
   const bitrate = Number($("veExpBitrate").value) || 8000000;
   const name = ($("veExpName").value || state.project.name || "welfarego-video").trim();
 
-  // Compute resolution matching project aspect ratio cleanly
   const ar = state.project.width / state.project.height;
   let ew, eh;
   if (ar >= 1) {
@@ -2038,16 +2590,56 @@ async function startExportFlow() {
   }
 }
 
+// === Auto-Restore Previous Workspace from IndexedDB ===
+async function tryRestoreWorkspace() {
+  const saved = await loadWorkspaceDB();
+  if (!saved || !saved.project || !saved.project.clips?.length) return false;
+  for (const item of saved.mediaEntries || []) {
+    try {
+      await importMediaBlob(item.blob, item.meta?.name || "복구 미디어", item.id, false);
+    } catch {
+      // skip corrupted blob
+    }
+  }
+  state.project = saved.project;
+  state.project.markers = state.project.markers || [];
+  // Preload sticker images used in restored project
+  for (const c of state.project.clips) {
+    if (c.type === "sticker" && c.src && !stickerImages.has(c.src)) {
+      loadStickerImage(c.src).then((im) => {
+        stickerImages.set(c.src, im);
+        requestPreviewRender();
+      });
+    }
+  }
+  $("projName").value = state.project.name || "복구된 프로젝트";
+  $("projAspect").value = state.project.aspect || "16:9";
+  $("autosavePill").textContent = "이전 작업 자동 복구됨";
+  syncAspectCanvas();
+  renderTimeline();
+  renderInspector();
+  await requestPreviewRender();
+  return true;
+}
+
 // === Event Wiring & Init ===
-function init() {
+async function init() {
   populateStaticLibraries();
 
   // Left asset tabs
+  const switchAssetTab = (k) => {
+    document.querySelectorAll(".ve-atab").forEach((t) => t.classList.toggle("is-active", t.dataset.atab === k));
+    document.querySelectorAll(".ve-apane").forEach((p) => (p.hidden = p.dataset.apane !== k));
+  };
   document.querySelectorAll(".ve-atab").forEach((tab) => {
+    tab.addEventListener("click", () => switchAssetTab(tab.dataset.atab));
+  });
+
+  // Inspector sub-tabs
+  document.querySelectorAll("#inspTabs .ve-itab").forEach((tab) => {
     tab.addEventListener("click", () => {
-      const k = tab.dataset.atab;
-      document.querySelectorAll(".ve-atab").forEach((t) => t.classList.toggle("is-active", t === tab));
-      document.querySelectorAll(".ve-apane").forEach((p) => (p.hidden = p.dataset.apane !== k));
+      state.activeInspTab = tab.dataset.itab;
+      renderInspector();
     });
   });
 
@@ -2060,7 +2652,7 @@ function init() {
     e.preventDefault();
     for (const f of e.dataTransfer?.files || []) {
       try {
-        const asset = await importMediaFile(f);
+        const asset = await importMediaBlob(f, f.name);
         addMediaClipToTimeline(asset);
       } catch (err) {
         showToast(err.message);
@@ -2070,7 +2662,7 @@ function init() {
   fileIn.addEventListener("change", async (e) => {
     for (const f of e.target.files || []) {
       try {
-        const asset = await importMediaFile(f);
+        const asset = await importMediaBlob(f, f.name);
         addMediaClipToTimeline(asset);
       } catch (err) {
         showToast(err.message);
@@ -2086,7 +2678,10 @@ function init() {
   });
 
   // Top bar
-  $("projName").addEventListener("input", (e) => (state.project.name = e.target.value));
+  $("projName").addEventListener("input", (e) => {
+    state.project.name = e.target.value;
+    scheduleAutoSave();
+  });
   $("projAspect").addEventListener("change", (e) => {
     state.project.aspect = e.target.value;
     syncAspectCanvas();
@@ -2096,6 +2691,24 @@ function init() {
   $("btnVeUndo").addEventListener("click", undo);
   $("btnVeRedo").addEventListener("click", redo);
   $("btnDemoProject").addEventListener("click", loadDemoProject);
+  $("btnNewProject").addEventListener("click", async () => {
+    stopPlayback();
+    await clearWorkspaceDB();
+    state.project = createEmptyProject();
+    state.currentTime = 0;
+    state.selectedClipId = null;
+    $("projName").value = state.project.name;
+    $("projAspect").value = "16:9";
+    $("autosavePill").textContent = "새 프로젝트";
+    syncAspectCanvas();
+    state.history = [];
+    state.historyIndex = -1;
+    pushHistory();
+    renderTimeline();
+    renderInspector();
+    requestPreviewRender();
+    showToast("새 빈 프로젝트를 시작했습니다.");
+  });
 
   // Project save/load
   $("btnSaveProj").addEventListener("click", () => {
@@ -2116,6 +2729,7 @@ function init() {
       const data = JSON.parse(await f.text());
       if (data && Array.isArray(data.tracks) && Array.isArray(data.clips)) {
         state.project = data;
+        state.project.markers = data.markers || [];
         $("projName").value = data.name || "불러온 프로젝트";
         $("projAspect").value = data.aspect || "16:9";
         syncAspectCanvas();
@@ -2154,11 +2768,24 @@ function init() {
     }, "image/png");
   });
 
-  // Timeline toolbar
+  // Timeline Pro Toolbar
   $("btnSplitClip").addEventListener("click", splitSelectedClip);
   $("btnDupClip").addEventListener("click", duplicateSelectedClip);
+  $("btnExtractAudio").addEventListener("click", extractAudioFromSelectedClip);
+  $("btnFreezeFrame").addEventListener("click", insertFreezeFrameAtPlayhead);
   $("btnDelClip").addEventListener("click", () => deleteSelectedClip(false));
   $("btnRippleDel").addEventListener("click", () => deleteSelectedClip(true));
+  $("btnAddMarker").addEventListener("click", () => {
+    state.project.markers = state.project.markers || [];
+    state.project.markers.push({
+      id: uid("mk"),
+      time: Number(state.currentTime.toFixed(3)),
+      label: `마커 ${state.project.markers.length + 1}`,
+    });
+    pushHistory();
+    renderMarkers();
+    showToast(`${state.currentTime.toFixed(2)}초 위치에 마커를 추가했습니다.`);
+  });
   $("btnToggleSnap").addEventListener("click", () => {
     state.snapEnabled = !state.snapEnabled;
     $("btnToggleSnap").classList.toggle("is-active", state.snapEnabled);
@@ -2214,7 +2841,6 @@ function init() {
     renderTimeline();
   });
 
-  // Sync vertical scroll between track headers and timeline lanes
   $("tlScroll").addEventListener("scroll", () => {
     $("tlHeaderList").style.transform = `translateY(${-$("tlScroll").scrollTop}px)`;
   });
@@ -2227,6 +2853,7 @@ function init() {
     seekTo(x / state.pxPerSec);
   };
   ruler.addEventListener("pointerdown", (e) => {
+    if (e.target.classList.contains("ve-marker-pin")) return;
     ruler.setPointerCapture(e.pointerId);
     scrubFromPointer(e);
     const onMove = (ev) => scrubFromPointer(ev);
@@ -2238,7 +2865,30 @@ function init() {
     ruler.addEventListener("pointerup", onUp);
   });
 
-  // SRT buttons
+  // Context Menu actions
+  window.addEventListener("pointerdown", (e) => {
+    if (!e.target.closest("#veCtxMenu")) closeContextMenu();
+  });
+  document.querySelectorAll("#veCtxMenu [data-ctx]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const act = btn.dataset.ctx;
+      closeContextMenu();
+      if (act === "split") splitSelectedClip();
+      else if (act === "dup") duplicateSelectedClip();
+      else if (act === "kf") addKeyframeToSelected();
+      else if (act === "audio") extractAudioFromSelectedClip();
+      else if (act === "freeze") insertFreezeFrameAtPlayhead();
+      else if (act === "del") deleteSelectedClip(false);
+      else if (act === "ripple") deleteSelectedClip(true);
+    });
+  });
+
+  // AI Auto-Captions & SRT buttons
+  $("btnAutoCaption").addEventListener("click", runAutoCaptionsFlow);
+  $("btnAiAutoCaptionQuick").addEventListener("click", () => {
+    switchAssetTab("text");
+    runAutoCaptionsFlow();
+  });
   $("btnImportSrt").addEventListener("click", () => $("fileImportSrt").click());
   $("fileImportSrt").addEventListener("change", async (e) => {
     const f = e.target.files?.[0];
@@ -2247,43 +2897,36 @@ function init() {
   });
   $("btnExportSrt").addEventListener("click", exportSrtFile);
 
-  // AI Quick Buttons
-  $("btnAiFaceMosaicClip").addEventListener("click", () => {
+  // AI Quick Tool Buttons
+  const toggleSelectedVisualFlag = (prop, label, clearOther = null) => {
     const clip = state.project.clips.find((c) => c.id === state.selectedClipId);
     if (!clip || !["video", "image"].includes(clip.type)) {
       showToast("영상 또는 사진 클립을 먼저 선택하세요.");
       return;
     }
-    clip.faceMosaic = !clip.faceMosaic;
+    clip[prop] = !clip[prop];
+    if (clip[prop] && clearOther) clip[clearOther] = false;
+    state.activeInspTab = "color";
     pushHistory();
     renderInspector();
     requestPreviewRender();
-    showToast(`AI 얼굴 자동 모자이크 ${clip.faceMosaic ? "켜짐" : "꺼짐"}`);
-  });
-  $("btnAiChromaClip").addEventListener("click", () => {
-    const clip = state.project.clips.find((c) => c.id === state.selectedClipId);
-    if (!clip || !["video", "image"].includes(clip.type)) {
-      showToast("영상 또는 사진 클립을 먼저 선택하세요.");
-      return;
-    }
-    clip.chromaKey = !clip.chromaKey;
-    pushHistory();
-    renderInspector();
-    requestPreviewRender();
-    showToast(`크로마키(그린스크린) ${clip.chromaKey ? "켜짐" : "꺼짐"}`);
-  });
-  $("btnAiBlurBgClip").addEventListener("click", () => {
-    const clip = state.project.clips.find((c) => c.id === state.selectedClipId);
-    if (!clip || !["video", "image"].includes(clip.type)) {
-      showToast("영상 또는 사진 클립을 먼저 선택하세요.");
-      return;
-    }
-    clip.blurBg = !clip.blurBg;
-    pushHistory();
-    renderInspector();
-    requestPreviewRender();
-    showToast(`스마트 블러 배경 채우기 ${clip.blurBg ? "켜짐" : "꺼짐"}`);
-  });
+    showToast(`${label} ${clip[prop] ? "켜짐" : "꺼짐"}`);
+  };
+  $("btnAiPersonCutoutClip").addEventListener("click", () =>
+    toggleSelectedVisualFlag("aiCutout", "AI 영상 인물 자동 누끼", "aiBgBlur")
+  );
+  $("btnAiBgBlurClip").addEventListener("click", () =>
+    toggleSelectedVisualFlag("aiBgBlur", "AI 배경 흐림(아웃포커싱)", "aiCutout")
+  );
+  $("btnAiFaceMosaicClip").addEventListener("click", () =>
+    toggleSelectedVisualFlag("faceMosaic", "AI 얼굴 자동 모자이크")
+  );
+  $("btnAiChromaClip").addEventListener("click", () =>
+    toggleSelectedVisualFlag("chromaKey", "크로마키(그린스크린)")
+  );
+  $("btnAiBlurBgClip").addEventListener("click", () =>
+    toggleSelectedVisualFlag("blurBg", "스마트 블러 배경 채우기")
+  );
 
   // Export Modal
   $("btnExportModal").addEventListener("click", () => {
@@ -2315,6 +2958,9 @@ function init() {
     } else if (e.key.toLowerCase() === "s" || e.key.toLowerCase() === "b") {
       e.preventDefault();
       splitSelectedClip();
+    } else if (e.key.toLowerCase() === "m") {
+      e.preventDefault();
+      $("btnAddMarker").click();
     } else if (e.key === "Delete" || e.key === "Backspace") {
       e.preventDefault();
       deleteSelectedClip(false);
@@ -2332,10 +2978,13 @@ function init() {
   window.addEventListener("resize", fitPreviewWrap);
 
   syncAspectCanvas();
+  const restored = await tryRestoreWorkspace();
   pushHistory();
-  renderTimeline();
-  renderInspector();
-  requestPreviewRender();
+  if (!restored) {
+    renderTimeline();
+    renderInspector();
+    requestPreviewRender();
+  }
 }
 
 init();

@@ -1,10 +1,10 @@
 {% extends 'workspace/base.html' %}
 {% block body_class %}studio-page video-studio-page{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="/static/workspace/video/video.css?v=1">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="/static/workspace/video/video.css?v=2">{% endblock %}
 {% block main_class %}studio-main{% endblock %}
 {% block footer %}{% endblock %}
 {% block main %}
-<h1 class="sr-only">영상 편집 — 상업적 이용 가능 캡컷 스타일 멀티트랙 브라우저 영상 편집기</h1>
+<h1 class="sr-only">영상 편집 — 상업적 이용 가능 캡컷 웹 수준 멀티트랙 AI 브라우저 영상 편집기</h1>
 <div class="ve-shell" id="videoStudio">
   <!-- 상단 프로젝트 & 내보내기 바 -->
   <div class="ve-topbar">
@@ -22,6 +22,8 @@
       <button type="button" class="ve-btn" id="btnVeUndo" disabled title="실행 취소 (Ctrl+Z)">실행 취소</button>
       <button type="button" class="ve-btn" id="btnVeRedo" disabled title="다시 실행 (Ctrl+Y)">다시 실행</button>
       <button type="button" class="ve-btn" id="btnDemoProject" title="자막·효과·음악·키프레임이 구성된 체험용 데모 영상 생성">샘플 프로젝트 체험</button>
+      <button type="button" class="ve-btn" id="btnNewProject" title="새 빈 프로젝트 시작">새 프로젝트</button>
+      <span class="ve-autosave-pill" id="autosavePill">로컬 자동저장 대기</span>
     </div>
 
     <div class="ve-row">
@@ -86,8 +88,27 @@
           <div class="ve-media-grid" id="mediaGrid"></div>
         </div>
 
-        <!-- 2. 자막·텍스트 -->
+        <!-- 2. 자막·텍스트 & AI 자동 자막 -->
         <div class="ve-apane" data-apane="text" hidden>
+          <div class="ve-ai-card">
+            <strong>🎙️ AI 한국어 음성 자동 자막 (Whisper · MIT)</strong>
+            <small>타임라인 영상·오디오의 목소리를 브라우저 AI로 직접 인식해 자막 트랙을 자동 생성합니다.</small>
+            <div class="ve-grid-2" style="margin-bottom:6px;">
+              <select class="ve-select" id="aiCaptionModel" style="width:100%;height:28px;font-size:0.75rem;">
+                <option value="tiny">빠른 한국어 (Whisper Tiny)</option>
+                <option value="base">고정밀 한국어 (Whisper Base)</option>
+              </select>
+              <label style="display:flex;align-items:center;gap:4px;font-size:0.73rem;color:#e2e8f0;">
+                <input type="checkbox" id="aiCaptionKaraoke" checked> 단어 강조형
+              </label>
+            </div>
+            <button type="button" class="ve-btn ve-btn-primary ve-btn-sm" id="btnAutoCaption" style="width:100%;">✨ AI 한국어 자동 자막 생성</button>
+            <div id="aiCapProgWrap" hidden style="margin-top:7px;">
+              <div class="ve-progress-bar" style="height:6px;margin:0 0 4px;"><div class="ve-progress-fill" id="aiCapFill"></div></div>
+              <small id="aiCapMsg" style="margin:0;color:#7dd3fc;">준비 중...</small>
+            </div>
+          </div>
+
           <h2>캡컷 스타일 한글 자막</h2>
           <div class="ve-grid-2" style="margin-bottom:9px;">
             <button type="button" class="ve-btn ve-btn-sm" id="btnImportSrt">SRT 자막 불러오기</button>
@@ -116,7 +137,9 @@
           <h2>색보정 필터 (선택 클립 적용)</h2>
           <div class="ve-grid-2" id="veFilterGrid" style="margin-bottom:12px;"></div>
           <h2>비디오 특수 효과 (VFX)</h2>
-          <div class="ve-grid-2" id="veVfxGrid"></div>
+          <div class="ve-grid-2" id="veVfxGrid" style="margin-bottom:12px;"></div>
+          <h2>클립 등장 애니메이션 빠른 적용</h2>
+          <div class="ve-grid-2" id="veQuickAnimGrid"></div>
         </div>
 
         <!-- 6. 전환 효과 -->
@@ -130,24 +153,37 @@
         <div class="ve-apane" data-apane="ai" hidden>
           <h2>브라우저 AI 영상 도구</h2>
           <div class="ve-preset-list">
+            <button type="button" class="ve-preset-item" id="btnAiAutoCaptionQuick">
+              <span><strong>🎙️ AI 한국어 음성 자동 자막</strong><small>Whisper AI(MIT)로 영상·오디오 음성을 한글 자막으로 자동 변환</small></span>
+              <span>실행</span>
+            </button>
+            <button type="button" class="ve-preset-item" id="btnAiPersonCutoutClip">
+              <span><strong>✂️ AI 영상 인물 자동 누끼</strong><small>그린스크린 없이 인물만 분리해 배경 교체·인물 뒤 자막 연출</small></span>
+              <span>적용</span>
+            </button>
+            <button type="button" class="ve-preset-item" id="btnAiBgBlurClip">
+              <span><strong>📷 AI 배경 흐림 (아웃포커싱)</strong><small>인물은 선명하게 유지하고 뒷배경만 DSLR처럼 부드럽게 흐림</small></span>
+              <span>적용</span>
+            </button>
             <button type="button" class="ve-preset-item" id="btnAiFaceMosaicClip">
-              <span><strong>AI 얼굴 자동 모자이크 토글</strong><small>선택된 영상·사진 속 얼굴을 실시간 자동 인식해 모자이크</small></span>
+              <span><strong>🔒 AI 얼굴 자동 모자이크</strong><small>영상·사진 속 모든 얼굴을 실시간 인식해 초상권 보호 모자이크</small></span>
               <span>적용</span>
             </button>
             <button type="button" class="ve-preset-item" id="btnAiChromaClip">
-              <span><strong>크로마키 (그린스크린 제거)</strong><small>선택된 영상·사진의 초록/파랑 배경을 투명하게 제거</small></span>
+              <span><strong>🟩 크로마키 (그린스크린 제거)</strong><small>초록·파랑 크로마키 배경을 깔끔하게 투명 처리</small></span>
               <span>적용</span>
             </button>
             <button type="button" class="ve-preset-item" id="btnAiBlurBgClip">
-              <span><strong>세로·가로 스마트 블러 배경 채우기</strong><small>쇼츠/유튜브 비율이 다른 영상 양옆을 자연스럽게 흐림 채움</small></span>
+              <span><strong>📱 세로·가로 스마트 블러 채우기</strong><small>쇼츠/유튜브 비율 차이 여백을 자연스러운 블러로 채움</small></span>
               <span>적용</span>
             </button>
           </div>
           <div class="ve-license-note">
             <strong>상업적 이용 가능 100% 오픈소스 고지</strong><br>
-            워터마크가 없으며 모든 편집·인코딩은 내 브라우저 안에서만 처리됩니다.<br>
+            워터마크가 없으며 모든 편집·AI·인코딩은 내 브라우저 안에서만 처리됩니다.<br>
             · <a href="/static/workspace-vendor/mp4-muxer/LICENSE" target="_blank">mp4-muxer (MIT)</a> · <a href="/static/workspace-vendor/webm-muxer/LICENSE" target="_blank">webm-muxer (MIT)</a><br>
-            · <a href="/static/workspace-vendor/mediapipe-vision/LICENSE" target="_blank">MediaPipe Vision (Apache-2.0)</a> — AI 얼굴 자동 모자이크<br>
+            · <a href="/static/workspace-vendor/mediapipe-vision/LICENSE" target="_blank">MediaPipe Vision (Apache-2.0)</a> — AI 인물 누끼 · 얼굴 모자이크<br>
+            · <a href="/static/workspace-vendor/transformers/LICENSE" target="_blank">Transformers.js (Apache-2.0)</a> · Whisper ONNX (Apache-2.0/MIT) — AI 자동 자막<br>
             · 내장 BGM·효과음·스티커: 웰페어고 자체 생성 (상업적 이용 자유)
           </div>
         </div>
@@ -170,7 +206,16 @@
           <button type="button" class="ve-btn ve-btn-sm" id="btnStepFwd" title="다음 프레임 (.)">▶</button>
           <button type="button" class="ve-btn ve-btn-sm" id="btnGoEnd" title="끝으로 (End)">⏭</button>
         </div>
-        <div class="ve-timecode"><strong id="tcCurrent">00:00:00.00</strong> <span>/ <span id="tcTotal">00:00:10.00</span></span></div>
+        <div class="ve-row">
+          <div class="ve-timecode"><strong id="tcCurrent">00:00:00.00</strong> <span>/ <span id="tcTotal">00:00:10.00</span></span></div>
+          <div class="ve-vu-wrap" title="실시간 오디오 음량 미터">
+            <span>음량</span>
+            <div class="ve-vu-meter">
+              <div class="ve-vu-bar" id="vuBarL"></div>
+              <div class="ve-vu-bar" id="vuBarR"></div>
+            </div>
+          </div>
+        </div>
         <div class="ve-row">
           <button type="button" class="ve-btn ve-btn-sm" id="btnLoop" title="반복 재생">반복</button>
           <button type="button" class="ve-btn ve-btn-sm" id="btnSnapshot" title="현재 화면 PNG 정지 이미지로 저장">화면 캡처</button>
@@ -178,15 +223,21 @@
       </div>
     </section>
 
-    <!-- 우측 선택 클립 정밀 인스펙터 -->
+    <!-- 우측 선택 클립 정밀 인스펙터 (탭 분류) -->
     <aside class="ve-inspector" aria-label="클립 상세 속성">
       <div class="ve-insp-head">
         <span id="inspTitle">클립 속성</span>
         <span id="inspTypeBadge" style="font-size:0.74rem;color:#38bdf8;"></span>
       </div>
+      <div class="ve-insp-tabs" id="inspTabs" hidden>
+        <button type="button" class="ve-itab is-active" data-itab="basic">기본</button>
+        <button type="button" class="ve-itab" data-itab="anim">애니메이션</button>
+        <button type="button" class="ve-itab" data-itab="mask">마스크·크롭</button>
+        <button type="button" class="ve-itab" data-itab="color">색상·AI·소리</button>
+      </div>
       <div class="ve-insp-body" id="inspBody">
         <div class="ve-empty-insp">
-          타임라인에서 클립을 클릭하면<br>변형 · 키프레임 · 속도 · 색보정 · 자막 · 오디오 · AI 모자이크를 세밀하게 조절할 수 있습니다.
+          타임라인에서 클립을 클릭하면<br>변형 · 키프레임 · 클립 애니메이션 · 원형/분할 마스크 · 크롭 · 속도 곡선 · 색보정 · AI 인물 누끼/모자이크 · 오디오 소음 제거를 세밀하게 조절할 수 있습니다.
         </div>
       </div>
     </aside>
@@ -198,18 +249,21 @@
       <div class="ve-row">
         <button type="button" class="ve-btn ve-btn-sm" id="btnSplitClip" title="플레이헤드 위치에서 클립 분할 (S)">✂ 분할</button>
         <button type="button" class="ve-btn ve-btn-sm" id="btnDupClip" title="클립 복제 (Ctrl+D)">복제</button>
+        <button type="button" class="ve-btn ve-btn-sm" id="btnExtractAudio" title="선택된 동영상 클립에서 오디오 트랙 분리">오디오 분리</button>
+        <button type="button" class="ve-btn ve-btn-sm" id="btnFreezeFrame" title="현재 재생 위치 장면을 2.5초 정지 화면으로 삽입">정지화면</button>
         <button type="button" class="ve-btn ve-btn-sm ve-btn-danger" id="btnDelClip" title="클립 삭제 (Delete)">삭제</button>
         <button type="button" class="ve-btn ve-btn-sm" id="btnRippleDel" title="삭제 후 뒤 클립 앞으로 당기기">리플 삭제</button>
         <span class="ve-sep"></span>
+        <button type="button" class="ve-btn ve-btn-sm" id="btnAddMarker" title="현재 시점에 타임라인 마커 추가 (M)">🚩 마커</button>
         <button type="button" class="ve-btn ve-btn-sm is-active" id="btnToggleSnap" title="자석 스냅 켜기/끄기">자석 스냅</button>
-        <button type="button" class="ve-btn ve-btn-sm" id="btnAddVideoTrack">+ 영상 트랙</button>
-        <button type="button" class="ve-btn ve-btn-sm" id="btnAddTextTrack">+ 자막 트랙</button>
-        <button type="button" class="ve-btn ve-btn-sm" id="btnAddAudioTrack">+ 오디오 트랙</button>
+        <button type="button" class="ve-btn ve-btn-sm" id="btnAddVideoTrack">+ 영상</button>
+        <button type="button" class="ve-btn ve-btn-sm" id="btnAddTextTrack">+ 자막</button>
+        <button type="button" class="ve-btn ve-btn-sm" id="btnAddAudioTrack">+ 오디오</button>
       </div>
       <div class="ve-row">
         <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.76rem;color:var(--ve-muted);">
-          타임라인 확대
-          <input type="range" id="tlZoom" min="24" max="220" value="76" style="width:110px;accent-color:#2563eb;">
+          확대
+          <input type="range" id="tlZoom" min="24" max="220" value="76" style="width:96px;accent-color:#2563eb;">
         </label>
         <button type="button" class="ve-btn ve-btn-sm" id="btnTlFit">전체 맞춤</button>
       </div>
@@ -222,7 +276,7 @@
       </div>
       <div class="ve-tl-scroll" id="tlScroll">
         <div class="ve-tl-canvas-inner" id="tlInner">
-          <div class="ve-ruler" id="tlRuler"><canvas id="tlRulerCanvas" height="28"></canvas></div>
+          <div class="ve-ruler" id="tlRuler"><canvas id="tlRulerCanvas" height="28"></canvas><div id="tlMarkers"></div></div>
           <div class="ve-tracks-lanes" id="tlLanes"></div>
           <div class="ve-playhead" id="tlPlayhead" style="left:0px;"></div>
           <div class="ve-snap-line" id="tlSnapLine" hidden></div>
@@ -230,6 +284,18 @@
       </div>
     </div>
   </section>
+</div>
+
+<!-- 클립 우클릭 컨텍스트 메뉴 -->
+<div class="ve-ctx-menu" id="veCtxMenu" hidden role="menu">
+  <button type="button" class="ve-ctx-item" data-ctx="split"><span>✂️ 현재 위치 분할</span><small>S</small></button>
+  <button type="button" class="ve-ctx-item" data-ctx="dup"><span>📋 클립 복제</span><small>Ctrl+D</small></button>
+  <button type="button" class="ve-ctx-item" data-ctx="kf"><span>◆ 키프레임 추가</span><small></small></button>
+  <button type="button" class="ve-ctx-item" data-ctx="audio"><span>🎵 오디오 분리</span><small></small></button>
+  <button type="button" class="ve-ctx-item" data-ctx="freeze"><span>🧊 정지화면(프리즈) 삽입</span><small></small></button>
+  <div class="ve-ctx-sep"></div>
+  <button type="button" class="ve-ctx-item danger" data-ctx="del"><span>🗑 삭제</span><small>Del</small></button>
+  <button type="button" class="ve-ctx-item danger" data-ctx="ripple"><span>⚡ 리플 삭제</span><small></small></button>
 </div>
 
 <!-- MP4 / WebM 내보내기 모달 -->
@@ -294,4 +360,4 @@
 
 <div class="ve-toast" id="veToast" role="status" aria-live="polite"></div>
 {% endblock %}
-{% block scripts %}<script type="module" src="/static/workspace/video/video-app.js?v=1"></script>{% endblock %}
+{% block scripts %}<script type="module" src="/static/workspace/video/video-app.js?v=2"></script>{% endblock %}

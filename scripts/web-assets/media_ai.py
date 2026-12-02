@@ -37,6 +37,11 @@ NPM_PACKAGES = {
         "webm-muxer",
         ("build/webm-muxer.mjs", "LICENSE"),
     ),
+    "@huggingface/transformers": (
+        "4.3.2",
+        "transformers",
+        ("LICENSE",),
+    ),
 }
 
 DIRECT_FILES = [
