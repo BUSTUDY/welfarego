@@ -5,9 +5,36 @@
  * - 2순위 자동 폴백: canvas.captureStream + MediaRecorder + Web Audio
  */
 
-import { renderFrame } from "./compositor.js";
+import { renderFrame, mapClipSourceTime } from "./compositor.js";
 
 const VENDOR = "/static/workspace-vendor";
+
+export function connectVoiceEnhanceChain(audioCtx, inputNode, outputNode, enabled) {
+  if (!enabled) {
+    inputNode.connect(outputNode);
+    return;
+  }
+  // CapCut-style voice clarity / noise cleanup: 110Hz rumble cut + 3.2kHz voice boost + gentle compressor
+  const hp = audioCtx.createBiquadFilter();
+  hp.type = "highpass";
+  hp.frequency.value = 110;
+  hp.Q.value = 0.7;
+
+  const presence = audioCtx.createBiquadFilter();
+  presence.type = "peaking";
+  presence.frequency.value = 3200;
+  presence.gain.value = 4.2;
+  presence.Q.value = 1.1;
+
+  const comp = audioCtx.createDynamicsCompressor();
+  comp.threshold.value = -20;
+  comp.knee.value = 12;
+  comp.ratio.value = 3.5;
+  comp.attack.value = 0.008;
+  comp.release.value = 0.16;
+
+  inputNode.connect(hp).connect(presence).connect(comp).connect(outputNode);
+}
 
 function seekVideoElement(video, targetSec) {
   return new Promise((resolve) => {
@@ -35,7 +62,7 @@ function seekVideoElement(video, targetSec) {
   });
 }
 
-async function mixProjectAudio(project, mediaMap, totalDuration, sampleRate = 48000) {
+export async function mixProjectAudio(project, mediaMap, totalDuration, sampleRate = 48000) {
   const mutedTracks = new Set(project.tracks.filter((t) => t.muted).map((t) => t.id));
   const audibleClips = project.clips.filter((c) => {
     if (mutedTracks.has(c.trackId) || c.muted || (c.volume ?? 1) <= 0.001) return false;
@@ -74,7 +101,8 @@ async function mixProjectAudio(project, mediaMap, totalDuration, sampleRate = 48
       gain.gain.linearRampToValueAtTime(0.0001, start + dur);
     }
 
-    src.connect(gain).connect(offline.destination);
+    connectVoiceEnhanceChain(offline, src, gain, Boolean(clip.voiceEnhance));
+    gain.connect(offline.destination);
     const trimOffset = Math.max(0, clip.trimStart || 0);
     const sourceDur = dur * speed;
     try {
@@ -233,7 +261,7 @@ async function exportWithWebCodecs({
     for (const c of activeVideos) {
       const asset = mediaMap.get(c.mediaId);
       if (asset?.element) {
-        const srcTime = (c.trimStart || 0) + (t - c.start) * (c.speed || 1);
+        const srcTime = mapClipSourceTime(c, t - c.start);
         await seekVideoElement(asset.element, srcTime);
       }
     }
