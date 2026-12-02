@@ -1,7 +1,7 @@
 {% extends 'workspace/base.html' %}
 {% block main %}
-<div class="page-heading"><h1>디자인 편집실</h1><p>사진은 픽셀로 편집하고, 확대해도 선명한 그림은 벡터로 만드세요.</p></div>
-<nav class="switch" aria-label="디자인 도구">{% for key, tool in editors.items() %}<a href="/design?mode={{ key }}"{% if tool == editor %} aria-current="page"{% endif %}>{{ tool.name }}</a>{% endfor %}</nav>
+<div class="page-heading"><h1>고급 디자인 편집실</h1><p>레이어·마스크 기반 전문 픽셀 편집과 확대해도 선명한 SVG 벡터 일러스트 작업을 진행하세요.</p></div>
+<nav class="switch" aria-label="고급 디자인 도구">{% for key, tool in editors.items() %}<a href="/design?mode={{ key }}"{% if tool == editor %} aria-current="page"{% endif %}>{{ tool.name }}</a>{% endfor %}</nav>
 <section class="panel"><div class="panel-head"><div><h2>{{ editor.project }}</h2><p>{{ editor.description }}</p></div><a class="button" href="{{ editor.url }}" target="_blank" rel="noopener noreferrer">새 창에서 열기</a></div>
 <p class="note">아래 작업창은 외부 편집기에서 제공합니다. 도구를 바꾸기 전에 작업 파일을 저장하세요. <a href="{{ editor.source }}" target="_blank" rel="noopener noreferrer">프로젝트·라이선스</a></p>
 <iframe class="studio" src="{{ editor.url }}" title="{{ editor.name }} · {{ editor.project }}" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-downloads allow-modals allow-forms allow-popups" allow="clipboard-write; fullscreen"></iframe></section>

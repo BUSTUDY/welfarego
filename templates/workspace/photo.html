@@ -1,0 +1,631 @@
+{% extends 'workspace/base.html' %}
+{% block body_class %}studio-page{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="/static/workspace/photo/photo.css?v=1">{% endblock %}
+{% block main_class %}studio-main{% endblock %}
+{% block footer %}{% endblock %}
+{% block main %}
+<h1 class="sr-only">사진 편집 — AI 배경 투명 PNG, 그림판, 얼굴 모자이크, 스티커, 동안·주름 보정</h1>
+<div class="ps-shell" id="photoStudio">
+  <!-- 상단 액션 바 -->
+  <div class="ps-topbar">
+    <div class="ps-group">
+      <button type="button" class="ps-btn ps-btn-primary" id="btnOpenImage" title="컴퓨터에서 사진 열기">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        사진 열기
+      </button>
+      <input type="file" id="fileInputImage" accept="image/*" hidden>
+      <button type="button" class="ps-btn" id="btnNewCanvas" title="빈 그림판 새로 만들기">새 그림판</button>
+      <button type="button" class="ps-btn" id="btnLoadSample" title="얼굴·배경 체험용 샘플 이미지 열기">샘플 사진</button>
+      <span class="ps-sep"></span>
+      <button type="button" class="ps-btn" id="btnUndo" disabled title="실행 취소 (Ctrl+Z)">실행 취소</button>
+      <button type="button" class="ps-btn" id="btnRedo" disabled title="다시 실행 (Ctrl+Y)">다시 실행</button>
+      <button type="button" class="ps-btn" id="btnCompare" title="원본과 편집 결과 비교">원본 비교</button>
+      <button type="button" class="ps-btn" id="btnResetAll" title="모든 편집 초기화">초기화</button>
+    </div>
+
+    <div class="ps-group">
+      <span class="ps-dim-pill" id="canvasDimBadge">1200 × 800 px</span>
+      <button type="button" class="ps-btn ps-btn-sm" id="btnZoomOut" title="축소">−</button>
+      <button type="button" class="ps-btn ps-btn-sm" id="btnZoomFit" title="화면 맞춤"><span id="zoomLabel">100%</span></button>
+      <button type="button" class="ps-btn ps-btn-sm" id="btnZoomIn" title="확대">+</button>
+      <span class="ps-sep"></span>
+      <button type="button" class="ps-btn ps-btn-success" id="btnQuickPng" title="배경 투명도를 유지한 PNG 파일로 즉시 저장">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        투명 PNG 저장
+      </button>
+      <button type="button" class="ps-btn" id="btnOpenExport" title="PNG · JPG · WebP 형식 및 품질 선택 저장">다른 형식 저장</button>
+    </div>
+  </div>
+
+  <!-- 도구별 옵션 바 (그림판·도형·텍스트·자르기 속성) -->
+  <div class="ps-subbar" id="toolOptionsBar">
+    <label>색상 <input type="color" id="optColor" value="#1d4ed8"></label>
+    <div class="ps-swatches" id="quickSwatches" aria-label="빠른 색상"></div>
+    <label>채우기색 <input type="color" id="optFillColor" value="#ffffff"></label>
+    <label><input type="checkbox" id="optFillEnable"> 내부 채우기</label>
+    <span class="ps-sep"></span>
+    <label>크기 <input type="range" id="optSize" min="1" max="120" value="12"><span id="optSizeVal">12px</span></label>
+    <label>불투명도 <input type="range" id="optOpacity" min="10" max="100" value="100"><span id="optOpacityVal">100%</span></label>
+
+    <!-- 도형 세부 선택 -->
+    <span class="ps-group" id="shapeOptions" hidden>
+      <span class="ps-sep"></span>
+      <label>도형
+        <select id="optShapeKind">
+          <option value="rect">사각형</option>
+          <option value="roundrect">둥근 사각형</option>
+          <option value="ellipse">원 · 타원</option>
+          <option value="line">직선</option>
+          <option value="arrow">화살표</option>
+          <option value="triangle">삼각형</option>
+          <option value="star">별</option>
+          <option value="heart">하트</option>
+          <option value="bubble">말풍선</option>
+        </select>
+      </label>
+      <label><input type="checkbox" id="optDashed"> 점선</label>
+    </span>
+
+    <!-- 채우기 허용오차 -->
+    <span class="ps-group" id="fillOptions" hidden>
+      <span class="ps-sep"></span>
+      <label>허용오차 <input type="range" id="optTolerance" min="0" max="120" value="32"><span id="optToleranceVal">32</span></label>
+      <label><input type="checkbox" id="optFillTransparent"> 투명으로 채우기</label>
+    </span>
+
+    <!-- 지우개 모드 -->
+    <span class="ps-group" id="eraserOptions" hidden>
+      <span class="ps-sep"></span>
+      <label>지우개 방식
+        <select id="optEraserMode">
+          <option value="transparent">투명하게 지우기 (PNG)</option>
+          <option value="paint-only">그린 그림만 지우기</option>
+          <option value="white">흰색으로 지우기</option>
+        </select>
+      </label>
+    </span>
+
+    <!-- 텍스트 옵션 -->
+    <span class="ps-group" id="textOptions" hidden>
+      <span class="ps-sep"></span>
+      <label>글꼴
+        <select id="optFontFamily">
+          <option value="'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif">맑은 고딕 (기본)</option>
+          <option value="'Batang', 'AppleMyungjo', Georgia, serif">바탕 명조체</option>
+          <option value="'Gulim', 'Arial Rounded MT Bold', sans-serif">둥근 굴림체</option>
+          <option value="'Gungsuh', 'Nanum Pen Script', cursive">궁서 · 붓글씨</option>
+          <option value="ui-monospace, 'D2Coding', monospace">고정폭 글꼴</option>
+        </select>
+      </label>
+      <label>글자 크기 <input type="number" id="optFontSize" min="12" max="240" value="44" style="width:66px;"></label>
+      <label><input type="checkbox" id="optFontBold" checked> 굵게</label>
+      <label><input type="checkbox" id="optFontItalic"> 기울임</label>
+      <label>테두리색 <input type="color" id="optTextStroke" value="#ffffff"></label>
+      <label>테두리 <input type="range" id="optTextStrokeW" min="0" max="16" value="4" style="width:58px;"></label>
+      <label><input type="checkbox" id="optTextBg"> 배경박스</label>
+      <button type="button" class="ps-btn ps-btn-sm ps-btn-primary" id="btnAddTextNow">텍스트 추가</button>
+    </span>
+
+    <!-- 자르기 옵션 -->
+    <span class="ps-group" id="cropOptions" hidden>
+      <span class="ps-sep"></span>
+      <label>비율
+        <select id="optCropRatio">
+          <option value="free">자유 비율</option>
+          <option value="1:1">1:1 정사각형</option>
+          <option value="4:3">4:3 기본 사진</option>
+          <option value="16:9">16:9 와이드</option>
+          <option value="3:4">3:4 증명·세로</option>
+          <option value="9:16">9:16 쇼츠·모바일</option>
+        </select>
+      </label>
+      <button type="button" class="ps-btn ps-btn-sm ps-btn-primary" id="btnApplyCrop">자르기 적용</button>
+      <button type="button" class="ps-btn ps-btn-sm" id="btnCancelCrop">취소</button>
+    </span>
+
+    <!-- 영역 선택 옵션 -->
+    <span class="ps-group" id="selectRectOptions" hidden>
+      <span class="ps-sep"></span>
+      <button type="button" class="ps-btn ps-btn-sm" id="btnSelCrop">선택 영역으로 자르기</button>
+      <button type="button" class="ps-btn ps-btn-sm" id="btnSelMosaic">선택 영역 모자이크</button>
+      <button type="button" class="ps-btn ps-btn-sm" id="btnSelClear">선택 영역 투명 지우기</button>
+      <button type="button" class="ps-btn ps-btn-sm" id="btnSelCancel">선택 해제</button>
+    </span>
+
+    <!-- 모자이크 붓 옵션 -->
+    <span class="ps-group" id="mosaicBrushOptions" hidden>
+      <span class="ps-sep"></span>
+      <label>브러시 방식
+        <select id="optMosaicBrushKind">
+          <option value="pixel">픽셀 모자이크</option>
+          <option value="blur">부드러운 블러</option>
+        </select>
+      </label>
+      <label>세기 <input type="range" id="optMosaicBrushStrength" min="6" max="40" value="16"><span id="optMosaicBrushVal">16</span></label>
+    </span>
+
+    <!-- AI 누끼 수동 보정 붓 옵션 -->
+    <span class="ps-group" id="maskBrushOptions" hidden>
+      <span class="ps-sep"></span>
+      <label>누끼 보정
+        <select id="optMaskBrushMode">
+          <option value="restore">지워진 부분 살리기 (복원)</option>
+          <option value="erase">남은 배경 지우기 (투명)</option>
+        </select>
+      </label>
+      <button type="button" class="ps-btn ps-btn-sm" id="btnDoneMaskBrush">보정 끝내기</button>
+    </span>
+  </div>
+
+  <!-- 메인 3단 스튜디오 -->
+  <div class="ps-workspace">
+    <!-- 좌측 도구 레일 (그림판 전체 기능 + AI 수동 붓) -->
+    <aside class="ps-rail" aria-label="편집 도구">
+      <button type="button" class="ps-tool is-active" data-tool="move" title="선택 · 이동 · 크기조절 (V)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m4 4 7 17 2.5-6.5L20 12 4 4Z"/></svg>
+        선택
+      </button>
+      <button type="button" class="ps-tool" data-tool="select-rect" title="사각형 영역 선택 (M)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 3"><rect x="4" y="4" width="16" height="16" rx="1"/></svg>
+        영역
+      </button>
+      <button type="button" class="ps-tool" data-tool="crop" title="사진 자르기 (C)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></svg>
+        자르기
+      </button>
+      <button type="button" class="ps-tool" data-tool="pencil" title="연필 그리기 (P)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+        연필
+      </button>
+      <button type="button" class="ps-tool" data-tool="brush" title="부드러운 브러시 (B)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9.5 14.5 9-9a2.1 2.1 0 0 1 3 3l-9 9"/><path d="M9.5 14.5c-2.2 0-3.5 1.8-4 3.5-.3 1-1.5 1.5-2.5 1.5 1.8 2 5 2 7 .5 1.5-1.1 1.8-3.2-.5-5.5Z"/></svg>
+        브러시
+      </button>
+      <button type="button" class="ps-tool" data-tool="highlighter" title="형광펜 마커 (H)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg>
+        형광펜
+      </button>
+      <button type="button" class="ps-tool" data-tool="spray" title="에어브러시 스프레이 (A)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="10" width="10" height="11" rx="2"/><path d="M10 10V7h4v3"/><circle cx="17" cy="4" r="1"/><circle cx="20" cy="6" r="1"/><circle cx="19" cy="2" r="1"/></svg>
+        스프레이
+      </button>
+      <button type="button" class="ps-tool" data-tool="eraser" title="지우개 · 투명 지우개 (E)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 21-4.3-4.3a2 2 0 0 1 0-2.8L13.1 3.5a2 2 0 0 1 2.8 0l5.4 5.4a2 2 0 0 1 0 2.8L13 20H7Z"/><path d="M22 21H7"/></svg>
+        지우개
+      </button>
+      <button type="button" class="ps-tool" data-tool="fill" title="페인트 통 채우기 (G)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m19 11-8-8-8.6 8.6a2 2 0 0 0 0 2.8l5.2 5.2a2 2 0 0 0 2.8 0L19 11Z"/><path d="M20 15c1.5 1.8 2 3 2 4a2 2 0 0 1-4 0c0-1 .5-2.2 2-4Z"/></svg>
+        채우기
+      </button>
+      <button type="button" class="ps-tool" data-tool="eyedropper" title="스포이드 색상 추출 (I)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m2 22 4-1 11-11-3-3L3 18l-1 4Z"/><path d="m14 7 3 3 3.5-3.5a2.1 2.1 0 0 0-3-3L14 7Z"/></svg>
+        스포이드
+      </button>
+      <button type="button" class="ps-tool" data-tool="shape" title="도형 그리기 (U)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="8" height="8" rx="1"/><circle cx="16.5" cy="16.5" r="4.5"/><path d="m14 4 7 6"/></svg>
+        도형
+      </button>
+      <button type="button" class="ps-tool" data-tool="text" title="한글 텍스트 추가 (T)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
+        텍스트
+      </button>
+      <button type="button" class="ps-tool" data-tool="mosaic-brush" title="직접 문지르는 모자이크·블러 붓 (X)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="6" height="6"/><rect x="9" y="9" width="6" height="6"/><rect x="15" y="3" width="6" height="6"/><rect x="3" y="15" width="6" height="6"/><rect x="15" y="15" width="6" height="6"/></svg>
+        모자이크붓
+      </button>
+      <button type="button" class="ps-tool" data-tool="heal-brush" title="수동 주름·잡티 지우개 붓 (J)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/><circle cx="12" cy="12" r="3"/></svg>
+        주름·잡티
+      </button>
+      <button type="button" class="ps-tool" data-tool="pan" title="캔버스 화면 이동 (Space)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 11V6a2 2 0 0 0-4 0v4"/><path d="M14 10V4a2 2 0 0 0-4 0v6"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-5.9-2.5L3.3 16a2 2 0 0 1 3-2.6L8 15"/></svg>
+        이동
+      </button>
+    </aside>
+
+    <!-- 중앙 캔버스 작업 영역 -->
+    <section class="ps-stage-wrap" id="stageDropZone" aria-label="사진 캔버스">
+      <div class="ps-canvas-scroll" id="canvasScroll">
+        <div class="ps-canvas-frame" id="canvasFrame">
+          <canvas id="psMainCanvas" width="1200" height="800"></canvas>
+          <canvas id="psOverlayCanvas" width="1200" height="800"></canvas>
+        </div>
+      </div>
+
+      <!-- 초기 안내 카드 -->
+      <div class="ps-empty" id="emptyState">
+        <div class="ps-empty-card">
+          <h2>사진을 올리거나 빈 그림판으로 시작하세요</h2>
+          <p>사진을 이곳에 끌어다 놓거나 <strong>Ctrl+V</strong>로 붙여넣을 수 있습니다.<br>모든 AI 분석과 편집은 <strong>내 브라우저 안에서만 처리</strong>되며 서버로 전송되지 않습니다.</p>
+          <div class="ps-empty-actions">
+            <button type="button" class="ps-btn ps-btn-primary" id="btnEmptyOpen">내 사진 불러오기</button>
+            <button type="button" class="ps-btn" id="btnEmptyBlank">빈 그림판 만들기</button>
+            <button type="button" class="ps-btn" id="btnEmptySample">샘플 사진으로 체험</button>
+          </div>
+          <div class="ps-feature-pills">
+            <span>원클릭 AI 투명 PNG</span>
+            <span>AI 얼굴 자동·개별 모자이크</span>
+            <span>AI 동안·주름 보정</span>
+            <span>그림판 전체 도구</span>
+            <span>상업적 이용 가능</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- AI 작업 진행 오버레이 -->
+      <div class="ps-busy" id="busyOverlay" hidden>
+        <div class="ps-busy-box">
+          <span class="ps-spinner" aria-hidden="true"></span>
+          <strong id="busyText">AI 모델을 준비하는 중입니다...</strong>
+        </div>
+      </div>
+
+      <!-- 상태 알림 HUD -->
+      <div class="ps-stage-hud">
+        <div class="ps-toast" id="statusToast" role="status" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- 우측 AI 및 편집 기능 패널 (6개 한글 탭) -->
+    <aside class="ps-inspector" aria-label="AI 및 상세 편집 패널">
+      <div class="ps-tabs" role="tablist">
+        <button type="button" class="ps-tab is-active" data-tab="cutout" role="tab" aria-selected="true">AI 누끼</button>
+        <button type="button" class="ps-tab" data-tab="mosaic" role="tab" aria-selected="false">얼굴 모자이크</button>
+        <button type="button" class="ps-tab" data-tab="retouch" role="tab" aria-selected="false">동안·주름 AI</button>
+        <button type="button" class="ps-tab" data-tab="sticker" role="tab" aria-selected="false">스티커</button>
+        <button type="button" class="ps-tab" data-tab="filter" role="tab" aria-selected="false">색상·필터</button>
+        <button type="button" class="ps-tab" data-tab="canvas" role="tab" aria-selected="false">캔버스·레이어</button>
+      </div>
+
+      <div class="ps-tab-body">
+        <!-- 1. AI 누끼 (원클릭 투명 PNG) -->
+        <div class="ps-pane" data-pane="cutout">
+          <div class="ps-sec">
+            <h2 class="ps-sec-title">원클릭 배경 투명 PNG 만들기</h2>
+            <label class="ps-field" style="margin-bottom:9px;">
+              AI 누끼 엔진 선택 (상업용 무료 Apache-2.0)
+              <select id="cutoutModel" class="ps-select">
+                <option value="modnet">인물 정밀 누끼 AI (MODNet · 머리카락 정밀)</option>
+                <option value="u2net">사물·전체 자동 누끼 AI (U²-Net · 물건/인물/로고)</option>
+                <option value="selfie">초고속 인물 누끼 AI (MediaPipe · 0.2초)</option>
+              </select>
+            </label>
+            <button type="button" class="ps-btn ps-btn-primary ps-btn-full" id="btnRemoveBg">
+              ✨ 원클릭 배경 제거 (투명 PNG)
+            </button>
+            <p class="ps-hint">체크무늬가 보이는 영역은 투명하게 저장됩니다. 첫 실행 시 내 브라우저에 AI 모델을 불러오며 이후에는 훨씬 빠르게 동작합니다.</p>
+          </div>
+
+          <div class="ps-sec">
+            <h3 class="ps-sec-title">누끼 경계 미세 보정</h3>
+            <div class="ps-slider-row">
+              <label for="cutoutFeather">경계 부드럽게 (페더)</label>
+              <output id="cutoutFeatherVal">1px</output>
+              <input type="range" id="cutoutFeather" min="0" max="10" value="1">
+            </div>
+            <div class="ps-slider-row">
+              <label for="cutoutExpand">경계 축소 / 확장</label>
+              <output id="cutoutExpandVal">0px</output>
+              <input type="range" id="cutoutExpand" min="-6" max="6" value="0">
+            </div>
+            <div class="ps-grid-2">
+              <button type="button" class="ps-btn ps-btn-sm" id="btnMaskRestore">수동 복원 붓</button>
+              <button type="button" class="ps-btn ps-btn-sm" id="btnMaskErase">수동 지우기 붓</button>
+            </div>
+            <button type="button" class="ps-btn ps-btn-sm" id="btnClearCutout" style="width:100%;margin-top:7px;">배경 제거 되돌리기</button>
+          </div>
+
+          <div class="ps-sec">
+            <h3 class="ps-sec-title">배경 바꾸기</h3>
+            <div class="ps-bg-swatches" id="bgPresetList">
+              <button type="button" class="ps-bg-chip checker is-active" data-bg="transparent" title="투명 배경 (PNG)"></button>
+              <button type="button" class="ps-bg-chip" data-bg="#ffffff" style="background:#ffffff" title="순백색 (증명사진·서류용)"></button>
+              <button type="button" class="ps-bg-chip" data-bg="#dbeafe" style="background:#dbeafe" title="하늘색 증명 배경"></button>
+              <button type="button" class="ps-bg-chip" data-bg="#fef3c7" style="background:#fef3c7" title="따뜻한 크림색"></button>
+              <button type="button" class="ps-bg-chip" data-bg="linear-gradient(135deg,#0ea5e9,#2563eb)" style="background:linear-gradient(135deg,#0ea5e9,#2563eb)" title="블루 그라데이션"></button>
+              <button type="button" class="ps-bg-chip" data-bg="linear-gradient(135deg,#f97316,#f43f5e)" style="background:linear-gradient(135deg,#f97316,#f43f5e)" title="선셋 그라데이션"></button>
+            </div>
+            <div class="ps-grid-2" style="margin-top:9px;">
+              <label class="ps-btn ps-btn-sm" style="cursor:pointer;">직접 색상 <input type="color" id="bgCustomColor" value="#ffffff" style="width:20px;height:20px;border:0;padding:0;"></label>
+              <button type="button" class="ps-btn ps-btn-sm" id="btnUploadBgImg">배경 사진 합성</button>
+              <input type="file" id="fileInputBg" accept="image/*" hidden>
+            </div>
+            <button type="button" class="ps-btn ps-btn-success ps-btn-full" id="btnCutoutSavePng" style="margin-top:12px;">
+              투명 PNG 파일 바로 저장
+            </button>
+          </div>
+        </div>
+
+        <!-- 2. AI 얼굴 인식 & 자동/개별 모자이크 -->
+        <div class="ps-pane" data-pane="mosaic" hidden>
+          <div class="ps-sec">
+            <h2 class="ps-sec-title">AI 얼굴 인식 · 모자이크</h2>
+            <button type="button" class="ps-btn ps-btn-primary ps-btn-full" id="btnDetectFaces">
+              🔍 AI 얼굴 자동 인식하기
+            </button>
+            <div class="ps-grid-2" style="margin-top:8px;">
+              <button type="button" class="ps-btn ps-btn-sm" id="btnMosaicAll">전체 한 번에 모자이크</button>
+              <button type="button" class="ps-btn ps-btn-sm" id="btnMosaicNone">전체 모자이크 해제</button>
+            </div>
+            <div class="ps-grid-2" style="margin-top:6px;">
+              <button type="button" class="ps-btn ps-btn-sm" id="btnAddManualFace">+ 모자이크 영역 추가</button>
+              <button type="button" class="ps-btn ps-btn-sm" id="btnUseMosaicBrush">모자이크 붓 사용</button>
+            </div>
+            <p class="ps-hint">사진 위 얼굴 번호 박스를 <strong>직접 클릭</strong>하거나 아래 목록에서 <strong>한 명 한 명 개별적으로</strong> 모자이크를 켜고 끌 수 있습니다.</p>
+          </div>
+
+          <div class="ps-sec">
+            <h3 class="ps-sec-title">모자이크 스타일 설정</h3>
+            <div class="ps-grid-2" style="margin-bottom:9px;">
+              <label class="ps-field" style="margin:0;">가리기 방식
+                <select id="faceMosaicStyle" class="ps-select">
+                  <option value="pixel">픽셀 모자이크</option>
+                  <option value="blur">부드러운 블러</option>
+                  <option value="sticker">귀여운 스티커</option>
+                  <option value="solid">단색 가리기</option>
+                </select>
+              </label>
+              <label class="ps-field" style="margin:0;">영역 모양
+                <select id="faceMosaicShape" class="ps-select">
+                  <option value="ellipse">타원형 (얼굴 맞춤)</option>
+                  <option value="rect">사각형</option>
+                </select>
+              </label>
+            </div>
+            <label class="ps-field" id="faceStickerPickWrap" hidden style="margin-bottom:9px;">
+              얼굴 가리기 스티커 선택
+              <select id="faceMosaicStickerId" class="ps-select">
+                <option value="smile">활짝 스마일</option>
+                <option value="sunglasses">선글라스</option>
+                <option value="heart-eyes">하트눈</option>
+                <option value="bear">귀여운 곰</option>
+                <option value="cat">고양이</option>
+                <option value="rabbit">토끼</option>
+                <option value="sunflower">해바라기</option>
+                <option value="blossom">벚꽃</option>
+                <option value="heart-mask">하트 마스크</option>
+              </select>
+            </label>
+            <div class="ps-slider-row">
+              <label for="faceMosaicStrength">모자이크 / 블러 강도</label>
+              <output id="faceMosaicStrengthVal">18</output>
+              <input type="range" id="faceMosaicStrength" min="6" max="42" value="18">
+            </div>
+            <div class="ps-slider-row">
+              <label for="faceMosaicPadding">얼굴 영역 여유 범위</label>
+              <output id="faceMosaicPaddingVal">+14%</output>
+              <input type="range" id="faceMosaicPadding" min="-15" max="45" value="14">
+            </div>
+            <label style="display:flex;align-items:center;gap:6px;font-size:0.8rem;font-weight:600;color:var(--ps-muted);">
+              <input type="checkbox" id="chkShowFaceBoxes" checked> 편집 화면에 얼굴 번호 가이드 표시 (저장 시 숨김)
+            </label>
+          </div>
+
+          <div class="ps-sec">
+            <h3 class="ps-sec-title">인식된 얼굴 목록 <span id="faceCountBadge" style="color:var(--ps-accent);">0명</span></h3>
+            <div class="ps-face-list" id="faceList">
+              <p class="ps-hint">아직 인식된 얼굴이 없습니다. 위 <strong>AI 얼굴 자동 인식하기</strong> 버튼을 눌러보세요.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. AI 동안·주름 삭제·인물 보정 -->
+        <div class="ps-pane" data-pane="retouch" hidden>
+          <div class="ps-sec">
+            <h2 class="ps-sec-title">AI 인물 동안 · 주름 삭제</h2>
+            <p class="ps-hint" style="margin:0 0 10px;">MediaPipe 478개 얼굴 랜드마크 AI(Apache-2.0)가 눈·눈썹·입술의 선명도는 그대로 유지하면서 이마·눈가·팔자 주름과 피부 톤만 자연스럽게 보정합니다.</p>
+            <div class="ps-grid-2">
+              <button type="button" class="ps-btn ps-btn-primary ps-btn-sm" id="btnPresetYouth">✨ AI 원클릭 동안</button>
+              <button type="button" class="ps-btn ps-btn-sm" id="btnPresetWrinkle">🌿 자연 주름 삭제</button>
+              <button type="button" class="ps-btn ps-btn-sm" id="btnPresetProfile">📸 화사한 프로필</button>
+              <button type="button" class="ps-btn ps-btn-sm" id="btnPresetRetouchReset">보정 초기화</button>
+            </div>
+          </div>
+
+          <div class="ps-sec">
+            <h3 class="ps-sec-title">보정 대상 선택</h3>
+            <select id="retouchTargetFace" class="ps-select">
+              <option value="all">사진 속 모든 인물 함께 보정</option>
+            </select>
+          </div>
+
+          <div class="ps-sec">
+            <h3 class="ps-sec-title">정밀 AI 보정 슬라이더</h3>
+            <div class="ps-slider-row">
+              <label for="rtYouth">인물 어려보이게 (종합 동안 AI)</label>
+              <output id="rtYouthVal">0</output>
+              <input type="range" id="rtYouth" min="0" max="100" value="0">
+            </div>
+            <div class="ps-slider-row">
+              <label for="rtWrinkle">주름 삭제 (이마 · 눈가 · 미간)</label>
+              <output id="rtWrinkleVal">0</output>
+              <input type="range" id="rtWrinkle" min="0" max="100" value="0">
+            </div>
+            <div class="ps-slider-row">
+              <label for="rtNasolabial">팔자주름 완화</label>
+              <output id="rtNasolabialVal">0</output>
+              <input type="range" id="rtNasolabial" min="0" max="100" value="0">
+            </div>
+            <div class="ps-slider-row">
+              <label for="rtDarkCircle">다크서클 · 눈밑 그늘 완화</label>
+              <output id="rtDarkCircleVal">0</output>
+              <input type="range" id="rtDarkCircle" min="0" max="100" value="0">
+            </div>
+            <div class="ps-slider-row">
+              <label for="rtSmooth">피부 매끄럽게 (모공 · 잡티)</label>
+              <output id="rtSmoothVal">0</output>
+              <input type="range" id="rtSmooth" min="0" max="100" value="0">
+            </div>
+            <div class="ps-slider-row">
+              <label for="rtBrighten">피부 톤 화사하게</label>
+              <output id="rtBrightenVal">0</output>
+              <input type="range" id="rtBrighten" min="0" max="100" value="0">
+            </div>
+            <div class="ps-slider-row">
+              <label for="rtLift">얼굴 윤곽 리프팅 (탄력)</label>
+              <output id="rtLiftVal">0</output>
+              <input type="range" id="rtLift" min="0" max="100" value="0">
+            </div>
+            <div class="ps-slider-row">
+              <label for="rtVitality">눈매 또렷 · 입술 생기</label>
+              <output id="rtVitalityVal">0</output>
+              <input type="range" id="rtVitality" min="0" max="100" value="0">
+            </div>
+            <button type="button" class="ps-btn ps-btn-sm" id="btnUseHealBrush" style="width:100%;margin-top:4px;">수동 주름·잡티 지우개 붓으로 직접 문지르기</button>
+          </div>
+        </div>
+
+        <!-- 4. 스티커 붙이기 -->
+        <div class="ps-pane" data-pane="sticker" hidden>
+          <div class="ps-sec">
+            <h2 class="ps-sec-title">상업용 무료 스티커 붙이기</h2>
+            <div class="ps-cat-pills" id="stickerCatBar"></div>
+            <div class="ps-sticker-grid" id="stickerGrid"></div>
+            <div class="ps-grid-2" style="margin-top:10px;">
+              <button type="button" class="ps-btn ps-btn-sm" id="btnUploadCustomSticker">내 로고·PNG 추가</button>
+              <button type="button" class="ps-btn ps-btn-sm" id="btnStickersOnFaces">얼굴에 스티커 일괄 부착</button>
+            </div>
+            <input type="file" id="fileInputSticker" accept="image/*" hidden>
+          </div>
+
+          <div class="ps-sec" id="selectedObjPanel" hidden>
+            <h3 class="ps-sec-title">선택한 스티커 · 텍스트 설정</h3>
+            <div id="selectedTextEditWrap" hidden style="margin-bottom:9px;">
+              <label class="ps-field" style="margin:0;">문구 수정
+                <input type="text" id="selTextContent" placeholder="문구를 입력하세요">
+              </label>
+            </div>
+            <div class="ps-slider-row">
+              <label for="selObjOpacity">불투명도</label>
+              <output id="selObjOpacityVal">100%</output>
+              <input type="range" id="selObjOpacity" min="10" max="100" value="100">
+            </div>
+            <div class="ps-slider-row">
+              <label for="selObjRotate">회전 각도</label>
+              <output id="selObjRotateVal">0°</output>
+              <input type="range" id="selObjRotate" min="-180" max="180" value="0">
+            </div>
+            <div class="ps-grid-2">
+              <button type="button" class="ps-btn ps-btn-sm" id="btnObjFlipH">좌우 반전</button>
+              <button type="button" class="ps-btn ps-btn-sm" id="btnObjDuplicate">복제하기</button>
+              <button type="button" class="ps-btn ps-btn-sm" id="btnObjFront">맨 앞으로</button>
+              <button type="button" class="ps-btn ps-btn-sm ps-btn-danger" id="btnObjDelete">삭제하기</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5. 색상 보정 & 필터 -->
+        <div class="ps-pane" data-pane="filter" hidden>
+          <div class="ps-sec">
+            <h2 class="ps-sec-title">원클릭 감성 필터</h2>
+            <button type="button" class="ps-btn ps-btn-primary ps-btn-sm" id="btnAutoTone" style="width:100%;margin-bottom:9px;">✨ 원클릭 자동 밝기·색감 보정</button>
+            <div class="ps-grid-3" id="filterPresetGrid"></div>
+          </div>
+
+          <div class="ps-sec">
+            <h3 class="ps-sec-title">세부 색상 보정</h3>
+            <div class="ps-slider-row"><label for="fltBrightness">밝기</label><output id="fltBrightnessVal">0</output><input type="range" id="fltBrightness" min="-100" max="100" value="0"></div>
+            <div class="ps-slider-row"><label for="fltContrast">대비</label><output id="fltContrastVal">0</output><input type="range" id="fltContrast" min="-100" max="100" value="0"></div>
+            <div class="ps-slider-row"><label for="fltSaturate">채도</label><output id="fltSaturateVal">0</output><input type="range" id="fltSaturate" min="-100" max="100" value="0"></div>
+            <div class="ps-slider-row"><label for="fltTemp">색온도 (따뜻함)</label><output id="fltTempVal">0</output><input type="range" id="fltTemp" min="-60" max="60" value="0"></div>
+            <div class="ps-slider-row"><label for="fltSharpen">선명도</label><output id="fltSharpenVal">0</output><input type="range" id="fltSharpen" min="0" max="100" value="0"></div>
+            <div class="ps-slider-row"><label for="fltVignette">비네팅</label><output id="fltVignetteVal">0</output><input type="range" id="fltVignette" min="0" max="100" value="0"></div>
+            <button type="button" class="ps-btn ps-btn-sm" id="btnResetFilters" style="width:100%;">색상·필터 초기화</button>
+          </div>
+        </div>
+
+        <!-- 6. 캔버스 변형 & 레이어 & 라이선스 -->
+        <div class="ps-pane" data-pane="canvas" hidden>
+          <div class="ps-sec">
+            <h2 class="ps-sec-title">회전 · 뒤집기</h2>
+            <div class="ps-grid-2">
+              <button type="button" class="ps-btn ps-btn-sm" id="btnRotLeft">↺ 왼쪽 90°</button>
+              <button type="button" class="ps-btn ps-btn-sm" id="btnRotRight">↻ 오른쪽 90°</button>
+              <button type="button" class="ps-btn ps-btn-sm" id="btnFlipH">⇄ 좌우 뒤집기</button>
+              <button type="button" class="ps-btn ps-btn-sm" id="btnFlipV">⇅ 상하 뒤집기</button>
+            </div>
+          </div>
+
+          <div class="ps-sec">
+            <h3 class="ps-sec-title">이미지 크기 조절 (리사이즈)</h3>
+            <div class="ps-grid-2" style="margin-bottom:7px;">
+              <label class="ps-field" style="margin:0;">가로 (px)<input type="number" id="resizeW" min="16" max="6000" value="1200"></label>
+              <label class="ps-field" style="margin:0;">세로 (px)<input type="number" id="resizeH" min="16" max="6000" value="800"></label>
+            </div>
+            <label style="display:flex;align-items:center;gap:6px;font-size:0.8rem;margin-bottom:8px;">
+              <input type="checkbox" id="resizeLock" checked> 가로·세로 비율 유지
+            </label>
+            <div class="ps-grid-3" style="margin-bottom:8px;">
+              <button type="button" class="ps-preset-btn" data-resize="1080x1080">인스타 1:1</button>
+              <button type="button" class="ps-preset-btn" data-resize="1280x720">유튜브 16:9</button>
+              <button type="button" class="ps-preset-btn" data-resize="1200x900">블로그 4:3</button>
+            </div>
+            <button type="button" class="ps-btn ps-btn-primary ps-btn-sm" id="btnApplyResize" style="width:100%;">크기 변경 적용</button>
+          </div>
+
+          <div class="ps-sec">
+            <h3 class="ps-sec-title">레이어 · 오브젝트 목록</h3>
+            <div class="ps-layer-list" id="layerList"></div>
+          </div>
+
+          <div class="ps-sec">
+            <h3 class="ps-sec-title">상업적 이용 가능 오픈소스 AI 고지</h3>
+            <div class="ps-license-box">
+              이 사진 편집기는 상업적 이용이 허용된 오픈소스 AI와 브라우저 엔진만 사용하며 모든 이미지는 사용자 기기 안에서만 처리됩니다.<br>
+              · <a href="/static/workspace-vendor/mediapipe-vision/LICENSE" target="_blank">MediaPipe Vision (Apache-2.0)</a> — 얼굴 인식 · 478 랜드마크 · 초고속 인물 분리<br>
+              · <a href="/static/workspace-vendor/onnxruntime-web/LICENSE" target="_blank">ONNX Runtime Web (MIT)</a> — 브라우저 AI 실행 엔진<br>
+              · <a href="/static/workspace-vendor/ai-models/LICENSE-MODNET" target="_blank">MODNet (Apache-2.0)</a> · <a href="/static/workspace-vendor/ai-models/LICENSE-U2NET" target="_blank">U²-Net (Apache-2.0)</a> — AI 배경 투명화
+            </div>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<!-- 새 캔버스 모달 -->
+<div class="ps-modal" id="newCanvasModal" hidden role="dialog" aria-modal="true" aria-label="새 그림판 만들기">
+  <div class="ps-modal-card">
+    <h3>새 그림판 만들기</h3>
+    <div class="ps-grid-2">
+      <label class="ps-field">가로 (px)<input type="number" id="newW" min="64" max="4096" value="1200"></label>
+      <label class="ps-field">세로 (px)<input type="number" id="newH" min="64" max="4096" value="800"></label>
+    </div>
+    <label class="ps-field">배경 종류
+      <select id="newBgType">
+        <option value="#ffffff">흰색 도화지</option>
+        <option value="transparent">투명 배경 (PNG)</option>
+        <option value="#f1f5f9">연한 회색 배경</option>
+        <option value="#0f172a">어두운 배경</option>
+      </select>
+    </label>
+    <div class="ps-modal-foot">
+      <button type="button" class="ps-btn" id="btnCancelNew">취소</button>
+      <button type="button" class="ps-btn ps-btn-primary" id="btnConfirmNew">만들기</button>
+    </div>
+  </div>
+</div>
+
+<!-- 내보내기 모달 -->
+<div class="ps-modal" id="exportModal" hidden role="dialog" aria-modal="true" aria-label="이미지 내보내기">
+  <div class="ps-modal-card">
+    <h3>이미지 저장 설정</h3>
+    <label class="ps-field">파일 이름<input type="text" id="expFilename" value="welfarego-photo"></label>
+    <label class="ps-field">파일 형식
+      <select id="expFormat">
+        <option value="image/png">PNG (투명 배경 유지 · 무손실 추천)</option>
+        <option value="image/jpeg">JPEG (용량 작음 · 사진 공유용)</option>
+        <option value="image/webp">WebP (웹 최적화 · 투명 지원)</option>
+      </select>
+    </label>
+    <label class="ps-field" id="expQualityWrap">품질 (<span id="expQualityVal">92%</span>)
+      <input type="range" id="expQuality" min="40" max="100" value="92">
+    </label>
+    <div class="ps-modal-foot">
+      <button type="button" class="ps-btn" id="btnCancelExport">취소</button>
+      <button type="button" class="ps-btn ps-btn-success" id="btnConfirmExport">다운로드</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script type="module" src="/static/workspace/photo/photo-app.js?v=1"></script>{% endblock %}
