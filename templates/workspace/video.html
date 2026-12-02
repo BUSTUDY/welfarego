@@ -1,0 +1,297 @@
+{% extends 'workspace/base.html' %}
+{% block body_class %}studio-page video-studio-page{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="/static/workspace/video/video.css?v=1">{% endblock %}
+{% block main_class %}studio-main{% endblock %}
+{% block footer %}{% endblock %}
+{% block main %}
+<h1 class="sr-only">영상 편집 — 상업적 이용 가능 캡컷 스타일 멀티트랙 브라우저 영상 편집기</h1>
+<div class="ve-shell" id="videoStudio">
+  <!-- 상단 프로젝트 & 내보내기 바 -->
+  <div class="ve-topbar">
+    <div class="ve-row">
+      <input type="text" class="ve-title-input" id="projName" value="새 영상 프로젝트" aria-label="프로젝트 이름">
+      <select class="ve-select" id="projAspect" aria-label="화면 비율">
+        <option value="16:9">16:9 유튜브·가로 (1280×720)</option>
+        <option value="16:9-fhd">16:9 Full HD (1920×1080)</option>
+        <option value="9:16">9:16 쇼츠·릴스 (720×1280)</option>
+        <option value="1:1">1:1 인스타그램 (1080×1080)</option>
+        <option value="4:3">4:3 기본 화면 (1200×900)</option>
+        <option value="4:5">4:5 세로 피드 (960×1200)</option>
+      </select>
+      <span class="ve-sep"></span>
+      <button type="button" class="ve-btn" id="btnVeUndo" disabled title="실행 취소 (Ctrl+Z)">실행 취소</button>
+      <button type="button" class="ve-btn" id="btnVeRedo" disabled title="다시 실행 (Ctrl+Y)">다시 실행</button>
+      <button type="button" class="ve-btn" id="btnDemoProject" title="자막·효과·음악·키프레임이 구성된 체험용 데모 영상 생성">샘플 프로젝트 체험</button>
+    </div>
+
+    <div class="ve-row">
+      <button type="button" class="ve-btn" id="btnSaveProj" title="프로젝트 설정(.wgproj.json) 저장">프로젝트 저장</button>
+      <button type="button" class="ve-btn" id="btnLoadProj" title="프로젝트 파일 불러오기">불러오기</button>
+      <input type="file" id="fileLoadProj" accept=".json,.wgproj.json" hidden>
+      <button type="button" class="ve-btn ve-btn-cyan" id="btnExportModal">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        내보내기 (MP4 · WebM)
+      </button>
+    </div>
+  </div>
+
+  <!-- 상단 3분할 편집 데크 -->
+  <div class="ve-deck">
+    <!-- 좌측 미디어 & 리소스 패널 (캡컷 7탭) -->
+    <aside class="ve-assets" aria-label="미디어 및 효과 라이브러리">
+      <div class="ve-asset-tabs" role="tablist">
+        <button type="button" class="ve-atab is-active" data-atab="media" role="tab">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 15-5-5-8 8"/></svg>
+          미디어
+        </button>
+        <button type="button" class="ve-atab" data-atab="text" role="tab">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
+          자막
+        </button>
+        <button type="button" class="ve-atab" data-atab="audio" role="tab">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+          오디오
+        </button>
+        <button type="button" class="ve-atab" data-atab="sticker" role="tab">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
+          스티커
+        </button>
+        <button type="button" class="ve-atab" data-atab="effect" role="tab">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5Z"/></svg>
+          효과·필터
+        </button>
+        <button type="button" class="ve-atab" data-atab="trans" role="tab">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="7" height="14" rx="1"/><rect x="14" y="5" width="7" height="14" rx="1"/><path d="m10 12 4 0"/></svg>
+          전환
+        </button>
+        <button type="button" class="ve-atab" data-atab="ai" role="tab">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9.5" cy="10" r="1.5"/><circle cx="14.5" cy="10" r="1.5"/><path d="M9 15h6"/></svg>
+          AI 도구
+        </button>
+      </div>
+
+      <div class="ve-asset-body">
+        <!-- 1. 미디어 -->
+        <div class="ve-apane" data-apane="media">
+          <h2>내 미디어 가져오기</h2>
+          <div class="ve-drop-upload" id="mediaDropZone" tabindex="0" role="button">
+            <strong>+ 동영상 · 사진 · 음악 파일 추가</strong>
+            <small>MP4, WebM, MOV, JPG, PNG, MP3, WAV 다중 선택 가능</small>
+            <input type="file" id="fileMediaUpload" accept="video/*,image/*,audio/*" multiple hidden>
+          </div>
+          <div class="ve-grid-2" style="margin-bottom:10px;">
+            <button type="button" class="ve-btn ve-btn-sm" id="btnAddTitleCard">+ 컬러 배경 클립</button>
+            <button type="button" class="ve-btn ve-btn-sm" id="btnAddSamplePhotoClip">+ 샘플 사진 넣기</button>
+          </div>
+          <div class="ve-media-grid" id="mediaGrid"></div>
+        </div>
+
+        <!-- 2. 자막·텍스트 -->
+        <div class="ve-apane" data-apane="text" hidden>
+          <h2>캡컷 스타일 한글 자막</h2>
+          <div class="ve-grid-2" style="margin-bottom:9px;">
+            <button type="button" class="ve-btn ve-btn-sm" id="btnImportSrt">SRT 자막 불러오기</button>
+            <button type="button" class="ve-btn ve-btn-sm" id="btnExportSrt">SRT 자막 저장</button>
+            <input type="file" id="fileImportSrt" accept=".srt,text/plain" hidden>
+          </div>
+          <div class="ve-preset-list" id="textPresetList"></div>
+        </div>
+
+        <!-- 3. 오디오 · 상업무료 BGM & SFX -->
+        <div class="ve-apane" data-apane="audio" hidden>
+          <h2>상업적 무료 배경음악 (BGM)</h2>
+          <div class="ve-preset-list" id="bgmList" style="margin-bottom:12px;"></div>
+          <h2>상업적 무료 효과음 (SFX)</h2>
+          <div class="ve-preset-list" id="sfxList"></div>
+        </div>
+
+        <!-- 4. 스티커 -->
+        <div class="ve-apane" data-apane="sticker" hidden>
+          <h2>상업용 무료 스티커</h2>
+          <div class="ve-sticker-grid" id="veStickerGrid"></div>
+        </div>
+
+        <!-- 5. 효과·필터 -->
+        <div class="ve-apane" data-apane="effect" hidden>
+          <h2>색보정 필터 (선택 클립 적용)</h2>
+          <div class="ve-grid-2" id="veFilterGrid" style="margin-bottom:12px;"></div>
+          <h2>비디오 특수 효과 (VFX)</h2>
+          <div class="ve-grid-2" id="veVfxGrid"></div>
+        </div>
+
+        <!-- 6. 전환 효과 -->
+        <div class="ve-apane" data-apane="trans" hidden>
+          <h2>클립 전환 효과 (시작 전환)</h2>
+          <p style="font-size:0.75rem;color:var(--ve-muted);margin:0 0 9px;">타임라인에서 클립을 선택한 뒤 아래 전환을 누르면 앞 클립에서 자연스럽게 연결됩니다.</p>
+          <div class="ve-grid-2" id="veTransGrid"></div>
+        </div>
+
+        <!-- 7. AI 도구 & 라이선스 -->
+        <div class="ve-apane" data-apane="ai" hidden>
+          <h2>브라우저 AI 영상 도구</h2>
+          <div class="ve-preset-list">
+            <button type="button" class="ve-preset-item" id="btnAiFaceMosaicClip">
+              <span><strong>AI 얼굴 자동 모자이크 토글</strong><small>선택된 영상·사진 속 얼굴을 실시간 자동 인식해 모자이크</small></span>
+              <span>적용</span>
+            </button>
+            <button type="button" class="ve-preset-item" id="btnAiChromaClip">
+              <span><strong>크로마키 (그린스크린 제거)</strong><small>선택된 영상·사진의 초록/파랑 배경을 투명하게 제거</small></span>
+              <span>적용</span>
+            </button>
+            <button type="button" class="ve-preset-item" id="btnAiBlurBgClip">
+              <span><strong>세로·가로 스마트 블러 배경 채우기</strong><small>쇼츠/유튜브 비율이 다른 영상 양옆을 자연스럽게 흐림 채움</small></span>
+              <span>적용</span>
+            </button>
+          </div>
+          <div class="ve-license-note">
+            <strong>상업적 이용 가능 100% 오픈소스 고지</strong><br>
+            워터마크가 없으며 모든 편집·인코딩은 내 브라우저 안에서만 처리됩니다.<br>
+            · <a href="/static/workspace-vendor/mp4-muxer/LICENSE" target="_blank">mp4-muxer (MIT)</a> · <a href="/static/workspace-vendor/webm-muxer/LICENSE" target="_blank">webm-muxer (MIT)</a><br>
+            · <a href="/static/workspace-vendor/mediapipe-vision/LICENSE" target="_blank">MediaPipe Vision (Apache-2.0)</a> — AI 얼굴 자동 모자이크<br>
+            · 내장 BGM·효과음·스티커: 웰페어고 자체 생성 (상업적 이용 자유)
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- 중앙 실시간 미리보기 플레이어 -->
+    <section class="ve-preview-pane" aria-label="영상 미리보기 플레이어">
+      <div class="ve-preview-stage" id="previewStage">
+        <div class="ve-canvas-wrap" id="previewWrap">
+          <canvas id="vePreviewCanvas" width="1280" height="720"></canvas>
+          <canvas id="vePreviewOverlay" width="1280" height="720"></canvas>
+        </div>
+      </div>
+      <div class="ve-transport">
+        <div class="ve-row">
+          <button type="button" class="ve-btn ve-btn-sm" id="btnGoStart" title="처음으로 (Home)">⏮</button>
+          <button type="button" class="ve-btn ve-btn-sm" id="btnStepBack" title="이전 프레임 (,)">◀</button>
+          <button type="button" class="ve-btn ve-btn-primary" id="btnPlayPause" title="재생 / 일시정지 (Space)">▶ 재생</button>
+          <button type="button" class="ve-btn ve-btn-sm" id="btnStepFwd" title="다음 프레임 (.)">▶</button>
+          <button type="button" class="ve-btn ve-btn-sm" id="btnGoEnd" title="끝으로 (End)">⏭</button>
+        </div>
+        <div class="ve-timecode"><strong id="tcCurrent">00:00:00.00</strong> <span>/ <span id="tcTotal">00:00:10.00</span></span></div>
+        <div class="ve-row">
+          <button type="button" class="ve-btn ve-btn-sm" id="btnLoop" title="반복 재생">반복</button>
+          <button type="button" class="ve-btn ve-btn-sm" id="btnSnapshot" title="현재 화면 PNG 정지 이미지로 저장">화면 캡처</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 우측 선택 클립 정밀 인스펙터 -->
+    <aside class="ve-inspector" aria-label="클립 상세 속성">
+      <div class="ve-insp-head">
+        <span id="inspTitle">클립 속성</span>
+        <span id="inspTypeBadge" style="font-size:0.74rem;color:#38bdf8;"></span>
+      </div>
+      <div class="ve-insp-body" id="inspBody">
+        <div class="ve-empty-insp">
+          타임라인에서 클립을 클릭하면<br>변형 · 키프레임 · 속도 · 색보정 · 자막 · 오디오 · AI 모자이크를 세밀하게 조절할 수 있습니다.
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- 하단 캡컷 스타일 멀티트랙 타임라인 -->
+  <section class="ve-timeline-dock" aria-label="멀티트랙 타임라인">
+    <div class="ve-tl-toolbar">
+      <div class="ve-row">
+        <button type="button" class="ve-btn ve-btn-sm" id="btnSplitClip" title="플레이헤드 위치에서 클립 분할 (S)">✂ 분할</button>
+        <button type="button" class="ve-btn ve-btn-sm" id="btnDupClip" title="클립 복제 (Ctrl+D)">복제</button>
+        <button type="button" class="ve-btn ve-btn-sm ve-btn-danger" id="btnDelClip" title="클립 삭제 (Delete)">삭제</button>
+        <button type="button" class="ve-btn ve-btn-sm" id="btnRippleDel" title="삭제 후 뒤 클립 앞으로 당기기">리플 삭제</button>
+        <span class="ve-sep"></span>
+        <button type="button" class="ve-btn ve-btn-sm is-active" id="btnToggleSnap" title="자석 스냅 켜기/끄기">자석 스냅</button>
+        <button type="button" class="ve-btn ve-btn-sm" id="btnAddVideoTrack">+ 영상 트랙</button>
+        <button type="button" class="ve-btn ve-btn-sm" id="btnAddTextTrack">+ 자막 트랙</button>
+        <button type="button" class="ve-btn ve-btn-sm" id="btnAddAudioTrack">+ 오디오 트랙</button>
+      </div>
+      <div class="ve-row">
+        <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.76rem;color:var(--ve-muted);">
+          타임라인 확대
+          <input type="range" id="tlZoom" min="24" max="220" value="76" style="width:110px;accent-color:#2563eb;">
+        </label>
+        <button type="button" class="ve-btn ve-btn-sm" id="btnTlFit">전체 맞춤</button>
+      </div>
+    </div>
+
+    <div class="ve-tl-body">
+      <div class="ve-tl-headers" id="tlHeaders">
+        <div class="ve-tl-corner">트랙 목록</div>
+        <div id="tlHeaderList"></div>
+      </div>
+      <div class="ve-tl-scroll" id="tlScroll">
+        <div class="ve-tl-canvas-inner" id="tlInner">
+          <div class="ve-ruler" id="tlRuler"><canvas id="tlRulerCanvas" height="28"></canvas></div>
+          <div class="ve-tracks-lanes" id="tlLanes"></div>
+          <div class="ve-playhead" id="tlPlayhead" style="left:0px;"></div>
+          <div class="ve-snap-line" id="tlSnapLine" hidden></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- MP4 / WebM 내보내기 모달 -->
+<div class="ve-modal" id="veExportModal" hidden role="dialog" aria-modal="true" aria-label="영상 내보내기">
+  <div class="ve-modal-card">
+    <h3>영상 내보내기 (워터마크 없음 · 상업적 이용 가능)</h3>
+    <label class="ve-field">파일 이름
+      <input type="text" id="veExpName" value="welfarego-video">
+    </label>
+    <div class="ve-grid-2">
+      <label class="ve-field">출력 형식
+        <select id="veExpFormat">
+          <option value="mp4">MP4 (H.264 + AAC · 호환성 최고)</option>
+          <option value="webm">WebM (VP9 + Opus · 고효율 웹)</option>
+        </select>
+      </label>
+      <label class="ve-field">해상도
+        <select id="veExpRes">
+          <option value="720">720p HD (빠름)</option>
+          <option value="1080" selected>1080p Full HD (추천)</option>
+          <option value="2160">4K UHD (초고화질)</option>
+        </select>
+      </label>
+    </div>
+    <div class="ve-grid-2">
+      <label class="ve-field">프레임 속도 (FPS)
+        <select id="veExpFps">
+          <option value="24">24 fps (영화 감성)</option>
+          <option value="30" selected>30 fps (표준 추천)</option>
+          <option value="60">60 fps (초부드러움)</option>
+        </select>
+      </label>
+      <label class="ve-field">화질 (비트레이트)
+        <select id="veExpBitrate">
+          <option value="4000000">보통 (4 Mbps · 가벼움)</option>
+          <option value="8000000" selected>높음 (8 Mbps · 추천)</option>
+          <option value="16000000">최고 화질 (16 Mbps)</option>
+        </select>
+      </label>
+    </div>
+
+    <div id="veExpProgressBox" hidden>
+      <div class="ve-progress-bar"><div class="ve-progress-fill" id="veExpFill"></div></div>
+      <div style="display:flex;justify-content:space-between;font-size:0.79rem;color:#93c5fd;">
+        <span id="veExpMsg">준비 중...</span>
+        <strong id="veExpPct">0%</strong>
+      </div>
+    </div>
+
+    <div id="veExpResultBox" hidden style="margin-top:12px;">
+      <video id="veExpPreviewVideo" controls style="width:100%;max-height:210px;border-radius:8px;background:#000;"></video>
+    </div>
+
+    <div class="ve-row" style="justify-content:flex-end;margin-top:16px;">
+      <button type="button" class="ve-btn" id="btnCloseExport">닫기</button>
+      <button type="button" class="ve-btn ve-btn-danger" id="btnCancelExport" hidden>내보내기 취소</button>
+      <a class="ve-btn ve-btn-primary" id="btnDownloadExport" hidden download>영상 다운로드</a>
+      <button type="button" class="ve-btn ve-btn-cyan" id="btnStartExport">렌더링 시작</button>
+    </div>
+  </div>
+</div>
+
+<div class="ve-toast" id="veToast" role="status" aria-live="polite"></div>
+{% endblock %}
+{% block scripts %}<script type="module" src="/static/workspace/video/video-app.js?v=1"></script>{% endblock %}

@@ -108,10 +108,12 @@ def sitemap():
     today = korea_today().isoformat()
     pages = [
         ("/", "1.0", "weekly"),
-        ("/daycare", "0.9", "weekly"),
-        ("/convert", "0.8", "monthly"),
+        ("/photo", "0.9", "weekly"),
+        ("/video", "0.9", "weekly"),
         ("/design", "0.8", "monthly"),
         ("/writer", "0.8", "monthly"),
+        ("/convert", "0.8", "monthly"),
+        ("/daycare", "0.9", "weekly"),
         ("/evaluation", "0.9", "weekly"),
         ("/operations", "0.9", "weekly"),
         ("/tools", "0.9", "weekly"),

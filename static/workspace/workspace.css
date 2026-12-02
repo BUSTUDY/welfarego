@@ -77,12 +77,15 @@ select:focus-visible {
 .switch {
   display: flex;
   align-items: center;
-  gap: 1.5rem;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.2rem;
 }
 .top nav a,
 .switch a {
   text-decoration: none;
   font-weight: 640;
+  font-size: 0.95rem;
+  white-space: nowrap;
 }
 .top nav a:hover,
 .top nav [aria-current] {
@@ -210,6 +213,20 @@ p {
   border-top: 3px solid #7eaaa6;
   width: 48%;
 }
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+.hub-heading {
+  margin-bottom: 2.1rem;
+}
 .section-title {
   font-size: 1.45rem;
   margin: 2.1rem 0 1rem;
@@ -217,47 +234,67 @@ p {
 }
 .cards {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 14px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
 }
 .card {
   display: flex;
   align-items: center;
   gap: 1.15rem;
-  padding: 1.5rem;
+  padding: 1.45rem 1.55rem;
   background: white;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: 16px;
   text-decoration: none;
+  box-shadow: 0 1px 2px rgba(17, 45, 84, 0.04);
   transition:
-    box-shadow 0.15s,
-    border-color 0.15s;
+    transform 0.16s ease,
+    box-shadow 0.16s ease,
+    border-color 0.16s ease;
 }
 .card:hover {
-  box-shadow: 0 5px 17px #193c6614;
-  border-color: #829ab8;
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(25, 60, 102, 0.09);
+  border-color: #93acc9;
+}
+.card-body {
+  min-width: 0;
 }
 .card strong,
 .card small {
   display: block;
 }
 .card strong {
-  font-size: 1.26rem;
-  letter-spacing: -0.045em;
+  font-size: 1.2rem;
+  letter-spacing: -0.04em;
+  color: #10253a;
 }
 .card small {
   color: var(--muted);
-  font-size: 1rem;
-  margin-top: 0.25rem;
+  font-size: 0.94rem;
+  line-height: 1.45;
+  margin-top: 0.28rem;
 }
 .appicon {
   display: grid;
   place-items: center;
-  flex: 0 0 58px;
-  height: 58px;
-  border-radius: 15px;
-  font-size: 1.8rem;
+  flex: 0 0 60px;
+  height: 60px;
+  border-radius: 16px;
+  font-size: 1.7rem;
   font-weight: 750;
+}
+.appicon svg {
+  width: 28px;
+  height: 28px;
+}
+.photo .appicon {
+  background: #e0f2fe;
+  color: #0369a1;
+}
+.video .appicon {
+  background: #fee2e2;
+  color: #b91c1c;
 }
 .office .appicon {
   background: #e6efff;
@@ -268,12 +305,41 @@ p {
   color: #146750;
 }
 .design .appicon {
-  background: #f1eafa;
-  color: #70469a;
+  background: #f3e8ff;
+  color: #6b21a8;
 }
 .writer .appicon {
   background: #fff0dd;
-  color: #905317;
+  color: #9a5111;
+}
+.daycare .appicon {
+  background: #e8eef9;
+  color: #1d428a;
+}
+body.studio-page {
+  overflow-x: hidden;
+}
+body.studio-page .top .wrap {
+  max-width: none;
+  padding-inline: 20px;
+}
+body.studio-page .top-inner {
+  min-height: 54px;
+}
+body.studio-page .brand {
+  font-size: 1.15rem;
+}
+body.studio-page .brand img {
+  width: 28px;
+  height: 28px;
+}
+body.studio-page .top nav {
+  gap: 1.1rem;
+  font-size: 0.9rem;
+}
+.studio-main {
+  width: 100%;
+  min-height: calc(100vh - 55px);
 }
 .foot {
   border-top: 1px solid var(--line);

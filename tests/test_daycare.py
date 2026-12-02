@@ -54,16 +54,59 @@ class DaycareAndOfficeTests(unittest.TestCase):
 
     def test_workspace_directory_and_tools(self):
         home = self.client.get("/").get_data(as_text=True)
-        for path in ("/daycare", "/office", "/convert", "/design", "/writer"):
+        for path in ("/photo", "/video", "/design", "/writer", "/convert", "/office", "/daycare"):
             self.assertIn(f'href="{path}"', home)
+        self.assertIn("사진 편집", home)
+        self.assertIn("영상 편집", home)
+        self.assertIn("고급 디자인 편집실", home)
+        self.assertIn("주·야간보호시설 평가·운영·서식", home)
+        self.assertNotIn('class="feature"', home)
         self.assertNotIn('id="homeSearchForm"', home)
         self.assertIn('id="homeSearchForm"', self.client.get("/daycare").get_data(as_text=True))
-        self.assertIn("miniPaint", self.client.get("/design").get_data(as_text=True))
+
+        design_html = self.client.get("/design").get_data(as_text=True)
+        self.assertIn("고급 디자인 편집실", design_html)
+        self.assertIn("miniPaint", design_html)
         self.assertIn("svgedit@7.4.2", self.client.get("/design?mode=vector").get_data(as_text=True))
-        for asset in ("/static/rhwp/index.html", "/static/rhwp/notices/rhwp-LICENSE.txt",
-                      "/static/workspace-vendor/pdfjs-dist/legacy/build/pdf.worker.min.mjs",
-                      "/static/workspace-vendor/pdf-lib/dist/pdf-lib.min.js",
-                      "/static/workspace-vendor/fflate/esm/browser.js"):
+
+        photo_html = self.client.get("/photo").get_data(as_text=True)
+        for needle in ("원클릭 배경 제거", "AI 얼굴 자동 인식하기", "인물 어려보이게", "주름 삭제", "스티커", "투명 PNG 저장"):
+            self.assertIn(needle, photo_html)
+
+        video_html = self.client.get("/video").get_data(as_text=True)
+        for needle in ("내보내기 (MP4 · WebM)", "캡컷 스타일 한글 자막", "AI 얼굴 자동 모자이크", "멀티트랙 타임라인"):
+            self.assertIn(needle, video_html)
+
+        for asset in (
+            "/static/rhwp/index.html",
+            "/static/rhwp/notices/rhwp-LICENSE.txt",
+            "/static/workspace-vendor/pdfjs-dist/legacy/build/pdf.worker.min.mjs",
+            "/static/workspace-vendor/pdf-lib/dist/pdf-lib.min.js",
+            "/static/workspace-vendor/fflate/esm/browser.js",
+            "/static/workspace-vendor/mediapipe-vision/vision_bundle.mjs",
+            "/static/workspace-vendor/mediapipe-vision/LICENSE",
+            "/static/workspace-vendor/mediapipe-vision/models/blaze_face_short_range.tflite",
+            "/static/workspace-vendor/mediapipe-vision/models/face_landmarker.task",
+            "/static/workspace-vendor/mediapipe-vision/models/selfie_segmenter.tflite",
+            "/static/workspace-vendor/onnxruntime-web/dist/ort.wasm.min.mjs",
+            "/static/workspace-vendor/onnxruntime-web/LICENSE",
+            "/static/workspace-vendor/ai-models/u2netp.onnx",
+            "/static/workspace-vendor/ai-models/modnet_quantized.onnx",
+            "/static/workspace-vendor/ai-models/LICENSE-U2NET",
+            "/static/workspace-vendor/ai-models/LICENSE-MODNET",
+            "/static/workspace-vendor/mp4-muxer/build/mp4-muxer.mjs",
+            "/static/workspace-vendor/mp4-muxer/LICENSE",
+            "/static/workspace-vendor/webm-muxer/build/webm-muxer.mjs",
+            "/static/workspace-vendor/webm-muxer/LICENSE",
+            "/static/workspace/photo/photo-app.js",
+            "/static/workspace/photo/ai-engine.js",
+            "/static/workspace/photo/stickers.js",
+            "/static/workspace/photo/sample-group.jpg",
+            "/static/workspace/video/video-app.js",
+            "/static/workspace/video/compositor.js",
+            "/static/workspace/video/exporter.js",
+            "/static/workspace/video/audio-synth.js",
+        ):
             with self.client.get(asset) as response:
                 self.assertEqual(response.status_code, 200, asset)
 
