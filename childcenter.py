@@ -101,9 +101,47 @@ def _cc_common_ctx(active: str, crumb_name: str, extra_schemas=None) -> dict:
 @childcenter_bp.route("/childcenter")
 def cc_home():
     bundle = load_cc_eval_bundle()
+    site = current_app.config["SITE_BASE"].rstrip("/")
+    modules = [
+        ("제5기 지역아동센터 정기평가 17개 지표 자가진단", f"{site}/childcenter/evaluation", "아동권리보장원 제5기(2024~2026) 4개 영역 17개 지표 원점수 100점 모의채점 및 필수 증빙서류 체크리스트"),
+        ("2026 지역아동센터 지원 사업안내 운영매뉴얼", f"{site}/childcenter/operations", "보건복지부 2026년 정원구간별 기본운영비·인건비 기준액, 25인 이상 생활복지사 배치기준, 10대 핵심 개정사항"),
+        ("지역아동센터 실무 자동화 도구", f"{site}/childcenter/tools", "일반아동 50%·60%·70% 정원비율 계산기, 개별아동 관찰·상담기록지, 급식·간식·안전점검 일지, 출석·귀가확인 일지"),
+        ("2026 지역아동센터 최신 표준서식 20종", f"{site}/childcenter/forms", "센터명·시설신고번호 자동 삽입 HWPX·DOCX·XLSX·A4 인쇄·전체 ZIP 무료 다운로드"),
+        ("Welfarego OFFICE 무료 오피스", f"{site}/office", "지역아동센터·사회복지시설·기업·개인 상업적 무료 PC 오피스 및 정품 라이선스 확인서 발급"),
+    ]
+    item_list_schema = {
+        "@type": "ItemList",
+        "name": "2026 지역아동센터 실무 포털 주요 메뉴",
+        "numberOfItems": len(modules),
+        "itemListElement": [
+            {"@type": "ListItem", "position": idx, "name": name, "url": url, "description": desc}
+            for idx, (name, url, desc) in enumerate(modules, start=1)
+        ],
+    }
+    faq_schema = {
+        "@type": "FAQPage",
+        "mainEntity": [
+            {
+                "@type": "Question",
+                "name": "2026년 지역아동센터 제5기 정기평가 통과 기준과 정원별 지원금 기준은?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "제5기(2024~2026) 정기평가는 4개 영역 17개 지표 원점수 100점 기준으로 70점 이상 통과, 60~69점 통과(컨설팅 의무), 60점 미만 미통과로 판정됩니다. 2026년 기본운영비 월 지원금은 정원 구간에 따라 10인 미만 3,662천원부터 30인 이상 12,860천원(인건비·운영비 합계)이 지원됩니다.",
+                },
+            },
+            {
+                "@type": "Question",
+                "name": "지역아동센터 실무 포털의 서식 20종과 자동화 도구는 무료로 사용할 수 있나요?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "네, 회원가입 없이 누구나 무료로 이용할 수 있으며, 20종 표준서식을 센터명·신고번호가 자동 입력된 HWPX·DOCX·XLSX·ZIP으로 즉시 내려받을 수 있습니다.",
+                },
+            },
+        ],
+    }
     return render_template(
         "childcenter/home.html",
-        **_cc_common_ctx("home", "2026 지역아동센터 실무 포털"),
+        **_cc_common_ctx("home", "2026 지역아동센터 실무 포털", extra_schemas=[item_list_schema, faq_schema]),
         eval_bundle=bundle,
         forms_count=len(CHILDCENTER_FORMS),
         featured_forms=CHILDCENTER_FORMS[:6],
@@ -233,9 +271,47 @@ def cc_tools():
 
 @childcenter_bp.route("/childcenter/forms")
 def cc_forms_library():
+    site = current_app.config["SITE_BASE"].rstrip("/")
+    collection_schema = {
+        "@type": "CollectionPage",
+        "name": "2026 지역아동센터 최신 표준서식 20종 자료실",
+        "url": f"{site}/childcenter/forms",
+        "description": "제5기 지역아동센터 정기평가 및 2026년 운영에 필요한 법정·표준서식 20종을 센터명·시설신고번호 자동 삽입 HWPX·DOCX·XLSX·A4 인쇄·ZIP으로 무료 제공합니다.",
+        "mainEntity": {
+            "@type": "ItemList",
+            "numberOfItems": len(CHILDCENTER_FORMS),
+            "itemListElement": [
+                {
+                    "@type": "ListItem",
+                    "position": idx,
+                    "name": f"{f['no']}. {f['title']}",
+                    "description": f["summary"],
+                    "url": f"{site}/childcenter/forms#form-{f['slug']}",
+                }
+                for idx, f in enumerate(CHILDCENTER_FORMS, start=1)
+            ],
+        },
+    }
+    faq_schema = {
+        "@type": "FAQPage",
+        "mainEntity": [
+            {
+                "@type": "Question",
+                "name": "지역아동센터 최신 표준서식 20종은 어떤 형식으로 다운로드할 수 있나요?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "20종 모든 서식을 한컴오피스 표준 HWPX, MS Word DOCX, Excel XLSX, 브라우저 A4 바로 인쇄로 무료 다운로드할 수 있으며, 센터명과 시설신고번호를 입력하면 모든 서식 상단에 자동 삽입됩니다. 20종 일괄 ZIP 패키지도 한 번에 받을 수 있습니다.",
+                },
+            },
+        ],
+    }
     return render_template(
         "childcenter/forms.html",
-        **_cc_common_ctx("forms", "2026 지역아동센터 최신 표준 서식자료실"),
+        **_cc_common_ctx(
+            "forms",
+            "2026 지역아동센터 최신 표준 서식자료실",
+            extra_schemas=[collection_schema, faq_schema],
+        ),
         categories=CC_FORM_CATEGORIES,
         forms=CHILDCENTER_FORMS,
     )

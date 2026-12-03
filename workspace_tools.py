@@ -1,6 +1,6 @@
 """Public workspace directory and browser tools."""
 
-from flask import Blueprint, render_template, request
+from flask import Blueprint, current_app, render_template, request
 
 workspace_bp = Blueprint("workspace", __name__)
 
@@ -24,10 +24,47 @@ DESIGN_EDITORS = {
 
 @workspace_bp.get("/")
 def hub():
+    site = current_app.config["SITE_BASE"].rstrip("/")
+    org_schema = {
+        "@type": "Organization",
+        "name": "웰페어고 (Welfarego)",
+        "url": f"{site}/",
+        "logo": f"{site}/static/portal/favicon.svg",
+        "email": "sllwe7@gmail.com",
+        "description": "개인·기업·소상공인·기관 누구나 상업적 무료로 사용하는 PC 프로그램(오피스·압축·동영상 플레이어), 브라우저 AI 편집 도구, 2026 주·야간보호 및 지역아동센터 실무 포털.",
+    }
+    services_list = [
+        ("Welfarego OFFICE 무료 오피스", f"{site}/office", "MS Word·Excel·PowerPoint·PDF 호환 상업적 무료 PC 오피스 및 정품 라이선스 확인서 발급"),
+        ("Welfarego ZIP 무료 압축 프로그램", f"{site}/zip", "ZIP·7Z·RAR·ALZ·EGG·TAR·ISO 40여 종 포맷 지원 상업적 무료 PC 압축 프로그램"),
+        ("Welfarego PLAYER 무료 동영상 플레이어", f"{site}/player", "4K UHD·HEVC·AV1·MKV·MP4 하드웨어 가속 및 자막 지원 상업적 무료 PC 동영상 플레이어"),
+        ("브라우저 AI 사진 편집", f"{site}/photo", "원클릭 AI 배경 투명화(누끼)·얼굴 자동 모자이크·보정·그림판 도구"),
+        ("브라우저 멀티트랙 영상 편집", f"{site}/video", "한글 자막·전환효과·크로마키·AI 얼굴 모자이크·워터마크 없는 MP4 내보내기"),
+        ("고급 디자인·SVG 벡터 편집", f"{site}/design", "레이어·마스크 기반 이미지 편집(miniPaint) 및 SVG 벡터 일러스트(SVGEdit)"),
+        ("브라우저 한글 문서 편집", f"{site}/writer", "한국어 업무 문서 작성 및 한글 문서 저장"),
+        ("PDF·이미지 파일 변환", f"{site}/convert", "PDF 페이지별 이미지 추출 및 다중 이미지 PDF 병합"),
+        ("2026 주·야간보호 실무 포털", f"{site}/daycare", "장기요양 정기평가 36개 지표 자가진단, 2026 고시 운영매뉴얼, 실무 자동화, 20종 표준서식"),
+        ("2026 지역아동센터 실무 포털", f"{site}/childcenter", "제5기 정기평가 17개 지표 자가진단, 2026 지원 사업안내 운영매뉴얼, 실무 자동화, 20종 표준서식"),
+    ]
+    directory_schema = {
+        "@type": "ItemList",
+        "name": "웰페어고 주요 무료 소프트웨어 및 실무 포털 목록",
+        "numberOfItems": len(services_list),
+        "itemListElement": [
+            {
+                "@type": "ListItem",
+                "position": idx,
+                "name": name,
+                "url": url,
+                "description": desc,
+            }
+            for idx, (name, url, desc) in enumerate(services_list, start=1)
+        ],
+    }
     return render_template(
         "workspace/hub.html",
         title="무료 오피스 · 압축 · 동영상 플레이어 · AI 사진·영상 편집",
-        description="개인·기업·기관 누구나 상업적 무료로 쓰는 PC 프로그램(Welfarego OFFICE 무료 오피스, Welfarego ZIP 무료 압축 프로그램, Welfarego PLAYER 초경량 동영상 플레이어)과 브라우저 AI 사진·영상·한글 문서 편집 도구를 한곳에서 이용하세요.",
+        description="개인·기업·기관 누구나 상업적 무료로 쓰는 PC 프로그램(Welfarego OFFICE·ZIP·PLAYER)과 브라우저 AI 사진·영상 편집, 2026 주·야간보호·지역아동센터 실무 포털을 한곳에서 이용하세요.",
+        extra_schemas=[org_schema, directory_schema],
     )
 
 

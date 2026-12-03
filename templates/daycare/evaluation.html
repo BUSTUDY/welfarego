@@ -77,7 +77,36 @@
       </div>
     </div>
 
-    <div id="indicatorGrid" class="grid-3"></div>
+    <div id="indicatorGrid" class="grid-3">
+      {% for ind in eval_bundle.indicators %}
+      <article data-open-ind="{{ ind.id }}" tabindex="0" class="ind-card">
+        <div class="ind-card-body">
+          <div class="ind-card-top">
+            <div class="ind-card-idwrap">
+              <span class="ind-no">{{ '%02d'|format(ind.id) }}</span>
+              <div>
+                <div class="ind-meta">{{ ind.domain }} · 매뉴얼 p.{{ ind.manualPage }}</div>
+                <h3 class="ind-name">{{ ind.name }}</h3>
+              </div>
+            </div>
+            <span class="ind-pts{% if ind.maxScore >= 4 %} high{% endif %}">{{ ind.maxScore }}점</span>
+          </div>
+          <div class="tag-row" style="margin-top:9px;">
+            {% if ind.isNew %}<span class="tag tag-danger">신설</span>{% endif %}
+            {% if ind.hasLink %}<span class="tag tag-warn">연동</span>{% endif %}
+            {% for m in ind.methods %}<span class="tag tag-slate">{{ m }}</span>{% endfor %}
+          </div>
+          <p class="ind-summary">{{ ind.summary }}</p>
+          <div class="ind-change"><strong>2026 변경·핵심:</strong> {{ ind.new2026 }}</div>
+        </div>
+        <div class="ind-card-foot">
+          <span style="font-weight:700;color:var(--gov-ok);">배점 {{ ind.maxScore }}점</span>
+          <span style="color:var(--gov-slate-600);">필수서류 {{ ind.docs|length }}건</span>
+          <span style="color:var(--gov-navy);font-weight:700;">상세보기 &rsaquo;</span>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
   </section>
 
   <!-- TAB 1B: 36-INDICATOR SELF-INSPECTION CHECKLIST -->

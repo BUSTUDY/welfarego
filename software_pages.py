@@ -228,14 +228,13 @@ def zip_page():
         release_tag=tag,
         faqs=ZIP_FAQS,
         cert_err=cert_err,
-        title="무료 압축 프로그램 다운로드 — 초경량 기업용·상업용 압축 풀기 (Welfarego ZIP)",
+        title="무료 압축 프로그램 다운로드 · Welfarego ZIP (기업·개인 상업적 무료)",
         page_crumb_name="무료 압축 프로그램 (Welfarego ZIP)",
         description=(
-            "A사·B사 압축 프로그램 대신 가볍게 쓰는 기업용·개인용 상업적 무료 압축 프로그램 Welfarego ZIP. "
-            "7-Zip x64 엔진 기반 ZIP·7Z·RAR·TAR·ISO 해제, 탐색기 우클릭 알아서 풀기, 한글 파일명 깨짐 자동 복구, "
-            "압축 미리보기, AES-256 암호·분할 압축과 정품 오픈소스 확인서 발급을 무료 제공합니다."
+            "A사·B사 대체 초경량 무료 압축 프로그램 Welfarego ZIP. 7-Zip x64 엔진 기반 ZIP·7Z·RAR·ISO 해제, "
+            "알아서 풀기, 한글 깨짐 자동 복구, 미리보기, AES-256 암호·정품 확인서 무료 제공."
         ),
-        og_title="초경량 무료 압축 프로그램 다운로드 (Welfarego ZIP) — 기업·개인 상업적 무료",
+        og_title="무료 압축 프로그램 다운로드 · Welfarego ZIP (기업·개인 상업적 무료)",
         og_description="A사·B사 대체 초경량 Windows 64비트 무료 압축 프로그램. 알아서 풀기, 한글 깨짐 복구, 압축 미리보기, AES-256 암호·분할 압축 지원.",
         og_image=f"{site}/static/og/welfarego-zip-2026.png",
         og_image_alt="Welfarego ZIP — 초경량 기업용·개인용 무료 압축 프로그램",
@@ -382,14 +381,13 @@ def player_page():
         release_tag=tag,
         faqs=PLAYER_FAQS,
         cert_err=cert_err,
-        title="무료 동영상 플레이어 다운로드 — 초경량 기업용·상업용 플레이어 (Welfarego PLAYER)",
+        title="무료 동영상 플레이어 다운로드 · Welfarego PLAYER (4K 초경량)",
         page_crumb_name="무료 동영상 플레이어 (Welfarego PLAYER)",
         description=(
-            "G사 플레이어 대신 초경량으로 쓰는 기업용·개인용 상업적 무료 동영상 플레이어 Welfarego PLAYER. "
-            "libmpv·FFmpeg 기반 코덱 설치 없이 MP4·MKV·AVI·HEVC·AV1 4K GPU 가속 재생, SMI·SRT 한글 자막 자동 복구, "
-            "볼륨 300% 증폭, A-B 구간 반복, 배속·회전·캡처를 무료 제공합니다."
+            "G사 플레이어 대체 초경량 무료 동영상 플레이어 Welfarego PLAYER. libmpv·FFmpeg 4K GPU 가속, "
+            "코덱 내장, SMI·SRT 한글 자막 복구, 볼륨 300% 증폭, 구간반복·배속 무료 제공."
         ),
-        og_title="초경량 무료 동영상 플레이어 다운로드 (Welfarego PLAYER) — 기업·개인 상업적 무료",
+        og_title="무료 동영상 플레이어 다운로드 · Welfarego PLAYER (기업·개인 상업적 무료)",
         og_description="G사 플레이어 대체 Windows 64비트 초경량 무료 플레이어. 4K GPU 가속, SMI·SRT 한글 자막 복구, 볼륨 300% 증폭, 구간반복·배속 지원.",
         og_image=f"{site}/static/og/welfarego-player-2026.png",
         og_image_alt="Welfarego PLAYER — 초경량 기업용·개인용 무료 동영상 플레이어",

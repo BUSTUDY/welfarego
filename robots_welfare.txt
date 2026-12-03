@@ -8,12 +8,17 @@ Disallow: /forms/*.docx
 Disallow: /forms/*.xlsx
 Disallow: /forms/*/gov.hwp
 Disallow: /forms/*/print
+Disallow: /childcenter/forms/bundle.zip
+Disallow: /childcenter/forms/*.hwpx
+Disallow: /childcenter/forms/*.docx
+Disallow: /childcenter/forms/*.xlsx
+Disallow: /childcenter/forms/*/print
 Disallow: /office/download/
 Disallow: /zip/download/
 Disallow: /player/download/
 Disallow: /go/
 
-# ── AI 검색·답변 엔진 ──────────────────────────────────────────
+# ── AI 검색·답변 엔진 (GEO) ────────────────────────────────────
 User-agent: GPTBot
 User-agent: OAI-SearchBot
 User-agent: ChatGPT-User
@@ -35,6 +40,11 @@ Disallow: /forms/*.docx
 Disallow: /forms/*.xlsx
 Disallow: /forms/*/gov.hwp
 Disallow: /forms/*/print
+Disallow: /childcenter/forms/bundle.zip
+Disallow: /childcenter/forms/*.hwpx
+Disallow: /childcenter/forms/*.docx
+Disallow: /childcenter/forms/*.xlsx
+Disallow: /childcenter/forms/*/print
 Disallow: /office/download/
 Disallow: /zip/download/
 Disallow: /player/download/
@@ -47,4 +57,5 @@ Allow: /
 User-agent: Applebot-Extended
 Allow: /
 
+# AI 요약 문서: https://welfarego.co.kr/llms.txt
 Sitemap: https://welfarego.co.kr/sitemap.xml
