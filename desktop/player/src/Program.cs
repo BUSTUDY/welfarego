@@ -74,7 +74,7 @@ namespace Welfarego.Player
                     "<SAMI><HEAD><TITLE>테스트</TITLE></HEAD><BODY>\r\n" +
                     "<SYNC Start=1000><P Class=KRCC>안녕하세요 웰페어고 플레이어입니다.<br>한글 자막이 선명하게 보입니다.\r\n" +
                     "<SYNC Start=4200><P Class=KRCC>&nbsp;\r\n" +
-                    "<SYNC Start=5000><P Class=KRCC>광고 없는 초경량 무료 동영상 플레이어!\r\n" +
+                    "<SYNC Start=5000><P Class=KRCC>초경량 무료 동영상 플레이어!\r\n" +
                     "</BODY></SAMI>";
                 File.WriteAllBytes(smiPath, Encoding.GetEncoding(949).GetBytes(smiText));
 

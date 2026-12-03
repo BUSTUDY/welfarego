@@ -122,7 +122,7 @@ ZIP_FAQS = [
     ),
     (
         "A사·B사 압축 프로그램과 비교해서 어떤 점이 다른가요?",
-        "A사 압축 프로그램은 기업/기관 무료 사용이 불가능하고, B사 무료판에는 배너 광고가 표시됩니다. Welfarego ZIP은 광고·팝업·제휴 프로그램이 0%이며, 탐색기 우클릭 '알아서 풀기', 한글 파일명 깨짐(CP949/macOS NFD) 자동 복구, 압축 안 풀고 사진·텍스트 즉시 미리보기, 위장 실행파일(.pdf.exe 등) 보안 경고를 모두 무료로 제공합니다.",
+        "A사 압축 프로그램은 기업/기관 무료 사용이 불가능하고, B사 무료판은 일부 고급 기능이 유료(프로)로 제한됩니다. Welfarego ZIP은 개인·기업·기관 누구나 PC 대수 제한 없이 무료이며, 탐색기 우클릭 '알아서 풀기', 한글 파일명 깨짐(CP949/macOS NFD) 자동 복구, 압축 안 풀고 사진·텍스트 즉시 미리보기, 위장 실행파일(.pdf.exe 등) 보안 경고를 모두 무료로 제공합니다.",
     ),
     (
         "압축을 풀 때 한글 파일명이 깨지지 않나요?",
@@ -152,8 +152,8 @@ PLAYER_FAQS = [
         "요금은 무료이며, 보안·오류 수정 반영을 위해 6개월마다 홈페이지에서 최신 무료 버전 재설치가 필요합니다. 컴퓨터에 설치한 날로부터 최대 6개월간 사용할 수 있고, 만료 5일 전부터 실행할 때마다 팝업으로 미리 안내해 드리며 홈페이지(welfarego.co.kr/player)에서 최신 무료 버전을 받아 덮어 설치하면 바로 이어서 사용할 수 있습니다.",
     ),
     (
-        "G사 플레이어보다 정말 가볍고 광고가 없나요?",
-        "네. 실행·종료 팝업 광고, 배너, 스폰서 제휴 프로그램이 0%입니다. 세계에서 가장 가벼운 미디어 코어인 libmpv와 Windows GPU 하드웨어 가속(D3D11/DXVA2)을 사용해 실행이 0.3초 수준으로 빠르고, 4K 고화질 영상도 저사양 업무 PC에서 CPU 점유율을 최소화해 부드럽게 재생합니다.",
+        "G사 플레이어보다 정말 가볍고 빠르게 재생되나요?",
+        "네. 세계에서 가장 가벼운 미디어 코어인 libmpv와 Windows GPU 하드웨어 가속(D3D11/DXVA2)을 사용해 실행이 0.3초 수준으로 빠르고, 4K 고화질 영상도 저사양 업무 PC에서 CPU 점유율을 최소화해 부드럽게 재생합니다.",
     ),
     (
         "별도로 코덱을 설치해야 하나요?",
@@ -184,7 +184,7 @@ def zip_page():
     app_schema = {
         "@type": "SoftwareApplication",
         "name": "Welfarego ZIP",
-        "alternateName": ["웰페어고 ZIP", "광고 없는 무료 압축 프로그램", "기업용 무료 압축 프로그램"],
+        "alternateName": ["웰페어고 ZIP", "초경량 무료 압축 프로그램", "기업용 무료 압축 프로그램"],
         "applicationCategory": "UtilitiesApplication",
         "operatingSystem": "Windows 10, Windows 11 (64-bit)",
         "softwareVersion": ver,
@@ -202,7 +202,7 @@ def zip_page():
         },
         "publisher": {"@type": "Organization", "name": "Welfarego", "url": f"{site}/"},
         "featureList": [
-            "개인·기업·기관 상업적 무료 · 광고 및 제휴 프로그램 0%",
+            "개인·기업·기관 상업적 무료 · PC 대수 무제한 · 단독 초경량 설치",
             "공식 7-Zip 26.06 x64 엔진 기반 ZIP·7Z·RAR·TAR·GZ·XZ·ISO 고속 지원",
             "윈도우 탐색기 우클릭 알아서 풀기 · 여기에 풀기 · ZIP 바로 압축",
             "한글 파일명 깨짐(CP949 · EUC-KR · macOS NFD) 자동 복구",
@@ -228,17 +228,17 @@ def zip_page():
         release_tag=tag,
         faqs=ZIP_FAQS,
         cert_err=cert_err,
-        title="무료 압축 프로그램 다운로드 — 광고 없는 기업용·상업용 압축 풀기 (Welfarego ZIP)",
+        title="무료 압축 프로그램 다운로드 — 초경량 기업용·상업용 압축 풀기 (Welfarego ZIP)",
         page_crumb_name="무료 압축 프로그램 (Welfarego ZIP)",
         description=(
-            "A사·B사 압축 프로그램 대신 광고 없이 가볍게 쓰는 기업용·개인용 상업적 무료 압축 프로그램 Welfarego ZIP. "
+            "A사·B사 압축 프로그램 대신 가볍게 쓰는 기업용·개인용 상업적 무료 압축 프로그램 Welfarego ZIP. "
             "7-Zip x64 엔진 기반 ZIP·7Z·RAR·TAR·ISO 해제, 탐색기 우클릭 알아서 풀기, 한글 파일명 깨짐 자동 복구, "
             "압축 미리보기, AES-256 암호·분할 압축과 정품 오픈소스 확인서 발급을 무료 제공합니다."
         ),
-        og_title="광고 없는 무료 압축 프로그램 다운로드 (Welfarego ZIP) — 기업·개인 상업적 무료",
+        og_title="초경량 무료 압축 프로그램 다운로드 (Welfarego ZIP) — 기업·개인 상업적 무료",
         og_description="A사·B사 대체 초경량 Windows 64비트 무료 압축 프로그램. 알아서 풀기, 한글 깨짐 복구, 압축 미리보기, AES-256 암호·분할 압축 지원.",
         og_image=f"{site}/static/og/welfarego-zip-2026.png",
-        og_image_alt="Welfarego ZIP — 광고 없는 초경량 기업용·개인용 무료 압축 프로그램",
+        og_image_alt="Welfarego ZIP — 초경량 기업용·개인용 무료 압축 프로그램",
         extra_schemas=[app_schema, faq_schema],
     )
 
@@ -315,7 +315,7 @@ def zip_license_certificate():
             "상업적·업무적 활용을 PC 대수 제한 없이 합법적으로 허가합니다."
         ),
         source_notice=(
-            "본 소프트웨어는 별도 크랙·불법 복제·광고 모듈 없이 공식 오픈소스 배포판으로 설치되었으며, "
+            "본 소프트웨어는 별도 크랙이나 불법 복제 없이 공식 오픈소스 배포판으로 설치되었으며, "
             "외부 파일 전송이나 텔레메트리 수집 없이 오프라인 PC 내에서 안전하게 동작합니다. "
             "전체 소스코드와 서드파티 라이선스 전문은 welfarego.co.kr/zip 및 설치 폴더 내 welfarego-legal에서 상시 확인할 수 있습니다."
         ),
@@ -338,7 +338,7 @@ def player_page():
     app_schema = {
         "@type": "SoftwareApplication",
         "name": "Welfarego PLAYER",
-        "alternateName": ["웰페어고 플레이어", "광고 없는 무료 동영상 플레이어", "초경량 무료 동영상 플레이어"],
+        "alternateName": ["웰페어고 플레이어", "초경량 무료 동영상 플레이어", "기업용 무료 동영상 플레이어"],
         "applicationCategory": "MultimediaApplication",
         "operatingSystem": "Windows 10, Windows 11 (64-bit)",
         "softwareVersion": ver,
@@ -356,7 +356,7 @@ def player_page():
         },
         "publisher": {"@type": "Organization", "name": "Welfarego", "url": f"{site}/"},
         "featureList": [
-            "개인·기업·기관 상업적 무료 · 광고·팝업·제휴 프로그램 0%",
+            "개인·기업·기관 상업적 무료 · PC 대수 무제한",
             "libmpv · FFmpeg 내장 — 코덱 설치 없이 MP4·MKV·AVI·WMV·MOV·HEVC·AV1·FLAC 재생",
             "Windows GPU 하드웨어 가속(D3D11/DXVA2)으로 4K 영상 초경량 재생",
             "한국어 SMI(CP949 깨짐 자동 복구)·SRT·ASS·VTT 자막 및 0.1초 싱크 조절",
@@ -382,17 +382,17 @@ def player_page():
         release_tag=tag,
         faqs=PLAYER_FAQS,
         cert_err=cert_err,
-        title="무료 동영상 플레이어 다운로드 — 광고 없는 초경량 기업용·상업용 플레이어 (Welfarego PLAYER)",
+        title="무료 동영상 플레이어 다운로드 — 초경량 기업용·상업용 플레이어 (Welfarego PLAYER)",
         page_crumb_name="무료 동영상 플레이어 (Welfarego PLAYER)",
         description=(
-            "G사 플레이어 대신 광고 없이 초경량으로 쓰는 기업용·개인용 상업적 무료 동영상 플레이어 Welfarego PLAYER. "
+            "G사 플레이어 대신 초경량으로 쓰는 기업용·개인용 상업적 무료 동영상 플레이어 Welfarego PLAYER. "
             "libmpv·FFmpeg 기반 코덱 설치 없이 MP4·MKV·AVI·HEVC·AV1 4K GPU 가속 재생, SMI·SRT 한글 자막 자동 복구, "
             "볼륨 300% 증폭, A-B 구간 반복, 배속·회전·캡처를 무료 제공합니다."
         ),
-        og_title="광고 없는 초경량 무료 동영상 플레이어 다운로드 (Welfarego PLAYER) — 기업·개인 상업적 무료",
-        og_description="G사 플레이어 대체 Windows 64비트 무광고 초경량 플레이어. 4K GPU 가속, SMI·SRT 한글 자막 복구, 볼륨 300% 증폭, 구간반복·배속 지원.",
+        og_title="초경량 무료 동영상 플레이어 다운로드 (Welfarego PLAYER) — 기업·개인 상업적 무료",
+        og_description="G사 플레이어 대체 Windows 64비트 초경량 무료 플레이어. 4K GPU 가속, SMI·SRT 한글 자막 복구, 볼륨 300% 증폭, 구간반복·배속 지원.",
         og_image=f"{site}/static/og/welfarego-player-2026.png",
-        og_image_alt="Welfarego PLAYER — 광고 없는 초경량 기업용·개인용 무료 동영상 플레이어",
+        og_image_alt="Welfarego PLAYER — 초경량 기업용·개인용 무료 동영상 플레이어",
         extra_schemas=[app_schema, faq_schema],
     )
 
@@ -468,7 +468,7 @@ def player_license_certificate():
             "공공기관, 사회복지시설 및 비영리단체에서의 무상 설치, 복제, 상업적·업무적 활용을 PC 대수 제한 없이 합법적으로 허가합니다."
         ),
         source_notice=(
-            "본 소프트웨어는 광고·팝업·제휴 프로그램 및 외부 텔레메트리 없이 오프라인 PC에서 안전하게 동작하는 공식 오픈소스 배포판입니다. "
+            "본 소프트웨어는 별도 크랙이나 불법 복제 및 외부 텔레메트리 없이 오프라인 PC에서 안전하게 동작하는 공식 오픈소스 배포판입니다. "
             "전체 소스코드와 상위 mpv·FFmpeg 출처 및 라이선스 전문은 welfarego.co.kr/player 및 설치 폴더 내 welfarego-legal에서 상시 확인할 수 있습니다."
         ),
         issuer_name="Welfarego PLAYER 대표",

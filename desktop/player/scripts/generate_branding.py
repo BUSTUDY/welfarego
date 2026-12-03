@@ -117,7 +117,7 @@ def draw_wizard_images(icon_img: Image.Image) -> None:
     f1 = load_font(16)
     f2 = load_font(12)
     draw.text((14, 148), "Welfarego PLAYER", font=f1, fill=(255, 255, 255))
-    draw.text((22, 178), "광고 없는 초경량 재생", font=f2, fill=(199, 210, 254))
+    draw.text((22, 178), "4K 초경량 재생", font=f2, fill=(199, 210, 254))
     draw.text((22, 198), "기업·개인 상업적 무료", font=f2, fill=(199, 210, 254))
     wiz.save(WIZARD_DIR / "WizardImage.bmp", format="BMP")
 

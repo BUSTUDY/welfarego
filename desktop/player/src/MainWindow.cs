@@ -99,7 +99,7 @@ namespace Welfarego.Player
 
             txtNowPlaying = new TextBlock
             {
-                Text = "Welfarego PLAYER · 광고 없는 초경량 무료 동영상 플레이어",
+                Text = "Welfarego PLAYER · 초경량 무료 동영상 플레이어",
                 FontSize = 13.5,
                 FontWeight = FontWeights.SemiBold,
                 Foreground = new SolidColorBrush(Color.FromRgb(226, 232, 240)),
@@ -208,7 +208,7 @@ namespace Welfarego.Player
             emptyStack.Children.Add(emptyBtnRow);
             emptyStack.Children.Add(new TextBlock
             {
-                Text = "MP4 · MKV · AVI · WMV · MOV · HEVC · AV1 · FLAC · MP3 · 볼륨 300% 증폭 · 광고 0%",
+                Text = "MP4 · MKV · AVI · WMV · MOV · HEVC · AV1 · FLAC · MP3 · 볼륨 300% 증폭 · 4K GPU 가속",
                 FontSize = 12,
                 Foreground = new SolidColorBrush(Color.FromRgb(100, 116, 139)),
                 Margin = new Thickness(0, 18, 0, 0),
@@ -644,7 +644,7 @@ namespace Welfarego.Player
             currentMediaPath = null;
             videoHost.Visibility = Visibility.Collapsed;
             emptyOverlay.Visibility = Visibility.Visible;
-            txtNowPlaying.Text = "Welfarego PLAYER · 광고 없는 초경량 무료 동영상 플레이어";
+            txtNowPlaying.Text = "Welfarego PLAYER · 초경량 무료 동영상 플레이어";
             Title = "Welfarego PLAYER";
             txtTime.Text = "00:00 / 00:00";
             seekSlider.Value = 0;
@@ -887,7 +887,7 @@ namespace Welfarego.Player
             });
             stack.Children.Add(new TextBlock
             {
-                Text = "광고 0% · 초경량 GPU 가속 · 개인·기업·기관 상업적 무료 오픈소스 플레이어 (6개월 정기 갱신)",
+                Text = "초경량 GPU 가속 · 개인·기업·기관 상업적 무료 오픈소스 플레이어 (6개월 정기 갱신)",
                 FontSize = 12,
                 Foreground = new SolidColorBrush(Color.FromRgb(148, 163, 184)),
                 Margin = new Thickness(0, 4, 0, 12)
