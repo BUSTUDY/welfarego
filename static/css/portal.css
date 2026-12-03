@@ -2060,8 +2060,11 @@ html[data-theme="dark"] .cal-st-badge.b-use { color: #0b1020; }
     margin-bottom: 14px;
   }
   body.print-tool-worktime .print-only-header h1,
+  body.print-tool-worktime .print-only-header .print-title,
   body.print-tool-calendar .print-only-header h1,
-  body.print-tool-shuttle .print-only-header h1 {
+  body.print-tool-calendar .print-only-header .print-title,
+  body.print-tool-shuttle .print-only-header h1,
+  body.print-tool-shuttle .print-only-header .print-title {
     font-size: 1.25rem;
     font-weight: 800;
     color: #111827 !important;
@@ -2206,7 +2209,8 @@ html.bk-open { overflow: hidden; }
     padding-bottom: 10px;
     margin-bottom: 14px;
   }
-  body.print-tool-record .rec-print-area .print-only-header h1 { font-size: 1.25rem; font-weight: 800; color: #111827 !important; }
+  body.print-tool-record .rec-print-area .print-only-header h1,
+  body.print-tool-record .rec-print-area .print-only-header .print-title { font-size: 1.25rem; font-weight: 800; color: #111827 !important; }
   body.print-tool-record .rec-print-area .print-only-header p { font-size: 0.82rem; color: #374151 !important; margin-top: 4px; }
   body.print-tool-record .rec-print-body {
     min-height: 220px;
@@ -2333,8 +2337,11 @@ html[data-portal="childcenter"][data-theme="dark"] .drawer-main button.is-on {
     margin-bottom: 14px;
   }
   body.print-cc-ratio .print-only-header h1,
+  body.print-cc-ratio .print-only-header .print-title,
   body.print-cc-meals .print-only-header h1,
-  body.print-cc-shuttle .print-only-header h1 {
+  body.print-cc-meals .print-only-header .print-title,
+  body.print-cc-shuttle .print-only-header h1,
+  body.print-cc-shuttle .print-only-header .print-title {
     font-size: 1.25rem;
     font-weight: 800;
     color: #111827 !important;
@@ -2382,7 +2389,8 @@ html[data-portal="childcenter"][data-theme="dark"] .drawer-main button.is-on {
     padding-bottom: 10px;
     margin-bottom: 14px;
   }
-  body.print-cc-record .rec-print-area .print-only-header h1 { font-size: 1.25rem; font-weight: 800; color: #111827 !important; }
+  body.print-cc-record .rec-print-area .print-only-header h1,
+  body.print-cc-record .rec-print-area .print-only-header .print-title { font-size: 1.25rem; font-weight: 800; color: #111827 !important; }
   body.print-cc-record .rec-print-area .print-only-header p { font-size: 0.82rem; color: #374151 !important; margin-top: 4px; }
   body.print-cc-record .rec-print-area .rec-print-body {
     min-height: 220px;

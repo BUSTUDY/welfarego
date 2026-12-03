@@ -8,6 +8,7 @@
   <meta name="naver-site-verification" content="6e4047347d48a395d227b3e4d1df65656a69551e">
   <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
   <link rel="canonical" href="{{ site_base }}{{ request.path }}">
+  <link rel="alternate" type="text/plain" title="LLMs.txt" href="{{ site_base }}/llms.txt">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="ko_KR">
   <meta property="og:site_name" content="웰페어고 무료 PC 프로그램 · 웹 도구">
@@ -24,7 +25,7 @@
   <meta name="twitter:description" content="{{ og_description or description }}">
   <meta name="twitter:image" content="{{ og_image }}">
   <link rel="icon" href="/static/portal/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/static/workspace/workspace.css?v=3">
+  <link rel="stylesheet" href="/static/workspace/workspace.css?v=4">
   <link rel="stylesheet" href="/static/workspace/software.css?v=1">
   {% if adsense and adsense.enabled %}
   <meta name="google-adsense-account" content="{{ adsense.client_id }}">
@@ -62,7 +63,8 @@
         ('/video', '영상 편집'),
         ('/writer', '한글 문서'),
         ('/convert', '파일 변환'),
-        ('/daycare', '시설 매뉴얼')
+        ('/daycare', '주·야간보호'),
+        ('/childcenter', '지역아동센터')
       ] %}
       <a href="{{ path }}"{% if request.path == path %} aria-current="page"{% endif %}>{{ label }}</a>
       {% endfor %}

@@ -165,6 +165,44 @@ def portal_globals():
 @daycare_bp.route("/daycare")
 def home():
     bundle = load_eval_bundle()
+    site = current_app.config["SITE_BASE"].rstrip("/")
+    modules = [
+        ("2026 주·야간보호 정기평가 36개 지표 자가진단", f"{site}/evaluation", "국민건강보험공단 2026년 4개 영역 36개 지표 모의채점, 필수지표·연계지표 점검 및 증빙서류 체크리스트"),
+        ("2026 주·야간보호 운영매뉴얼", f"{site}/operations", "보건복지부 2026년 최신 고시 수가표·월한도액·48.6% 의무 인건비 비율·장기근속장려금·법정 의무교육"),
+        ("주·야간보호 실무 자동화 도구", f"{site}/tools", "2026 월별 기준근무시간 계산기, 수급자별 상태변화기록지, 월간 프로그램 캘린더, 송영 운행일지 자동 생성"),
+        ("2026 주·야간보호 최신 표준서식 20종", f"{site}/forms", "기관명·기관기호 자동 삽입 HWPX·DOCX·XLSX·인쇄·전체 ZIP 무료 다운로드 및 정부 원본 별지 HWP"),
+        ("Welfarego OFFICE 무료 오피스", f"{site}/office", "사회복지시설·기업·개인 상업적 무료 PC 오피스 및 정품 라이선스 확인서 즉시 발급"),
+    ]
+    item_list_schema = {
+        "@type": "ItemList",
+        "name": "2026 주·야간보호 실무 포털 주요 메뉴",
+        "numberOfItems": len(modules),
+        "itemListElement": [
+            {"@type": "ListItem", "position": idx, "name": name, "url": url, "description": desc}
+            for idx, (name, url, desc) in enumerate(modules, start=1)
+        ],
+    }
+    faq_schema = {
+        "@type": "FAQPage",
+        "mainEntity": [
+            {
+                "@type": "Question",
+                "name": "2026년 주·야간보호 정기평가 기준과 등급(A~E) 산정 방식은 어떻게 되나요?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "국민건강보험공단 2026년 주·야간보호 정기평가는 4개 영역(기관운영·환경 및 안전·수급자 권리보장·급여제공과정 및 결과) 36개 지표 100점 만점으로 진행됩니다. 총점 90점 이상이면서 4개 영역별 기준점수를 충족하면 A등급(최우수), 80점 이상 B등급, 70점 이상 C등급, 60점 이상 D등급, 60점 미만 E등급으로 판정됩니다.",
+                },
+            },
+            {
+                "@type": "Question",
+                "name": "2026년 주·야간보호 의무 인건비 지출비율과 1등급 월한도액은 얼마인가요?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "2026년 보건복지부 고시 기준 주·야간보호 장기요양급여수입 대비 의무 인건비 지출비율은 48.6% 이상이며, 2026년 재가급여 월한도액은 1등급 2,512,900원, 2등급 2,331,200원, 3등급 1,520,700원, 4등급 1,409,700원, 5등급 1,208,900원, 인지지원등급 676,300원입니다.",
+                },
+            },
+        ],
+    }
     return render_template(
         "daycare/home.html",
         active="home",
@@ -174,6 +212,7 @@ def home():
         featured_forms=DAYCARE_FORMS[:6],
         monthly_limits=MONTHLY_LIMITS_2026,
         office_version=OFFICE_APP_VERSION,
+        extra_schemas=[item_list_schema, faq_schema],
     )
 
 
@@ -190,17 +229,68 @@ def evaluation():
         }
         for f in DAYCARE_FORMS
     ]
+    faq_schema = {
+        "@type": "FAQPage",
+        "mainEntity": [
+            {
+                "@type": "Question",
+                "name": "2026년 주·야간보호 정기평가 36개 지표는 어떤 4개 영역으로 구성되나요?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "1영역 기관운영(지표 1~8), 2영역 환경 및 안전(지표 9~15), 3영역 수급자 권리보장(지표 16~20), 4영역 급여제공과정 및 결과(지표 21~36) 등 총 36개 지표(100점 만점)로 구성되며, 각 지표의 세부 평가기준·필수확인사항·증빙서류를 자가진단 시뮬레이터로 바로 점검할 수 있습니다.",
+                },
+            },
+            {
+                "@type": "Question",
+                "name": "주·야간보호 정기평가 모의점수와 서류 점검 기록은 서버에 저장되나요?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "아니요. 기관의 모의 채점 점수와 증빙서류 체크 상태는 외부 서버로 전송되지 않으며 현재 기기 브라우저(localStorage)에만 저장됩니다. 상단·하단 '내 자료 백업' 기능으로 엑셀(.xlsx) 백업·복원이 가능합니다.",
+                },
+            },
+        ],
+    }
     return render_template(
         "daycare/evaluation.html",
         active="evaluation",
         page_crumb_name="2026 주·야간보호 평가매뉴얼",
         eval_bundle=bundle,
         forms_lite=forms_lite,
+        extra_schemas=[faq_schema],
     )
 
 
 @daycare_bp.route("/operations")
 def operations():
+    faq_schema = {
+        "@type": "FAQPage",
+        "mainEntity": [
+            {
+                "@type": "Question",
+                "name": "2026년 주·야간보호 인건비 지출비율(48.6%) 미준수 시 불이익은 무엇인가요?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "주·야간보호기관은 연간 장기요양급여수입의 48.6% 이상을 종사자 인건비로 지출해야 합니다. 미준수 시 지자체 행정지도·과태료 대상이 되며 장기요양기관 정기평가의 인건비 관련 지표에서도 감점됩니다.",
+                },
+            },
+            {
+                "@type": "Question",
+                "name": "2026년 장기요양 종사자 장기근속장려금 지급 기준과 금액은 얼마인가요?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "동일 장기요양기관에서 월 기준근무시간 이상 연속 근무한 기간에 따라 12~23개월 월 5만원, 24~35개월 월 6만원, 36~59개월 월 8만원, 60~83개월 월 10만원, 84개월 이상 월 13만원(2026년 기준)이 지급됩니다.",
+                },
+            },
+            {
+                "@type": "Question",
+                "name": "2026년 주·야간보호 종사자 법정 의무교육은 어떤 항목을 매년 이수해야 하나요?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "노인인권 및 노인학대 예방교육(연 4시간 이상), 장애인 학대신고의무자 교육, 긴급복지 신고의무자 교육, 개인정보보호 교육, 직장 내 성희롱·장애인 인식개선 교육, 감염병 예방·소독 및 소방·응급처치 교육 등을 매년 이수하고 수료증과 교육일지를 비치해야 합니다.",
+                },
+            },
+        ],
+    }
     return render_template(
         "daycare/operations.html",
         active="operations",
@@ -213,12 +303,34 @@ def operations():
         training_matrix=TRAINING_MATRIX_2026,
         ops_chapters=OPS_CHAPTERS_2026,
         audit_cases=AUDIT_CASES_2026,
+        extra_schemas=[faq_schema],
     )
 
 
 @daycare_bp.route("/tools")
 def practical_tools():
     today = korea_today()
+    faq_schema = {
+        "@type": "FAQPage",
+        "mainEntity": [
+            {
+                "@type": "Question",
+                "name": "2026년 주·야간보호 월 기준근무시간은 어떻게 계산하나요?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "2026년 매월 평일 수에서 법정공휴일(설날·추석·대체공휴일·지방선거일 등)을 제외한 실제 근무일수에 8시간을 곱해 월 기준근무시간을 산정합니다. 실무 자동화 도구의 기준근무시간 계산기에서 1월~12월 기준시간과 인력배치 가산 충족 여부를 즉시 확인할 수 있습니다.",
+                },
+            },
+            {
+                "@type": "Question",
+                "name": "상태변화기록지나 송영일지에 입력한 어르신 개인정보가 외부 서버에 저장되나요?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "아니요. 모든 입력 내용은 외부 서버로 전송되지 않으며 사용자 기기 브라우저(localStorage)에만 저장됩니다. 인쇄·PDF 저장 및 엑셀(.xlsx) 백업·복원 기능을 지원합니다.",
+                },
+            },
+        ],
+    }
     return render_template(
         "daycare/tools.html",
         active="tools",
@@ -229,17 +341,53 @@ def practical_tools():
         monthly_limits=MONTHLY_LIMITS_2026,
         general_fees=GENERAL_FEES_2026,
         dementia_fees=DEMENTIA_FEES_2026,
+        extra_schemas=[faq_schema],
     )
 
 
 @daycare_bp.route("/forms")
 def forms_library():
+    site = current_app.config["SITE_BASE"].rstrip("/")
+    collection_schema = {
+        "@type": "CollectionPage",
+        "name": "2026 주·야간보호 최신 표준서식 20종 자료실",
+        "url": f"{site}/forms",
+        "description": "2026년 주·야간보호 정기평가 및 운영에 필요한 법정 별지·표준서식 20종을 기관명·기관기호 자동 삽입 HWPX·DOCX·XLSX·인쇄·ZIP으로 무료 제공합니다.",
+        "mainEntity": {
+            "@type": "ItemList",
+            "numberOfItems": len(DAYCARE_FORMS),
+            "itemListElement": [
+                {
+                    "@type": "ListItem",
+                    "position": idx,
+                    "name": f"{f['no']}. {f['title']}",
+                    "description": f["summary"],
+                    "url": f"{site}/forms#form-{f['slug']}",
+                }
+                for idx, f in enumerate(DAYCARE_FORMS, start=1)
+            ],
+        },
+    }
+    faq_schema = {
+        "@type": "FAQPage",
+        "mainEntity": [
+            {
+                "@type": "Question",
+                "name": "주·야간보호 표준서식 20종은 한글(HWPX)·워드·엑셀 중 어떤 형식으로 받을 수 있나요?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "20종 모든 서식을 한컴오피스 표준 HWPX, MS Word DOCX, Excel XLSX, 브라우저 A4 바로 인쇄로 무료 다운로드할 수 있으며, 기관명과 장기요양기관기호를 입력하면 모든 서식 상단에 자동 삽입됩니다. 보건복지부·공단 원본 별지 HWP 파일과 전체 20종 일괄 ZIP 다운로드도 지원합니다.",
+                },
+            },
+        ],
+    }
     return render_template(
         "daycare/forms.html",
         active="forms",
         page_crumb_name="2026 주·야간보호 최신 서식자료실",
         categories=FORM_CATEGORIES,
         forms=DAYCARE_FORMS,
+        extra_schemas=[collection_schema, faq_schema],
     )
 
 

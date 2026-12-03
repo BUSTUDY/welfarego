@@ -67,6 +67,9 @@ class WelfareAppTests(unittest.TestCase):
                 html = response.get_data(as_text=True)
                 self.assertIsNone(FORBIDDEN.search(html))
                 self.assertIn('rel="canonical" href="https://welfarego.co.kr' + unquote(path) + '"', html)
+                self.assertIn('rel="alternate" type="text/plain" title="LLMs.txt" href="https://welfarego.co.kr/llms.txt"', html)
+                h1_matches = re.findall(r"<h1\b[^>]*>", html, re.I)
+                self.assertEqual(len(h1_matches), 1, f"{path} should have exactly 1 <h1>, found {len(h1_matches)}")
                 expected_og = og_map.get(path, "https://welfarego.co.kr/static/og/welfarego-2026.png")
                 self.assertIn(f'property="og:image" content="{expected_og}"', html)
                 self.assertIn('property="og:image:width" content="1200"', html)
@@ -100,6 +103,30 @@ class WelfareAppTests(unittest.TestCase):
                 self.assertEqual((w, h), (1200, 630))
                 img_resp.close()
 
+    def test_seo_geo_ssr_evaluation_and_robots(self):
+        robots_resp = self.client.get("/robots.txt")
+        self.assertEqual(robots_resp.status_code, 200)
+        robots = robots_resp.get_data(as_text=True)
+        robots_resp.close()
+        for rule in (
+            "Disallow: /childcenter/forms/bundle.zip",
+            "Disallow: /childcenter/forms/*.hwpx",
+            "Disallow: /childcenter/forms/*.docx",
+            "Disallow: /childcenter/forms/*.xlsx",
+            "Disallow: /childcenter/forms/*/print",
+            "https://welfarego.co.kr/llms.txt",
+        ):
+            self.assertIn(rule, robots)
+
+        # JS 미실행 크롤러·AI 봇도 평가 지표를 <main> 본문에서 직접 읽을 수 있어야 함
+        eval_html = self.client.get("/evaluation").get_data(as_text=True)
+        eval_no_noscript = re.sub(r"<noscript>.*?</noscript>", "", eval_html, flags=re.S)
+        self.assertEqual(eval_no_noscript.count('class="ind-card"'), 36)
+
+        cc_eval_html = self.client.get("/childcenter/evaluation").get_data(as_text=True)
+        cc_eval_no_noscript = re.sub(r"<noscript>.*?</noscript>", "", cc_eval_html, flags=re.S)
+        self.assertEqual(cc_eval_no_noscript.count('class="ind-card"'), 17)
+
     def test_removed_legacy_welfare_routes_return_404(self):
         for path in ("/welfare", "/jobs", "/care", "/benefits", "/grants", "/saved", "/calculator", "/s/national-1"):
             with self.subTest(path=path):
@@ -129,7 +156,7 @@ class WelfareAppTests(unittest.TestCase):
         llms_resp = self.client.get("/llms.txt")
         llms = llms_resp.get_data(as_text=True)
         llms_resp.close()
-        for required in ("/evaluation", "/operations", "/tools", "/forms", "/office"):
+        for required in ("/evaluation", "/operations", "/tools", "/forms", "/office", "/childcenter"):
             self.assertIn(required, llms)
         for removed in (
             "welfarego.co.kr/welfare",
