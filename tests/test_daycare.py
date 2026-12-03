@@ -529,6 +529,8 @@ class DaycareAndOfficeTests(unittest.TestCase):
         self.assertIn("Welfarego ZIP", home)
         self.assertIn("Welfarego PLAYER", home)
 
+        renewal_notice = "요금은 무료이며, 보안·오류 수정 반영을 위해 6개월마다 홈페이지에서 최신 무료 버전 재설치가 필요합니다."
+
         # 1) /zip page + rich SEO SoftwareApplication & FAQPage JSON-LD
         zip_resp = self.client.get("/zip")
         self.assertEqual(zip_resp.status_code, 200)
@@ -541,9 +543,12 @@ class DaycareAndOfficeTests(unittest.TestCase):
             "/static/software/zip-preview-1.0.0.png",
             "/zip/download/setup",
             "/zip/download/source.zip",
-            "상업적 평생 무료",
+            "상업적 무료",
+            renewal_notice,
         ):
             self.assertIn(needle, zip_html)
+        self.assertNotIn("평생 무료", zip_html)
+        self.assertNotIn("영구 무료", zip_html)
         zip_ld = json.loads(re.search(r'<script type="application/ld\+json" id="ld">(.*?)</script>', zip_html, re.S).group(1))
         zip_types = [node.get("@type") for node in zip_ld["@graph"]]
         self.assertEqual(zip_types, ["WebSite", "SoftwareApplication", "FAQPage", "BreadcrumbList"])
@@ -560,16 +565,24 @@ class DaycareAndOfficeTests(unittest.TestCase):
             "/static/software/player-preview-1.0.0.png",
             "/player/download/setup",
             "/player/download/source.zip",
-            "상업적 평생 무료",
+            "상업적 무료",
+            renewal_notice,
         ):
             self.assertIn(needle, pl_html)
+        self.assertNotIn("평생 무료", pl_html)
+        self.assertNotIn("영구 무료", pl_html)
         pl_ld = json.loads(re.search(r'<script type="application/ld\+json" id="ld">(.*?)</script>', pl_html, re.S).group(1))
         pl_types = [node.get("@type") for node in pl_ld["@graph"]]
         self.assertEqual(pl_types, ["WebSite", "SoftwareApplication", "FAQPage", "BreadcrumbList"])
 
-        # 3) /office also emits SoftwareApplication & FAQPage JSON-LD and universal commercial framing
+        # 3) /office and / also reflect 6-month renewal policy and omit 평생 무료
         off_html = self.client.get("/office").get_data(as_text=True)
         self.assertIn("개인 · 일반 기업 · 소상공인 · 기관 누구나 무료", off_html)
+        self.assertIn(renewal_notice, off_html)
+        self.assertNotIn("평생 무료", off_html)
+        self.assertNotIn("영구 무료", off_html)
+        self.assertNotIn("평생 무료", home)
+        self.assertNotIn("영구 무료", home)
         off_ld = json.loads(re.search(r'<script type="application/ld\+json" id="ld">(.*?)</script>', off_html, re.S).group(1))
         off_types = [node.get("@type") for node in off_ld["@graph"]]
         self.assertEqual(off_types, ["WebSite", "SoftwareApplication", "FAQPage", "BreadcrumbList"])
@@ -583,10 +596,10 @@ class DaycareAndOfficeTests(unittest.TestCase):
         self.assertEqual(pl_dl.status_code, 302)
         self.assertIn("WelfaregoPLAYER_1.0.0_Setup_x64.exe", pl_dl.location)
 
-        # 5) Source ZIP archives contain LICENSE, NOTICE, C# sources, and Inno Setup scripts
+        # 5) Source ZIP archives contain LICENSE, NOTICE, C# sources (including ExpiryGuard.cs), and Inno Setup scripts
         for url, req_files in (
-            ("/zip/download/source.zip", ("LICENSE", "NOTICE", "src/ArchiveEngine.cs", "installer/WelfaregoZIP.iss")),
-            ("/player/download/source.zip", ("LICENSE", "NOTICE", "src/MpvInterop.cs", "src/SubtitleHelper.cs", "installer/WelfaregoPLAYER.iss")),
+            ("/zip/download/source.zip", ("LICENSE", "NOTICE", "src/ArchiveEngine.cs", "src/ExpiryGuard.cs", "installer/WelfaregoZIP.iss")),
+            ("/player/download/source.zip", ("LICENSE", "NOTICE", "src/MpvInterop.cs", "src/SubtitleHelper.cs", "src/ExpiryGuard.cs", "installer/WelfaregoPLAYER.iss")),
         ):
             src = self.client.get(url)
             self.assertEqual(src.status_code, 200, url)
@@ -595,6 +608,15 @@ class DaycareAndOfficeTests(unittest.TestCase):
                 names = zf.namelist()
                 for req in req_files:
                     self.assertTrue(any(n.endswith("/" + req) for n in names), f"{req} missing from {url}")
+
+        # 5b) Welfarego OFFICE OXT extension bundles expiry_guard_job.py
+        from pathlib import Path
+
+        oxt_path = Path(__file__).resolve().parent.parent / "office" / "extensions" / "welfarego-links.oxt"
+        with zipfile.ZipFile(oxt_path) as oxt_zf:
+            oxt_names = oxt_zf.namelist()
+            self.assertIn("expiry_guard_job.py", oxt_names)
+            self.assertIn("Jobs.xcu", oxt_names)
 
         # 6) License certificates validate org name & render stamped A4 confirmation
         self.assertEqual(self.client.get("/zip/license-certificate?org=ㅁㄴㅇㄹ&users=5").status_code, 302)

@@ -142,3 +142,11 @@ begin
   else
     Result := '0';
 end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if CurStep = ssPostInstall then
+  begin
+    RegWriteStringValue(HKLM, 'Software\Welfarego\OFFICE', 'InstallDate', GetDateTimeString('yyyy-mm-dd', '-', ':'));
+  end;
+end;

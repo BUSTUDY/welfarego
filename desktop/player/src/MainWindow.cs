@@ -887,7 +887,7 @@ namespace Welfarego.Player
             });
             stack.Children.Add(new TextBlock
             {
-                Text = "광고 0% · 초경량 GPU 가속 · 개인·기업·기관 상업적 평생 무료 오픈소스 플레이어",
+                Text = "광고 0% · 초경량 GPU 가속 · 개인·기업·기관 상업적 무료 오픈소스 플레이어 (6개월 정기 갱신)",
                 FontSize = 12,
                 Foreground = new SolidColorBrush(Color.FromRgb(148, 163, 184)),
                 Margin = new Thickness(0, 4, 0, 12)
@@ -902,9 +902,9 @@ namespace Welfarego.Player
                     "• [ / ] / \\ : A-B 구간 반복       • < / > : 자막 싱크 ±0.1초\n" +
                     "• Alt+H : 자막 켜기/끄기           • Alt+R : 화면 90° 회전\n" +
                     "• Ctrl+E : 고화질 PNG 캡처        • Alt+T : 항상 위 고정\n\n" +
-                    "[오픈소스 라이선스 · 상업적 이용 안내]\n" +
+                    "[오픈소스 라이선스 · 6개월 정기 갱신 안내]\n" +
                     "• 재생 엔진: libmpv / FFmpeg / libass / dav1d (GPL-2.0+ · LGPL-2.1+)\n" +
-                    "• UI · 자막 복구기: Welfarego PLAYER (GPL-2.0-or-later)\n" +
+                    "• 정기 갱신: 요금은 무료이며, 보안·오류 수정 반영을 위해 6개월마다 홈페이지에서 최신 무료 버전 재설치가 필요합니다.\n" +
                     "• 소스코드: https://github.com/BUSTUDY/welfarego\n" +
                     "• 공식 페이지·정품 확인서: https://welfarego.co.kr/player",
                 FontSize = 12.2,

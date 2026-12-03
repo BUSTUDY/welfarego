@@ -16,13 +16,19 @@ namespace Welfarego.Zip
         {
             try
             {
+                if (args != null && args.Length > 0 && args[0].Equals("--self-test", StringComparison.OrdinalIgnoreCase))
+                {
+                    return RunSelfTest();
+                }
+
+                if (!ExpiryGuard.CheckOrPrompt())
+                {
+                    return 0;
+                }
+
                 if (args != null && args.Length > 0)
                 {
                     string cmd = args[0];
-                    if (cmd.Equals("--self-test", StringComparison.OrdinalIgnoreCase))
-                    {
-                        return RunSelfTest();
-                    }
                     if (cmd.Equals("--smart-extract", StringComparison.OrdinalIgnoreCase) && args.Length >= 2)
                     {
                         return RunQuickExtract(args[1], "smart");
@@ -243,7 +249,10 @@ namespace Welfarego.Zip
                     new List<string> { srcDir }, s7z, "7z", 5, "", false, "", null, CancellationToken.None);
                 if (!c7z.Success || !File.Exists(s7z)) throw new Exception("7Z compress failed: " + c7z.Message);
 
-                Console.WriteLine("[OK] Welfarego ZIP self-test passed (ZIP, 7Z, Korean UTF-8, Security Scan, Smart Extract, AES-256).");
+                // 6. 6-month install expiry & 5-day warning self-test
+                ExpiryGuard.RunSelfTest();
+
+                Console.WriteLine("[OK] Welfarego ZIP self-test passed (ZIP, 7Z, Korean UTF-8, Security Scan, Smart Extract, AES-256, 6-month ExpiryGuard).");
                 return 0;
             }
             catch (Exception ex)

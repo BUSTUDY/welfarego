@@ -114,7 +114,11 @@ def _build_desktop_source_zip(slug: str, ver: str) -> bytes:
 ZIP_FAQS = [
     (
         "회사·기업·소상공인·관공서에서 상업적으로 무료 사용해도 100% 합법인가요?",
-        "네, 개인·일반 기업·소상공인·공공기관·학교·사회복지시설 구분 없이 평생 무료로 상업적·업무적 사용이 합법입니다. Welfarego ZIP 본체는 MPL-2.0, 내장된 공식 7-Zip 엔진은 GNU LGPL-2.1+ 라이선스로 배포되며 PC 대수 제한이 전혀 없습니다.",
+        "네, 개인·일반 기업·소상공인·공공기관·학교·사회복지시설 구분 없이 상업적·업무적 사용이 100% 합법이며 무료입니다. Welfarego ZIP 본체는 MPL-2.0, 내장된 공식 7-Zip 엔진은 GNU LGPL-2.1+ 라이선스로 배포되며 PC 대수 제한이 전혀 없습니다. 요금은 무료이며, 보안·오류 수정 반영을 위해 6개월마다 홈페이지에서 최신 무료 버전 재설치가 필요합니다.",
+    ),
+    (
+        "6개월마다 재설치가 필요한가요? 유료로 전환되는 건 아닌가요?",
+        "요금은 무료이며, 보안·오류 수정 반영을 위해 6개월마다 홈페이지에서 최신 무료 버전 재설치가 필요합니다. 컴퓨터에 설치한 날로부터 최대 6개월간 사용할 수 있고, 만료 5일 전부터 실행할 때마다 팝업으로 미리 안내해 드리며 홈페이지(welfarego.co.kr/zip)에서 최신 무료 버전을 받아 덮어 설치하면 바로 이어서 사용할 수 있습니다.",
     ),
     (
         "알집·반디집과 비교해서 어떤 점이 다른가요?",
@@ -141,7 +145,11 @@ ZIP_FAQS = [
 PLAYER_FAQS = [
     (
         "회사·기업·학원·학교·기관 PC에서 상업적으로 무료 사용해도 합법인가요?",
-        "네, 100% 합법이며 평생 무료입니다. Welfarego PLAYER는 GNU GPL-2.0+ 및 libmpv·FFmpeg(GPL-2.0+/LGPL-2.1+) 오픈소스 라이선스로 배포되며, 영리 기업·개인사업자·교육기관·비영리단체·개인 모두 PC 대수 제한 없이 무료로 설치해 업무·상업 용도로 사용할 수 있습니다.",
+        "네, 100% 합법이며 무료입니다. Welfarego PLAYER는 GNU GPL-2.0+ 및 libmpv·FFmpeg(GPL-2.0+/LGPL-2.1+) 오픈소스 라이선스로 배포되며, 영리 기업·개인사업자·교육기관·비영리단체·개인 모두 PC 대수 제한 없이 무료로 설치해 업무·상업 용도로 사용할 수 있습니다. 요금은 무료이며, 보안·오류 수정 반영을 위해 6개월마다 홈페이지에서 최신 무료 버전 재설치가 필요합니다.",
+    ),
+    (
+        "6개월마다 재설치가 필요한가요? 유료로 전환되는 건 아닌가요?",
+        "요금은 무료이며, 보안·오류 수정 반영을 위해 6개월마다 홈페이지에서 최신 무료 버전 재설치가 필요합니다. 컴퓨터에 설치한 날로부터 최대 6개월간 사용할 수 있고, 만료 5일 전부터 실행할 때마다 팝업으로 미리 안내해 드리며 홈페이지(welfarego.co.kr/player)에서 최신 무료 버전을 받아 덮어 설치하면 바로 이어서 사용할 수 있습니다.",
     ),
     (
         "곰플레이어보다 정말 가볍고 광고가 없나요?",
@@ -194,7 +202,7 @@ def zip_page():
         },
         "publisher": {"@type": "Organization", "name": "Welfarego", "url": f"{site}/"},
         "featureList": [
-            "개인·기업·기관 상업적 평생 무료 · 광고 및 제휴 프로그램 0%",
+            "개인·기업·기관 상업적 무료 · 광고 및 제휴 프로그램 0%",
             "공식 7-Zip 26.06 x64 엔진 기반 ZIP·7Z·RAR·TAR·GZ·XZ·ISO 고속 지원",
             "윈도우 탐색기 우클릭 알아서 풀기 · 여기에 풀기 · ZIP 바로 압축",
             "한글 파일명 깨짐(CP949 · EUC-KR · macOS NFD) 자동 복구",
@@ -223,11 +231,11 @@ def zip_page():
         title="무료 압축 프로그램 다운로드 — 광고 없는 기업용·상업용 압축 풀기 (Welfarego ZIP)",
         page_crumb_name="무료 압축 프로그램 (Welfarego ZIP)",
         description=(
-            "알집·반디집 대신 광고 없이 가볍게 쓰는 기업용·개인용 상업적 평생 무료 압축 프로그램 Welfarego ZIP. "
+            "알집·반디집 대신 광고 없이 가볍게 쓰는 기업용·개인용 상업적 무료 압축 프로그램 Welfarego ZIP. "
             "7-Zip x64 엔진 기반 ZIP·7Z·RAR·TAR·ISO 해제, 탐색기 우클릭 알아서 풀기, 한글 파일명 깨짐 자동 복구, "
             "압축 미리보기, AES-256 암호·분할 압축과 정품 오픈소스 확인서 발급을 무료 제공합니다."
         ),
-        og_title="광고 없는 무료 압축 프로그램 다운로드 (Welfarego ZIP) — 기업·개인 상업적 평생 무료",
+        og_title="광고 없는 무료 압축 프로그램 다운로드 (Welfarego ZIP) — 기업·개인 상업적 무료",
         og_description="알집·반디집 대체 초경량 Windows 64비트 무료 압축 프로그램. 알아서 풀기, 한글 깨짐 복구, 압축 미리보기, AES-256 암호·분할 압축 지원.",
         og_image=f"{site}/static/og/welfarego-zip-2026.png",
         og_image_alt="Welfarego ZIP — 광고 없는 초경량 기업용·개인용 무료 압축 프로그램",
@@ -348,7 +356,7 @@ def player_page():
         },
         "publisher": {"@type": "Organization", "name": "Welfarego", "url": f"{site}/"},
         "featureList": [
-            "개인·기업·기관 상업적 평생 무료 · 광고·팝업·제휴 프로그램 0%",
+            "개인·기업·기관 상업적 무료 · 광고·팝업·제휴 프로그램 0%",
             "libmpv · FFmpeg 내장 — 코덱 설치 없이 MP4·MKV·AVI·WMV·MOV·HEVC·AV1·FLAC 재생",
             "Windows GPU 하드웨어 가속(D3D11/DXVA2)으로 4K 영상 초경량 재생",
             "한국어 SMI(CP949 깨짐 자동 복구)·SRT·ASS·VTT 자막 및 0.1초 싱크 조절",
@@ -377,11 +385,11 @@ def player_page():
         title="무료 동영상 플레이어 다운로드 — 광고 없는 초경량 기업용·상업용 플레이어 (Welfarego PLAYER)",
         page_crumb_name="무료 동영상 플레이어 (Welfarego PLAYER)",
         description=(
-            "곰플레이어 대신 광고 없이 초경량으로 쓰는 기업용·개인용 상업적 평생 무료 동영상 플레이어 Welfarego PLAYER. "
+            "곰플레이어 대신 광고 없이 초경량으로 쓰는 기업용·개인용 상업적 무료 동영상 플레이어 Welfarego PLAYER. "
             "libmpv·FFmpeg 기반 코덱 설치 없이 MP4·MKV·AVI·HEVC·AV1 4K GPU 가속 재생, SMI·SRT 한글 자막 자동 복구, "
             "볼륨 300% 증폭, A-B 구간 반복, 배속·회전·캡처를 무료 제공합니다."
         ),
-        og_title="광고 없는 초경량 무료 동영상 플레이어 다운로드 (Welfarego PLAYER) — 기업·개인 상업적 평생 무료",
+        og_title="광고 없는 초경량 무료 동영상 플레이어 다운로드 (Welfarego PLAYER) — 기업·개인 상업적 무료",
         og_description="곰플레이어 대체 Windows 64비트 무광고 초경량 플레이어. 4K GPU 가속, SMI·SRT 한글 자막 복구, 볼륨 300% 증폭, 구간반복·배속 지원.",
         og_image=f"{site}/static/og/welfarego-player-2026.png",
         og_image_alt="Welfarego PLAYER — 광고 없는 초경량 기업용·개인용 무료 동영상 플레이어",

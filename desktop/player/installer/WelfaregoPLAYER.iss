@@ -110,3 +110,12 @@ Root: HKLM; Subkey: "Software\Classes\.webm"; ValueType: string; ValueName: ""; 
 
 [Run]
 Filename: "{app}\WelfaregoPlayer.exe"; Description: "Welfarego PLAYER 실행"; Flags: nowait postinstall skipifsilent
+
+[Code]
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if CurStep = ssPostInstall then
+  begin
+    RegWriteStringValue(HKLM, 'Software\Welfarego\PLAYER', 'InstallDate', GetDateTimeString('yyyy-mm-dd', '-', ':'));
+  end;
+end;

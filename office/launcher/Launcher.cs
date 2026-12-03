@@ -38,15 +38,33 @@ namespace Welfarego.Office.Launcher
         private static extern bool IsIconic(IntPtr handle);
 
         [STAThread]
-        private static void Main()
+        private static int Main(string[] args)
         {
+            if (args != null && args.Length > 0 && args[0].Equals("--self-test-expiry", StringComparison.OrdinalIgnoreCase))
+            {
+                try
+                {
+                    ExpiryGuard.RunSelfTest();
+                    return 0;
+                }
+                catch
+                {
+                    return 2;
+                }
+            }
+
+            if (!ExpiryGuard.CheckOrPrompt())
+            {
+                return 0;
+            }
+
             bool first;
             using (var instance = new Mutex(true, @"Local\Welfarego.Office.Launcher", out first))
             {
                 if (!first)
                 {
                     ShowExistingWindow();
-                    return;
+                    return 0;
                 }
 
                 try
@@ -68,6 +86,7 @@ namespace Welfarego.Office.Launcher
                     instance.ReleaseMutex();
                 }
             }
+            return 0;
         }
 
         private Launcher(Window window)

@@ -10,4 +10,6 @@
     manifest:full-path="welfarego_links.py"/>
   <manifest:file-entry manifest:media-type="application/vnd.sun.star.uno-component;type=Python"
     manifest:full-path="docx_compat_job.py"/>
+  <manifest:file-entry manifest:media-type="application/vnd.sun.star.uno-component;type=Python"
+    manifest:full-path="expiry_guard_job.py"/>
 </manifest:manifest>

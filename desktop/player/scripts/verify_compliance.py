@@ -26,6 +26,7 @@ REQUIRED_FILES = [
     "installer/WelfaregoPLAYER.iss",
     "installer/Korean.isl",
     "src/Program.cs",
+    "src/ExpiryGuard.cs",
     "src/MpvInterop.cs",
     "src/SubtitleHelper.cs",
     "src/ResumeStore.cs",

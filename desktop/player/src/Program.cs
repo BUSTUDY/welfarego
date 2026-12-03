@@ -18,6 +18,11 @@ namespace Welfarego.Player
                     return RunSelfTest();
                 }
 
+                if (!ExpiryGuard.CheckOrPrompt())
+                {
+                    return 0;
+                }
+
                 var app = new Application();
                 var win = new MainWindow(args);
                 app.Run(win);
@@ -35,6 +40,7 @@ namespace Welfarego.Player
         /// 1) Loads native x64 libmpv-2.dll and checks API version & headless initialization
         /// 2) Verifies 300% volume boost, playback speed, and video rotation properties
         /// 3) Verifies Korean CP949 SMI -> UTF-8 SRT subtitle conversion
+        /// 4) Verifies 6-month install expiry & 5-day warning guard
         /// </summary>
         private static int RunSelfTest()
         {
@@ -81,7 +87,9 @@ namespace Welfarego.Player
                     throw new Exception("Converted SRT content invalid:\n" + srtOut);
                 }
 
-                Console.WriteLine(string.Format("[OK] Welfarego PLAYER self-test passed (libmpv API=0x{0:X}, volume=240%, speed=1.5x, rot=90, CP949 SMI->UTF8 SRT).", apiVer));
+                ExpiryGuard.RunSelfTest();
+
+                Console.WriteLine(string.Format("[OK] Welfarego PLAYER self-test passed (libmpv API=0x{0:X}, volume=240%, speed=1.5x, rot=90, CP949 SMI->UTF8 SRT, 6-month ExpiryGuard).", apiVer));
                 return 0;
             }
             catch (Exception ex)

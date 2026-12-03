@@ -1,10 +1,10 @@
 {% extends 'daycare/base.html' %}
 {% block title %}무료 오피스 다운로드 — 광고 없는 기업용·개인용 상업적 무료 오피스 (Welfarego OFFICE) | 웰페어고{% endblock %}
-{% block description %}개인·일반 기업·소상공인·학교·사회복지시설 누구나 상용 오피스 구독 비용과 저작권 단속 걱정 없이 평생 무료로 쓰는 오픈소스 오피스(Welfarego OFFICE, MPL-2.0). 워드·엑셀·파워포인트·PDF 호환, 한국어 모던 리본 UI, 정품 라이선스 확인서 즉시 발급.{% endblock %}
-{% block og_title %}무료 오피스 다운로드 — 기업·개인 상업적 평생 무료 오피스 (Welfarego OFFICE) | 웰페어고{% endblock %}
+{% block description %}개인·일반 기업·소상공인·학교·사회복지시설 누구나 상용 오피스 구독 비용과 저작권 단속 걱정 없이 무료로 쓰는 오픈소스 오피스(Welfarego OFFICE, MPL-2.0). 워드·엑셀·파워포인트·PDF 호환, 한국어 모던 리본 UI, 6개월 정기 무료 갱신, 정품 라이선스 확인서 즉시 발급.{% endblock %}
+{% block og_title %}무료 오피스 다운로드 — 기업·개인 상업적 무료 오피스 (Welfarego OFFICE) | 웰페어고{% endblock %}
 {% block og_description %}MS 워드(.docx)·엑셀(.xlsx)·파워포인트(.pptx)·PDF 호환 무광고 무료 오피스. 기업·소상공인·개인·기관 누구나 PC 대수 제한 없이 무료 설치 및 정품 라이선스 확인서 발급.{% endblock %}
 {% block og_image %}{{ site_base }}/static/og/welfarego-office-2026.png{% endblock %}
-{% block og_image_alt %}Welfarego OFFICE — 기업·개인·기관 상업적 평생 무료 오피스{% endblock %}
+{% block og_image_alt %}Welfarego OFFICE — 기업·개인·기관 상업적 무료 오피스{% endblock %}
 
 {% block content %}
 <div class="stack-md">
@@ -22,7 +22,7 @@
           매년 수십만 원씩 드는 상용 오피스 구독·구매 비용이 부담스러운 일반 기업, 소상공인, 개인사업자, 학교, 비영리단체 및 사회복지시설까지 누구나 무료로 사용할 수 있습니다.
           <strong>Welfarego OFFICE {{ brand.package_version }}</strong>(LibreOffice {{ brand.upstream_engine_version }} 공식 오픈소스 · MPL-2.0/LGPLv3 기반)는
           MS Word(<code>.docx</code>), Excel(<code>.xlsx</code>), PowerPoint(<code>.pptx</code>), PDF 문서를 광고·구독·저작권 단속 걱정 없이
-          모든 업무·개인 PC에서 평생 무료로 편집·인쇄할 수 있습니다.
+          모든 업무·개인 PC에서 무료로 편집·인쇄할 수 있습니다.
         </p>
         <form id="officeDownloadForm" action="/office/download/setup" method="get" class="office-dl-form" novalidate style="margin-top:16px;background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.24);border-radius:8px;padding:12px;">
           <input type="hidden" name="format" value="exe">
@@ -43,9 +43,10 @@
           <a class="btn btn-ghost-dark" style="padding:8px 14px;font-size:0.82rem;" href="/office/preview">모던 리본 UI 미리 체험하기</a>
           <a class="btn btn-ghost-dark" style="padding:8px 14px;font-size:0.82rem;" href="#officeCertSection">기업·기관 정품 라이선스 확인서 발급 &darr;</a>
         </div>
-        <p style="font-size:0.74rem;color:#bfdbfe;margin-top:10px;">
+        <p style="font-size:0.74rem;color:#bfdbfe;margin-top:10px;line-height:1.6;">
           {% if has_custom_exe %}
-          Windows 10/11 64비트 통합 설치파일(.exe) · 한국어/영문 · 새 시작 화면 · 모던 리본 UI · 상업적 평생 무료
+          Windows 10/11 64비트 통합 설치파일(.exe) · 한국어/영문 · 새 시작 화면 · 모던 리본 UI · 상업적 무료<br>
+          ※ 요금은 무료이며, 보안·오류 수정 반영을 위해 6개월마다 홈페이지에서 최신 무료 버전 재설치가 필요합니다. (만료 5일 전부터 실행 시 안내 팝업 표시)
           {% else %}
           ※ 공식 한국어 64비트 설치 파일 다운로드 페이지로 연결됩니다.
           {% endif %}
@@ -177,12 +178,16 @@
       <div class="gov-card-head">
         <div>
           <h2>기업 · 개인 무료 오피스 자주 묻는 질문</h2>
-          <p class="gov-card-sub">상업적 이용 · 저작권 · 보안 관련 핵심 확인사항</p>
+          <p class="gov-card-sub">상업적 이용 · 6개월 정기 갱신 · 저작권 · 보안 관련 핵심 확인사항</p>
         </div>
       </div>
       <details class="faq-item" open>
-        <summary>정말 평생 무료인가요? 일반 영리 기업·소상공인·기관도 상업적 사용이 합법인가요?</summary>
-        <p>네, 100% 합법이며 평생 무료입니다. MPL-2.0 및 LGPLv3 오픈소스 라이선스는 개인, 일반 영리 기업, 소상공인, 학교, 비영리단체, 사회복지시설 구분 없이 무료 설치와 업무·상업적 사용을 공식 허용합니다.</p>
+        <summary>정말 무료인가요? 일반 영리 기업·소상공인·기관도 상업적 사용이 합법인가요?</summary>
+        <p>네, 100% 합법이며 요금은 무료입니다. MPL-2.0 및 LGPLv3 오픈소스 라이선스는 개인, 일반 영리 기업, 소상공인, 학교, 비영리단체, 사회복지시설 구분 없이 무료 설치와 업무·상업적 사용을 공식 허용합니다. 요금은 무료이며, 보안·오류 수정 반영을 위해 6개월마다 홈페이지에서 최신 무료 버전 재설치가 필요합니다.</p>
+      </details>
+      <details class="faq-item">
+        <summary>6개월이 지나면 작성한 문서가 사라지나요?</summary>
+        <p>아니요. 문서 파일과 설정은 PC에 그대로 안전하게 유지됩니다. 설치일로부터 6개월 만료 5일 전부터 실행 시 안내 팝업이 표시되며, 홈페이지에서 최신 무료 버전을 다시 받아 설치하면 즉시 이어서 사용하실 수 있습니다.</p>
       </details>
       <details class="faq-item">
         <summary>회사·기관 내 PC가 여러 대인데 모두 설치해도 되나요?</summary>
@@ -208,13 +213,13 @@
     <div class="gov-card-head">
       <div>
         <h2>웰페어고 광고 없는 무료 PC 프로그램 3종 세트</h2>
-        <p class="gov-card-sub">오피스·압축·동영상 플레이어까지 개인·기업·기관 누구나 상업적 평생 무료로 설치할 수 있습니다.</p>
+        <p class="gov-card-sub">오피스·압축·동영상 플레이어까지 개인·기업·기관 누구나 상업적 무료로 설치할 수 있습니다. (6개월마다 최신 무료 버전 갱신)</p>
       </div>
     </div>
     <div class="grid-3">
       <a href="/office" class="gov-card" style="text-decoration:none;border-color:var(--gov-navy);background:var(--gov-slate-50);">
         <strong style="display:block;color:var(--gov-navy-dark);margin-bottom:4px;">Welfarego OFFICE (현재 페이지)</strong>
-        <span style="font-size:0.78rem;color:var(--gov-slate-600);">MS 워드·엑셀·파워포인트·PDF 호환 기업·개인 평생 무료 오피스 (.exe)</span>
+        <span style="font-size:0.78rem;color:var(--gov-slate-600);">MS 워드·엑셀·파워포인트·PDF 호환 기업·개인 무료 오피스 (.exe)</span>
       </a>
       <a href="/zip" class="gov-card" style="text-decoration:none;">
         <strong style="display:block;color:#0f766e;margin-bottom:4px;">Welfarego ZIP · 무료 압축 프로그램</strong>

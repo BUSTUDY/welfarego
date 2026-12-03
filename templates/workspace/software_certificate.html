@@ -120,7 +120,7 @@
         <tr><th>대표자 (담당자)</th><td>{{ rep_name }}</td></tr>
         <tr><th>사용 소프트웨어</th><td>{{ software_display }}</td></tr>
         <tr><th>적용 라이선스</th><td><strong>{{ license_summary }}</strong></td></tr>
-        <tr><th>설치 인원 / PC</th><td><strong>{{ user_count }}명</strong> (사내·기관 업무용 PC 자유 설치 · 영구 무료)</td></tr>
+        <tr><th>설치 인원 / PC</th><td><strong>{{ user_count }}명</strong> (사내·기관 업무용 PC 자유 설치 · 무료 · 6개월 주기 최신 무료 버전 갱신)</td></tr>
         <tr><th>발급(확인)일자</th><td>{{ today.strftime('%Y년 %m월 %d일') }}</td></tr>
       </tbody>
     </table>
@@ -128,8 +128,8 @@
     <div class="box">
       <strong>1. 상업적 · 기업 · 기관 합법 무료 사용 근거</strong><br>
       {{ legal_basis }}<br><br>
-      <strong>2. 저작권 준수 · 무광고 및 오프라인 보안 안내</strong><br>
-      {{ source_notice }}
+      <strong>2. 저작권 준수 · 무광고 · 6개월 정기 갱신 안내</strong><br>
+      요금은 무료이며, 보안·오류 수정 반영을 위해 6개월마다 홈페이지에서 최신 무료 버전 재설치가 필요합니다. {{ source_notice }}
     </div>
 
     <div class="sign">

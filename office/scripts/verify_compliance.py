@@ -282,6 +282,7 @@ def check_extension(errors: list[str]) -> None:
         "ProtocolHandler.xcu",
         "description.xml",
         "docx_compat_job.py",
+        "expiry_guard_job.py",
         "pythonpath/welfarego_writer_compat/docx_compat.py",
         "welfarego_links.py",
         "LICENSE.txt",
@@ -306,12 +307,17 @@ def check_extension(errors: list[str]) -> None:
         name = "{http://openoffice.org/2001/registry}name"
         binding = jobs.findall(f"node[@{name}='Events']/node")
         registered_jobs = jobs.findall(f"node[@{name}='Jobs']/node")
-        if (
-            [event.get(name) for event in binding] != ["OnViewCreated"]
-            or [job.get(name) for job in registered_jobs] != ["WelfaregoDocxCompatibility"]
-            or [job.get(name) for job in binding[0].findall("node/node")] != ["WelfaregoDocxCompatibility"]
-        ):
-            fail("Jobs.xcu may only register the local DOCX compatibility job on document load", errors)
+        allowed_jobs = {"WelfaregoDocxCompatibility", "WelfaregoExpiryGuard"}
+        allowed_events = {"OnStartApp", "OnViewCreated"}
+        actual_events = {event.get(name) for event in binding}
+        actual_jobs = {job.get(name) for job in registered_jobs}
+        bound_jobs = {
+            item.get(name)
+            for event in binding
+            for item in event.findall("node/node")
+        }
+        if actual_events != allowed_events or actual_jobs != allowed_jobs or not bound_jobs.issubset(allowed_jobs):
+            fail("Jobs.xcu may only register WelfaregoDocxCompatibility and WelfaregoExpiryGuard jobs", errors)
             return
         py_src = zf.read("welfarego_links.py").decode("utf-8")
         if "OnStartApp" in py_src or "URIS_ONLY_FLAG = 1" not in py_src:

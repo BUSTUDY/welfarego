@@ -79,7 +79,7 @@ def build_zip_og(icon_path: Path) -> None:
 
     # Left hero copy
     f_pill = font(20, True)
-    w1 = draw_pill(draw, 72, 78, "기업 · 개인 · 기관 상업적 평생 무료", (204, 251, 241), (17, 94, 89), f_pill)
+    w1 = draw_pill(draw, 72, 78, "기업 · 개인 · 기관 상업적 무료", (204, 251, 241), (17, 94, 89), f_pill)
     draw_pill(draw, 72 + w1 + 14, 78, "무광고 오픈소스", (245, 158, 11), (15, 23, 42), f_pill)
 
     draw.text((72, 152), "광고 없는 초경량", font=font(60, True), fill=(255, 255, 255))
@@ -122,7 +122,7 @@ def build_player_og(icon_path: Path) -> None:
 
     # Left hero copy
     f_pill = font(20, True)
-    w1 = draw_pill(draw, 72, 78, "기업 · 개인 · 기관 상업적 평생 무료", (224, 231, 255), (49, 46, 129), f_pill)
+    w1 = draw_pill(draw, 72, 78, "기업 · 개인 · 기관 상업적 무료", (224, 231, 255), (49, 46, 129), f_pill)
     draw_pill(draw, 72 + w1 + 14, 78, "무광고 초경량", (56, 189, 248), (15, 23, 42), f_pill)
 
     draw.text((72, 152), "광고 없는 초경량", font=font(60, True), fill=(255, 255, 255))
@@ -237,7 +237,7 @@ def build_zip_preview(icon_path: Path) -> None:
     # Bottom status bar
     draw.rectangle([26, h - 55, w - 26, h - 22], fill=(255, 255, 255))
     draw.line([26, h - 55, w - 26, h - 55], fill=(226, 232, 240), width=1)
-    draw.text((44, h - 46), "준비 완료 · 7-Zip 26.06 x64 엔진 · 광고 0% · 기업·개인·기관 상업적 평생 무료", font=font(12.5, False), fill=(71, 85, 105))
+    draw.text((44, h - 46), "준비 완료 · 7-Zip 26.06 x64 엔진 · 광고 0% · 기업·개인·기관 상업적 무료", font=font(12.5, False), fill=(71, 85, 105))
 
     SW_DIR.mkdir(parents=True, exist_ok=True)
     img.save(SW_DIR / "zip-preview-1.0.0.png", format="PNG")
@@ -354,14 +354,79 @@ def build_player_preview(icon_path: Path) -> None:
     img.save(SW_DIR / "player-preview-1.0.0.png", format="PNG")
 
 
+def build_office_og(icon_path: Path) -> None:
+    img = draw_gradient(1200, 630, (23, 37, 84), (33, 81, 200))
+    draw = ImageDraw.Draw(img)
+
+    draw.ellipse([860, -90, 1340, 390], outline=(96, 165, 250), width=2)
+    draw.ellipse([930, 320, 1290, 680], outline=(147, 197, 253), width=2)
+
+    # Right white feature card
+    draw.rounded_rectangle([770, 74, 1136, 556], radius=28, fill=(255, 255, 255))
+    icon = Image.open(icon_path).convert("RGBA").resize((118, 118), Image.Resampling.LANCZOS)
+    img.paste(icon, (894, 110), icon)
+    draw.text((826, 248), "Welfarego OFFICE", font=font(26, True), fill=(15, 23, 42))
+    draw.text((844, 288), "Windows 10/11 64-bit", font=font(19, False), fill=(71, 85, 105))
+    features = [
+        "✓ 워드·엑셀·PPT·PDF 호환",
+        "✓ 100% 한국어 모던 리본 UI",
+        "✓ 광고 0% · PC 대수 무제한",
+        "✓ 오프라인 로컬 문서 보관",
+        "✓ 정품 라이선스 확인서 발급",
+    ]
+    fy = 340
+    for feat in features:
+        draw.text((804, fy), feat, font=font(18, True), fill=(29, 78, 216))
+        fy += 36
+
+    # Left hero copy
+    f_pill = font(20, True)
+    w1 = draw_pill(draw, 72, 78, "기업 · 개인 · 기관 상업적 무료", (219, 234, 254), (30, 58, 138), f_pill)
+    draw_pill(draw, 72 + w1 + 14, 78, "MPL-2.0 오픈소스", (250, 204, 21), (15, 23, 42), f_pill)
+
+    draw.text((72, 152), "비용·저작권 걱정 없는", font=font(58, True), fill=(255, 255, 255))
+    draw.text((72, 228), "무료 오피스 프로그램", font=font(58, True), fill=(191, 219, 254))
+    draw.text((72, 326), "MS 워드(.docx)·엑셀(.xlsx)·파워포인트(.pptx) 호환", font=font(24, False), fill=(224, 242, 254))
+    draw.text((72, 366), "100% 한국어 모던 리본 UI · 정품 라이선스 확인서 무료 발급", font=font(22, False), fill=(191, 219, 254))
+
+    draw.rounded_rectangle([72, 466, 695, 546], radius=16, fill=(30, 58, 138))
+    draw.text((98, 490), "welfarego.co.kr/office  ·  Windows x64 원클릭 .exe", font=font(22, True), fill=(255, 255, 255))
+
+    OG_DIR.mkdir(parents=True, exist_ok=True)
+    img.save(OG_DIR / "welfarego-office-2026.png", format="PNG")
+
+
+def patch_portal_og_pill() -> None:
+    """Update the green badge inside static/og/welfarego-2026.png to '무료 설치'."""
+    portal_og = OG_DIR / "welfarego-2026.png"
+    if not portal_og.exists():
+        return
+    im = Image.open(portal_og).convert("RGB")
+    draw = ImageDraw.Draw(im)
+    x0, y0, x1, y1 = 1022, 470, 1098, 501
+    draw.rounded_rectangle([x0, y0, x1, y1], radius=8, fill=(21, 128, 61))
+    f_btn = font(14, True)
+    label = "무료 설치"
+    bbox = draw.textbbox((0, 0), label, font=f_btn)
+    tw, th = bbox[2] - bbox[0], bbox[3] - bbox[1]
+    tx = x0 + (x1 - x0 - tw) // 2 - bbox[0]
+    ty = y0 + (y1 - y0 - th) // 2 - bbox[1]
+    draw.text((tx, ty), label, font=f_btn, fill=(255, 255, 255))
+    im.save(portal_og, format="PNG")
+    shutil.copy2(portal_og, OG_DIR / "welfare.png")
+
+
 def main() -> None:
     zip_ico = ROOT / "desktop" / "zip" / "branding" / "images" / "welfarego-zip-256.png"
     player_ico = ROOT / "desktop" / "player" / "branding" / "images" / "welfarego-player-256.png"
+    office_ico = ROOT / "office" / "branding" / "images" / "soffice.png"
     SW_DIR.mkdir(parents=True, exist_ok=True)
     shutil.copy2(zip_ico, SW_DIR / "zip-icon.png")
     shutil.copy2(player_ico, SW_DIR / "player-icon.png")
     build_zip_og(zip_ico)
     build_player_og(player_ico)
+    build_office_og(office_ico)
+    patch_portal_og_pill()
     build_zip_preview(zip_ico)
     build_player_preview(player_ico)
     print("[OK] Generated OG images (1200x630) and UI previews in static/og/ and static/software/")
