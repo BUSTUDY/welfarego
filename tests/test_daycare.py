@@ -59,7 +59,10 @@ class DaycareAndOfficeTests(unittest.TestCase):
         self.assertIn("사진 편집", home)
         self.assertIn("영상 편집", home)
         self.assertIn("고급 디자인 편집실", home)
-        self.assertIn("주·야간보호시설 평가·운영·서식", home)
+        self.assertIn("<h3>주·야간보호시설</h3>", home)
+        self.assertIn('id="service-search"', home)
+        for path in ("/evaluation", "/operations", "/forms", "/zip", "/player"):
+            self.assertIn(f'href="{path}"', home)
         self.assertNotIn('class="feature"', home)
         self.assertNotIn('id="homeSearchForm"', home)
         self.assertIn('id="homeSearchForm"', self.client.get("/daycare").get_data(as_text=True))
