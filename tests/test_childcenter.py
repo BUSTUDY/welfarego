@@ -40,7 +40,9 @@ class ChildCenterPortalTests(unittest.TestCase):
     def test_childcenter_pages_render_2026_content_and_faq_schema(self):
         hub_html = self.client.get("/").get_data(as_text=True)
         self.assertIn('href="/childcenter"', hub_html)
-        self.assertIn("지역아동센터 평가·운영·서식", hub_html)
+        self.assertIn("<h3>지역아동센터</h3>", hub_html)
+        for path in ("/childcenter/evaluation", "/childcenter/operations", "/childcenter/forms"):
+            self.assertIn(f'href="{path}"', hub_html)
 
         home_html = self.client.get("/childcenter").get_data(as_text=True)
         self.assertIn('id="ccHomeSearchForm"', home_html)
