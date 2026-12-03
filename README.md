@@ -9,8 +9,8 @@
 | --- | --- | --- |
 | 서비스 홈 | `/` | 무료 PC 프로그램·AI 편집·문서·시설 매뉴얼 통합 아이콘 디렉터리 |
 | 무료 오피스 다운로드 | `/office` | 개인·기업·기관 상업적 무료 오피스(`Welfarego OFFICE`, MPL-2.0 · LibreOffice 기반) 설치 안내, 웹 리본 UI 체험(`/office/preview`), 정품 라이선스 확인서 발급(`/office/license-certificate`), 소스 ZIP |
-| 무료 압축 프로그램 | `/zip` | 알집·반디집 대체 광고 없는 초경량 Windows x64 무료 압축 프로그램(`Welfarego ZIP`, MPL-2.0 + 공식 7-Zip LGPL-2.1+) 설치파일(`.exe`), 탐색기 우클릭 알아서 풀기, 한글 깨짐 복구, 정품 확인서 발급(`/zip/license-certificate`), 소스 ZIP |
-| 무료 동영상 플레이어 | `/player` | 곰플레이어 대체 광고 없는 초경량 Windows x64 무료 동영상 플레이어(`Welfarego PLAYER`, GPL-2.0+ · libmpv/FFmpeg) 설치파일(`.exe`), 4K GPU 가속, SMI·SRT 한글 자막 복구, 볼륨 300% 증폭, 정품 확인서 발급(`/player/license-certificate`), 소스 ZIP |
+| 무료 압축 프로그램 | `/zip` | A사·B사 압축 프로그램 대체 광고 없는 초경량 Windows x64 무료 압축 프로그램(`Welfarego ZIP`, MPL-2.0 + 공식 7-Zip LGPL-2.1+) 설치파일(`.exe`), 탐색기 우클릭 알아서 풀기, 한글 깨짐 복구, 정품 확인서 발급(`/zip/license-certificate`), 소스 ZIP |
+| 무료 동영상 플레이어 | `/player` | G사 플레이어 대체 광고 없는 초경량 Windows x64 무료 동영상 플레이어(`Welfarego PLAYER`, GPL-2.0+ · libmpv/FFmpeg) 설치파일(`.exe`), 4K GPU 가속, SMI·SRT 한글 자막 복구, 볼륨 300% 증폭, 정품 확인서 발급(`/player/license-certificate`), 소스 ZIP |
 | 사진 편집 | `/photo` | 원클릭 AI 투명 배경 PNG(MODNet·U²-Net·MediaPipe), 그림판 전체 기능, AI 얼굴 자동·개별 모자이크, 스티커, AI 동안·주름 보정 |
 | 영상 편집 | `/video` | 캡컷 웹 수준 멀티트랙 타임라인, AI 한국어 자동 자막(Whisper), AI 영상 인물 누끼·배경 흐림·얼굴 모자이크, 클립 애니메이션·마스크·크롭·속도 곡선·오디오 분리·정지화면·키프레임, MP4·WebM 내보내기 |
 | 고급 디자인 편집실 | `/design` | miniPaint 레이어 사진 편집, SVGEdit 벡터 편집 |

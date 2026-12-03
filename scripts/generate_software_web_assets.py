@@ -84,7 +84,7 @@ def build_zip_og(icon_path: Path) -> None:
 
     draw.text((72, 152), "광고 없는 초경량", font=font(60, True), fill=(255, 255, 255))
     draw.text((72, 228), "무료 압축 프로그램", font=font(60, True), fill=(153, 246, 228))
-    draw.text((72, 326), "알집·반디집 대신 가볍고 안전하게 — 7-Zip 엔진 기반", font=font(25, False), fill=(224, 242, 254))
+    draw.text((72, 326), "A사·B사 대신 가볍고 안전하게 — 7-Zip 엔진 기반", font=font(25, False), fill=(224, 242, 254))
     draw.text((72, 366), "탐색기 우클릭 알아서 풀기 · 압축 미리보기 · 정품 확인서 발급", font=font(23, False), fill=(204, 251, 241))
 
     # Bottom bar
@@ -127,7 +127,7 @@ def build_player_og(icon_path: Path) -> None:
 
     draw.text((72, 152), "광고 없는 초경량", font=font(60, True), fill=(255, 255, 255))
     draw.text((72, 228), "무료 동영상 플레이어", font=font(60, True), fill=(165, 180, 252))
-    draw.text((72, 326), "곰플레이어 대신 빠르고 가볍게 — libmpv · FFmpeg 엔진", font=font(24, False), fill=(226, 232, 240))
+    draw.text((72, 326), "G사 플레이어 대신 빠르고 가볍게 — libmpv · FFmpeg 엔진", font=font(24, False), fill=(226, 232, 240))
     draw.text((72, 366), "MP4 · MKV · AVI · HEVC · AV1 · SMI 자막 · 300% 소리 증폭", font=font(22, False), fill=(199, 210, 254))
 
     draw.rounded_rectangle([72, 466, 695, 546], radius=16, fill=(55, 48, 163))

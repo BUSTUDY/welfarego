@@ -895,7 +895,7 @@ namespace Welfarego.Player
             stack.Children.Add(new TextBlock
             {
                 Text =
-                    "[주요 단축키 — 곰플레이어 · 팟플레이어 호환]\n" +
+                    "[주요 단축키 — G사 · P사 플레이어 호환]\n" +
                     "• Space : 재생 / 일시정지          • F / 더블클릭 : 전체화면\n" +
                     "• ← / → : 5초 이동 (Shift: 30초)  • ↑ / ↓ : 볼륨 조절 (최대 300%)\n" +
                     "• C / X / Z : 배속 빠름/느림/1.0x • M : 음소거\n" +
