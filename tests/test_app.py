@@ -40,6 +40,11 @@ class WelfareAppTests(unittest.TestCase):
                 "https://welfarego.co.kr/operations",
                 "https://welfarego.co.kr/tools",
                 "https://welfarego.co.kr/forms",
+                "https://welfarego.co.kr/childcenter",
+                "https://welfarego.co.kr/childcenter/evaluation",
+                "https://welfarego.co.kr/childcenter/operations",
+                "https://welfarego.co.kr/childcenter/tools",
+                "https://welfarego.co.kr/childcenter/forms",
                 "https://welfarego.co.kr/about",
             ],
         )
@@ -47,6 +52,11 @@ class WelfareAppTests(unittest.TestCase):
             "/office": "https://welfarego.co.kr/static/og/welfarego-office-2026.png",
             "/zip": "https://welfarego.co.kr/static/og/welfarego-zip-2026.png",
             "/player": "https://welfarego.co.kr/static/og/welfarego-player-2026.png",
+            "/childcenter": "https://welfarego.co.kr/static/og/welfarego-childcenter-2026.png",
+            "/childcenter/evaluation": "https://welfarego.co.kr/static/og/welfarego-childcenter-2026.png",
+            "/childcenter/operations": "https://welfarego.co.kr/static/og/welfarego-childcenter-2026.png",
+            "/childcenter/tools": "https://welfarego.co.kr/static/og/welfarego-childcenter-2026.png",
+            "/childcenter/forms": "https://welfarego.co.kr/static/og/welfarego-childcenter-2026.png",
         }
         for url in urls:
             with self.subTest(url=url):
@@ -79,6 +89,7 @@ class WelfareAppTests(unittest.TestCase):
             "/static/og/welfarego-office-2026.png",
             "/static/og/welfarego-zip-2026.png",
             "/static/og/welfarego-player-2026.png",
+            "/static/og/welfarego-childcenter-2026.png",
             "/static/og/welfare.png",
         ):
             with self.subTest(og_path=og_path):

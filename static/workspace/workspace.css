@@ -324,6 +324,10 @@ p {
   background: #e8eef9;
   color: #1d428a;
 }
+.childcenter .appicon {
+  background: #dcfce7;
+  color: #0f766e;
+}
 body.studio-page {
   overflow-x: hidden;
 }

@@ -1,0 +1,451 @@
+{% extends 'childcenter/base.html' %}
+{% block title %}지역아동센터 실무 자동화 도구 · 우선돌봄비율·관찰상담문구·급식비달력·귀가통학버스일지 | 웰페어고{% endblock %}
+{% block description %}서버 저장 없이 브라우저에서 바로 쓰는 2026 지역아동센터 실무 자동화 4종: ① 우선돌봄 비율·법정인력·전용면적 판정기, ② 아동 관찰·상담·프로그램 문구 생성기, ③ 2026 월간 급식일수·급식비 정산 달력, ④ 안전한 귀가·통학버스 동승/하차확인 일지.{% endblock %}
+{% block og_title %}2026 지역아동센터 현장 실무 자동화 도구 4종 | 웰페어고{% endblock %}
+{% block og_description %}우선돌봄 50% 비율 판정기, 아동 관찰·상담 육하원칙 문구 생성기, 2026 급식비 정산 달력, 안전한 귀가·통학버스 운행일지를 로그인 없이 무료 이용하세요.{% endblock %}
+
+{% block content %}
+<div class="stack-md" id="ccToolsApp">
+  <div class="gov-breadcrumb no-print"><a href="/">포털 메인</a><span>&rsaquo;</span><a href="/childcenter">지역아동센터 홈</a><span>&rsaquo;</span><strong>지역아동센터 실무 자동화 도구</strong></div>
+
+  <section class="gov-page-banner no-print">
+    <div>
+      <div class="tag-row" style="margin-bottom:5px;">
+        <span class="tag tag-solid">2026 사업안내 · 제5기 평가지표 기준</span>
+        <span class="tag tag-ok">내 PC 브라우저 자동저장 · 서버 미전송</span>
+        <span class="tag tag-navy">A4 인쇄 · 엑셀(CSV·XLSX) 백업</span>
+      </div>
+      <h1>지역아동센터 현장 실무 자동화 도구</h1>
+      <p>아동 개인정보를 서버로 보내지 않고 브라우저에서 바로 우선돌봄 비율·법정인력 판정, 관찰·상담·프로그램 기록 문구 작성, 월간 급식비 정산 달력, 안전한 귀가·통학버스 운행일지를 작성·인쇄하세요.</p>
+    </div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+      <a class="btn btn-soft" href="/childcenter/operations#grants">보조금 계산기 &rsaquo;</a>
+      <a class="btn btn-soft" href="/childcenter/forms">표준서식 20종 &rsaquo;</a>
+    </div>
+  </section>
+
+  <!-- 인쇄물 공통 센터명 연동 바 -->
+  <div class="tools-privacy-bar no-print">
+    <div class="tools-privacy-note">
+      <strong>아동 개인정보 안심 설계</strong>
+      <span>입력하시는 아동 현황·관찰기록·급식일정·귀가일지는 서버로 전송되지 않고 <b>현재 기기 브라우저에만 저장</b>됩니다. (아동 성명은 이니셜·별칭 사용 권장)</span>
+    </div>
+    <div class="tools-org-inputs">
+      <label class="sr-only" for="ccToolsOrgName">인쇄용 센터명</label>
+      <input id="ccToolsOrgName" type="text" class="gov-input" maxlength="60" placeholder="인쇄용 센터명 (예: 희망지역아동센터)">
+      <label class="sr-only" for="ccToolsOrgTel">센터 연락처</label>
+      <input id="ccToolsOrgTel" type="text" class="gov-input" maxlength="40" placeholder="연락처 (예: 02-1234-5678)">
+    </div>
+  </div>
+
+  <!-- 엑셀 백업·불러오기 -->
+  <div class="tools-backup-bar no-print">
+    <div class="tools-backup-text">
+      <strong>내 자료 엑셀 백업 · 불러오기</strong>
+      <span>평가 자가점검과 4개 실무 도구에 입력한 자료를 <b>엑셀(.xlsx) 한 파일로 저장</b>하고, 다른 PC나 브라우저에서 복원할 수 있습니다. (서버 미전송)</span>
+    </div>
+    <div class="tools-backup-actions">
+      <button type="button" class="btn btn-primary" data-backup-export>엑셀로 백업하기</button>
+      <button type="button" class="btn btn-soft" data-backup-import>백업 불러오기</button>
+    </div>
+  </div>
+
+  <!-- 4대 도구 탭 -->
+  <nav class="gov-subtabs scrollbar-thin no-print" role="tablist" aria-label="실무 자동화 도구 메뉴" id="ccToolsNav">
+    <button type="button" data-tooltab="ratio" class="gov-subtab-btn active" role="tab" aria-selected="true">① 우선돌봄·법정인력·면적 판정기</button>
+    <button type="button" data-tooltab="record" class="gov-subtab-btn" role="tab" aria-selected="false">② 아동 관찰·상담·프로그램 문구</button>
+    <button type="button" data-tooltab="meals" class="gov-subtab-btn" role="tab" aria-selected="false">③ 2026 월간 급식일수·급식비 달력</button>
+    <button type="button" data-tooltab="shuttle" class="gov-subtab-btn" role="tab" aria-selected="false">④ 안전한 귀가·통학버스 일지</button>
+  </nav>
+
+  <!-- =========================================================
+       TAB 1: 우선돌봄 비율 · 법정인력 · 전용면적 현황 판정기
+       ========================================================= -->
+  <section id="tooltab-ratio" class="tool-tab-panel stack-md">
+    <div class="gov-card" id="ccRatioPrintArea">
+      <div class="print-only-header">
+        <h1 id="ccRatioPrintTitle">2026년 지역아동센터 이용아동(우선돌봄)·법정종사자·전용면적 자체점검표</h1>
+        <p id="ccRatioPrintMeta"></p>
+      </div>
+
+      <div class="gov-card-head no-print">
+        <div>
+          <div class="tag-row" style="margin-bottom:5px;">
+            <span class="tag tag-solid">2026 사업안내 · 아동복지법 시행령 별표 14</span>
+            <span class="tag tag-ok">일반아동 소수점 올림 · 장애아동 2배 가중 자동 산출</span>
+          </div>
+          <h2>우선돌봄아동 비율 · 법정종사자 · 전용면적 현황 판정기</h2>
+          <p class="gov-card-sub">우선돌봄 유형별 인원과 일반아동, 시설 면적, 종사자 수를 입력하면 <strong>우선돌봄 50% 충족 여부, 일반아동 추가 등록 가능 인원, 법정 생활복지사 인원, 2026 인건비 기준액</strong>을 자동 산출합니다.</p>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-sm btn-soft" id="btnCcRatioSave">현재 현황 저장</button>
+          <button type="button" class="btn btn-sm btn-primary" id="btnCcRatioPrint">점검표 A4 인쇄</button>
+        </div>
+      </div>
+
+      <div class="calc-split">
+        <div class="stack-sm" style="background:var(--gov-surface);padding:14px;border:1px solid var(--gov-border);border-radius:6px;">
+          <div style="font-size:0.82rem;font-weight:800;color:var(--gov-navy);">1. 센터 신고정원 · 시설 환경 · 종사자 현황</div>
+          <div class="grid-2">
+            <div class="field">
+              <label for="rtCap">신고 정원 (명)</label>
+              <input id="rtCap" type="number" min="5" max="80" value="29" class="gov-input">
+            </div>
+            <div class="field">
+              <label for="rtRule">일반아동 허용 상한 기준</label>
+              <select id="rtRule" class="gov-select">
+                <option value="0.5" selected>기본 지역 (정원의 50% · 올림)</option>
+                <option value="0.6">지자체 승인 (정원의 60% · 올림)</option>
+                <option value="0.7">농어촌·도서벽지 (정원의 70% · 올림)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="rtArea">전용면적 (㎡ · 최소 82.5㎡ / 1인당 3.3㎡)</label>
+              <input id="rtArea" type="number" min="30" max="600" step="0.5" value="112" class="gov-input">
+            </div>
+            <div class="field">
+              <label for="rtRooms">집단지도실 수 (개)</label>
+              <input id="rtRooms" type="number" min="1" max="10" value="2" class="gov-input">
+            </div>
+            <div class="field">
+              <label for="rtDirector">시설장 배치 인원 (명)</label>
+              <input id="rtDirector" type="number" min="0" max="2" value="1" class="gov-input">
+            </div>
+            <div class="field">
+              <label for="rtWorkers">생활복지사 배치 인원 (명)</label>
+              <input id="rtWorkers" type="number" min="0" max="10" value="2" class="gov-input">
+            </div>
+          </div>
+
+          <div style="font-size:0.82rem;font-weight:800;color:var(--gov-navy);padding-top:10px;border-top:1px solid var(--gov-line);">2. 이용아동 유형별 현원 입력 (중복 제외)</div>
+          <div class="grid-3">
+            <div class="field">
+              <label for="rtBasic">기초수급·차상위</label>
+              <input id="rtBasic" type="number" min="0" max="80" value="7" class="gov-input">
+            </div>
+            <div class="field">
+              <label for="rtSingle">한부모·조손·다문화</label>
+              <input id="rtSingle" type="number" min="0" max="80" value="5" class="gov-input">
+            </div>
+            <div class="field">
+              <label for="rtMulti">다자녀(2인+)·맞벌이특례</label>
+              <input id="rtMulti" type="number" min="0" max="80" value="3" class="gov-input">
+            </div>
+            <div class="field">
+              <label for="rtDisabled">장애아동 (우선·2배가중)</label>
+              <input id="rtDisabled" type="number" min="0" max="20" value="1" class="gov-input">
+            </div>
+            <div class="field">
+              <label for="rtSpecial">돌봄특례 (확인서결재)</label>
+              <input id="rtSpecial" type="number" min="0" max="40" value="1" class="gov-input">
+            </div>
+            <div class="field">
+              <label for="rtGeneral">일반아동 (비우선)</label>
+              <input id="rtGeneral" type="number" min="0" max="80" value="10" class="gov-input">
+            </div>
+          </div>
+        </div>
+        <div id="ccRatioOutput" class="calc-out" aria-live="polite"></div>
+      </div>
+
+      <div class="tool-history-box no-print">
+        <div class="tool-history-head">
+          <strong>저장된 월별 현황 점검 보관함 <span id="ccRatioHistCount" class="tool-history-cnt"></span></strong>
+          <button type="button" class="btn btn-xs" id="btnCcRatioClearHist">전체 비우기</button>
+        </div>
+        <div id="ccRatioHistList" class="tool-history-list"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       TAB 2: 아동 관찰 · 상담 · 프로그램 문구 생성기
+       ========================================================= -->
+  <section id="tooltab-record" class="tool-tab-panel stack-md" hidden>
+    <div class="gov-card">
+      <div class="gov-card-head">
+        <div>
+          <div class="tag-row" style="margin-bottom:5px;">
+            <span class="tag tag-solid">제5기 지표 3-2 · 3-3 · 3-4 (표본아동 3명)</span>
+            <span class="tag tag-navy">제5기 지표 2-1 · 2-2 · 2-3 (프로그램 평가)</span>
+          </div>
+          <h2>아동 관찰 · 상담 · 프로그램 일지 육하원칙 문구 생성기</h2>
+          <p class="gov-card-sub">현장평가에서 흔한 감점 사유인 <b>‘잘 지냄’, ‘특이사항 없음’, ‘즐겁게 참여함’</b> 같은 단답 복붙 기록을 예방하고, 관찰 항목 클릭만으로 개별성이 살아 있는 전문 기록 문장을 완성합니다.</p>
+        </div>
+      </div>
+
+      <div class="chip-bar" id="ccRecModeBar" style="margin-top:0;padding-top:0;border-top:0;margin-bottom:14px;">
+        <button type="button" class="chip-btn active" data-recmode="obs">① 아동 일상·정서 관찰일지 (지표 3-2·3-3)</button>
+        <button type="button" class="chip-btn" data-recmode="counsel">② 아동·보호자 정기 상담일지 (지표 3-3·3-4)</button>
+        <button type="button" class="chip-btn" data-recmode="program">③ 문화·교육·특화 프로그램 진행/평가 (지표 2-1~2-3)</button>
+      </div>
+
+      <div class="calc-split">
+        <div class="stack-sm" style="background:var(--gov-surface);padding:16px;border:1px solid var(--gov-border);border-radius:6px;">
+          <div class="grid-3">
+            <div class="field">
+              <label for="ccRecDate">기록 일자</label>
+              <input id="ccRecDate" type="date" value="{{ today.isoformat() }}" class="gov-input">
+            </div>
+            <div class="field">
+              <label for="ccRecChild">아동 호칭 / 프로그램명</label>
+              <input id="ccRecChild" type="text" maxlength="40" value="김○○ 아동(초4)" class="gov-input" placeholder="예: 김○○ 아동(초4)">
+            </div>
+            <div class="field">
+              <label for="ccRecWriter">작성 종사자 직책·성명</label>
+              <input id="ccRecWriter" type="text" maxlength="40" value="생활복지사 이돌봄" class="gov-input" placeholder="예: 생활복지사 홍길동">
+            </div>
+          </div>
+          <div id="ccRecChipGroups" class="stack-sm" style="margin-top:6px;"></div>
+        </div>
+
+        <div class="calc-out" style="justify-content:flex-start;">
+          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
+            <strong style="font-size:0.9rem;color:var(--gov-navy-dark);">문장 구성 스타일 선택</strong>
+            <div class="opt-group" id="ccRecStyleBar">
+              <button type="button" class="chip-btn active" data-recstyle="0">표준 서술형</button>
+              <button type="button" class="chip-btn" data-recstyle="1">항목 구분형</button>
+              <button type="button" class="chip-btn" data-recstyle="2">지도·환류 중심형</button>
+            </div>
+          </div>
+
+          <div class="field" style="margin-top:4px;">
+            <label for="ccRecResultText">생성된 기록 문안 (자유롭게 수정 후 복사·저장하세요)</label>
+            <textarea id="ccRecResultText" rows="8" class="gov-textarea"></textarea>
+          </div>
+
+          <div id="ccRecAuditFeedback"></div>
+
+          <div style="display:flex;flex-wrap:wrap;gap:8px;">
+            <button type="button" class="btn btn-primary" id="btnCcRecCopy">클립보드 원클릭 복사</button>
+            <button type="button" class="btn btn-soft" id="btnCcRecSave">보관함에 저장</button>
+            <button type="button" class="btn btn-soft" id="btnCcRecPrint">A4 인쇄</button>
+            <button type="button" class="btn" id="btnCcRecReset">선택 초기화</button>
+          </div>
+
+          <div class="rec-saved-box">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+              <strong style="font-size:0.84rem;color:var(--gov-navy-dark);">최근 작성 보관함 (이 브라우저에만 저장)</strong>
+              <div style="display:flex;gap:6px;">
+                <button type="button" class="btn btn-xs btn-soft" id="btnCcRecCsv">엑셀(CSV) 저장</button>
+                <button type="button" class="btn btn-xs" id="btnCcRecClear">전체 비우기</button>
+              </div>
+            </div>
+            <div id="ccRecSavedList" class="rec-saved-list"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="ccRecPrintArea" class="rec-print-area">
+      <div class="print-only-header">
+        <h1 id="ccRecPrintTitle">지역아동센터 관찰 · 상담 · 프로그램 기록지</h1>
+        <p id="ccRecPrintMeta"></p>
+      </div>
+      <div id="ccRecPrintBody" class="rec-print-body"></div>
+      <div class="print-sign-box">
+        <div>작성자 확인: ________________ (서명)</div>
+        <div>시설장 결재: ________________ (서명)</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       TAB 3: 2026 월간 급식일수 · 출석 · 급식비 정산 달력
+       ========================================================= -->
+  <section id="tooltab-meals" class="tool-tab-panel stack-md" hidden>
+    <div class="gov-card" id="ccMealsPrintArea">
+      <div class="print-only-header">
+        <h1 id="ccMealsPrintTitle">2026년 월간 지역아동센터 급식 운영일정 및 급식비 정산표</h1>
+        <p id="ccMealsPrintMeta"></p>
+      </div>
+
+      <div class="gov-card-head no-print">
+        <div>
+          <div class="tag-row" style="margin-bottom:5px;">
+            <span class="tag tag-solid">2026 결식아동 급식 1식 10,000원 권고</span>
+            <span class="tag tag-ok">7.17 제헌절·대체공휴일 자동 반영</span>
+          </div>
+          <h2>2026 월간 급식일수 · 급식비 정산 · 운영 안내 달력</h2>
+          <p class="gov-card-sub">달력 날짜를 클릭할 때마다 <b>[휴무 → 학기중 운영(석식 1식) → 방학·토요 종일(중·석식 2식) → 현장체험·특식(1식)]</b> 순으로 전환되며 월 총 급식비와 운영일수를 자동 정산합니다.</p>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-sm btn-soft" id="btnCcMealSave">현재 달력 저장</button>
+          <button type="button" class="btn btn-sm btn-primary" id="btnCcMealPrint">월간 정산표 A4 인쇄</button>
+        </div>
+      </div>
+
+      <div class="grid-4 no-print" style="background:var(--gov-surface);padding:14px;border:1px solid var(--gov-border);border-radius:6px;margin-bottom:14px;">
+        <div class="field">
+          <label for="mlMonth">운영 연월 (2026년)</label>
+          <select id="mlMonth" class="gov-select">
+            {% for m in monthly_work_hours %}
+            <option value="{{ m.month }}"{% if m.month == default_month %} selected{% endif %}>2026년 {{ m.month }}월</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="mlKids">급식 지원 대상 아동 수 (명)</label>
+          <input id="mlKids" type="number" min="1" max="100" value="25" class="gov-input">
+        </div>
+        <div class="field">
+          <label for="mlUnit">1식 급식비 단가 (원)</label>
+          <input id="mlUnit" type="number" min="0" max="20000" step="500" value="10000" class="gov-input">
+        </div>
+        <div class="field">
+          <label for="mlAttRate">예상 평균 출석률 (%)</label>
+          <input id="mlAttRate" type="number" min="50" max="100" value="92" class="gov-input">
+        </div>
+      </div>
+
+      <div class="cal-preset-bar no-print">
+        <span style="font-size:0.8rem;font-weight:700;color:var(--gov-slate-700);">빠른 일정 채우기:</span>
+        <button type="button" class="btn btn-xs btn-soft" data-ml-preset="term">학기중 평일 전체 (석식 1식)</button>
+        <button type="button" class="btn btn-xs btn-soft" data-ml-preset="vacation">방학중 평일 종일 (중·석식 2식)</button>
+        <button type="button" class="btn btn-xs btn-soft" data-ml-preset="term_sat">학기중 평일 + 토요 운영</button>
+        <button type="button" class="btn btn-xs" data-ml-preset="clear">달력 비우기</button>
+        <span class="cal-legend">
+          <i class="lg-box lg-use"></i>학기중(1식)
+          <i class="lg-box lg-hol"></i>방학/토요(2식)
+          <i class="lg-box lg-un"></i>체험/특식(1식)
+        </span>
+      </div>
+
+      <div class="cal-split-layout">
+        <div>
+          <div class="month-cal-wrap">
+            <div class="month-cal-dow" aria-hidden="true">
+              <span class="sun">일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span class="sat">토</span>
+            </div>
+            <div id="ccMealCalGrid" class="month-cal-grid" role="grid" aria-label="2026년 월간 급식 일정 달력"></div>
+          </div>
+          <div class="field" style="margin-top:10px;">
+            <label for="mlMemo">월간 급식·운영 안내 메모 (인쇄물에 함께 출력됩니다)</label>
+            <input id="mlMemo" type="text" maxlength="120" class="gov-input" value="조리 급식 매일 검식일지 작성 및 보존식(-18℃ 144시간) 보관. 식품 알레르기 아동 대체식 제공.">
+          </div>
+        </div>
+        <div id="ccMealOutput" class="calc-out" aria-live="polite"></div>
+      </div>
+
+      <div class="tool-history-box no-print">
+        <div class="tool-history-head">
+          <strong>저장된 월간 급식 정산 보관함 <span id="ccMealHistCount" class="tool-history-cnt"></span></strong>
+          <button type="button" class="btn btn-xs" id="btnCcMealClearHist">전체 비우기</button>
+        </div>
+        <div id="ccMealHistList" class="tool-history-list"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       TAB 4: 안전한 귀가 · 통학버스 동승보호자/하차확인 일지
+       ========================================================= -->
+  <section id="tooltab-shuttle" class="tool-tab-panel stack-md" hidden>
+    <div class="gov-card" id="ccShPrintArea">
+      <div class="print-only-header">
+        <h1 id="ccShPrintTitle">지역아동센터 일일 안전한 귀가 및 통학버스 운행·하차확인 일지</h1>
+        <p id="ccShPrintMeta"></p>
+      </div>
+
+      <div class="gov-card-head no-print">
+        <div>
+          <div class="tag-row" style="margin-bottom:5px;">
+            <span class="tag tag-solid">제5기 지표 3-2 · 4-3 · 4-4</span>
+            <span class="tag tag-warn">2026 통학버스 안전교육 조문화 · 하차확인장치 점검</span>
+          </div>
+          <h2>안전한 귀가 · 통학버스 동승보호자 / 하차확인 일지</h2>
+          <p class="gov-card-sub">어린이통학버스 호차별 운행과 보호자 직접 인계·자력귀가 아동 명단을 한곳에서 관리하고, 운행 종료 후 잔류아동 확인(슬리핑차일드 체크) 포함 A4 일지를 출력합니다.</p>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-sm btn-soft" id="btnCcShSave">현재 날짜 일지 저장</button>
+          <button type="button" class="btn btn-sm btn-soft" id="btnCcShCsv">엑셀(CSV) 다운로드</button>
+          <button type="button" class="btn btn-sm btn-primary" id="btnCcShPrint">귀가·운행일지 A4 인쇄</button>
+        </div>
+      </div>
+
+      <div class="chip-bar no-print" id="ccShModeTabs" style="margin-top:0;padding-top:0;border-top:0;margin-bottom:12px;">
+        <button type="button" class="chip-btn active" data-sh-grp="0">1호차 통학버스</button>
+        <button type="button" class="chip-btn" data-sh-grp="1">2호차 통학버스</button>
+        <button type="button" class="chip-btn" data-sh-grp="2">보호자 인계 · 자력귀가 명단</button>
+        <div style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-xs btn-primary" id="btnCcShAddRow">+ 아동 추가</button>
+        </div>
+      </div>
+
+      <div class="grid-4" style="background:var(--gov-surface);padding:12px 14px;border:1px solid var(--gov-border);border-radius:6px;margin-bottom:12px;">
+        <div class="field">
+          <label for="ccShDate">운영 일자</label>
+          <input id="ccShDate" type="date" value="{{ today.isoformat() }}" class="gov-input">
+        </div>
+        <div class="field">
+          <label for="ccShCar">차량번호 / 귀가구분</label>
+          <input id="ccShCar" type="text" maxlength="30" class="gov-input" placeholder="예: 1호차 (70어 1234)">
+        </div>
+        <div class="field">
+          <label for="ccShDriver">운전자 / 귀가총괄 담당자</label>
+          <input id="ccShDriver" type="text" maxlength="30" class="gov-input" placeholder="예: 박운전">
+        </div>
+        <div class="field">
+          <label for="ccShEscort">동승보호자 성명 (필수)</label>
+          <input id="ccShEscort" type="text" maxlength="30" class="gov-input" placeholder="예: 이돌봄 생활복지사">
+        </div>
+      </div>
+
+      <div class="sh-safety-box">
+        <div style="font-size:0.82rem;font-weight:800;color:var(--gov-navy-dark);margin-bottom:6px;">[2026 사업안내 · 도로교통법 필수] 어린이통학버스 및 안전한 귀가 5대 점검</div>
+        <div class="sh-safety-checks" id="ccShSafetyChecks">
+          <label><input type="checkbox" data-sh-chk="r1" checked> ① 동승보호자 탑승 및 승·하차 시 도로변 안전 지도 실시</label>
+          <label><input type="checkbox" data-sh-chk="r2" checked> ② 전 좌석 안전띠 착용 확인 후 출발(승·하차 보호기 작동)</label>
+          <label><input type="checkbox" data-sh-chk="r3" checked> ③ 보호자(지정 대리인) 직접 인계 및 자력귀가 동의서 대조 확인</label>
+          <label><input type="checkbox" data-sh-chk="r4" checked> ④ 운행 종료 후 맨 뒷좌석 하차확인장치(벨) 확인 · 잔류 아동 없음</label>
+          <label><input type="checkbox" data-sh-chk="r5" checked> ⑤ 통학버스 안전교육(2년 정기) 유효 · 차량 소화기/구급함 이상 없음</label>
+        </div>
+      </div>
+
+      <div class="gov-table-wrap" style="margin-top:12px;">
+        <table class="gov-table sh-stop-table">
+          <thead>
+            <tr>
+              <th style="width:38px;">순번</th>
+              <th style="min-width:90px;">아동 호칭</th>
+              <th style="min-width:84px;">학년</th>
+              <th style="min-width:110px;">귀가 유형</th>
+              <th style="min-width:120px;">하차·인계 장소</th>
+              <th style="min-width:96px;">출발 시각</th>
+              <th style="min-width:96px;">하차·인계 시각</th>
+              <th style="min-width:100px;">인계자·확인</th>
+              <th style="min-width:110px;">비고(안전확인)</th>
+              <th class="no-print" style="width:48px;">삭제</th>
+            </tr>
+          </thead>
+          <tbody id="ccShTbody"></tbody>
+        </table>
+      </div>
+
+      <div id="ccShSummaryBar" style="margin-top:12px;"></div>
+
+      <div class="tool-history-box no-print">
+        <div class="tool-history-head">
+          <strong>저장된 날짜별 귀가·운행일지 보관함 <span id="ccShHistCount" class="tool-history-cnt"></span></strong>
+          <button type="button" class="btn btn-xs" id="btnCcShClearHist">전체 비우기</button>
+        </div>
+        <div id="ccShHistList" class="tool-history-list"></div>
+      </div>
+
+      <div class="print-sign-box">
+        <div>운전자/담당자: ________________ (서명)</div>
+        <div>동승보호자: ________________ (서명)</div>
+        <div>시설장 결재: ________________ (서명)</div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script id="cc-tools-data" type="application/json">{{ {
+  "defaultMonth": default_month,
+  "todayIso": today.isoformat(),
+  "workHours": monthly_work_hours,
+  "holidaysMap": holidays_map,
+  "grantBands": grant_bands
+} | tojson }}</script>
+{% endblock %}

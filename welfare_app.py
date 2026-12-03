@@ -59,12 +59,14 @@ def get_adsense_config():
 
 
 from daycare import daycare_bp  # noqa: E402
+from childcenter import childcenter_bp  # noqa: E402
 
 app = Flask(__name__)
 app.config["SITE_BASE"] = os.environ.get("WELFARE_SITE_BASE", "https://welfarego.co.kr").rstrip("/")
 app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 86400
 app.before_request(enforce_request_rate_limit)
 app.register_blueprint(daycare_bp)
+app.register_blueprint(childcenter_bp)
 app.register_blueprint(workspace_bp)
 app.register_blueprint(software_bp)
 
@@ -123,6 +125,11 @@ def sitemap():
         ("/operations", "0.9", "weekly"),
         ("/tools", "0.9", "weekly"),
         ("/forms", "0.9", "weekly"),
+        ("/childcenter", "0.9", "weekly"),
+        ("/childcenter/evaluation", "0.9", "weekly"),
+        ("/childcenter/operations", "0.9", "weekly"),
+        ("/childcenter/tools", "0.9", "weekly"),
+        ("/childcenter/forms", "0.9", "weekly"),
         ("/about", "0.4", "monthly"),
     ]
     items = [

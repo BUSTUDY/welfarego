@@ -1,0 +1,328 @@
+{% extends 'childcenter/base.html' %}
+{% block title %}2026 지역아동센터 제5기 평가매뉴얼·17개 평가지표·자가진단 | 웰페어고{% endblock %}
+{% block description %}아동권리보장원 제5기(2024~2026) 지역아동센터 정기평가 4개 영역 17개 지표(100점) 완벽 정리. 통과(70점+)/컨설팅의무(60~69점)/미통과 자가진단 시뮬레이터, 지자체 점검 6개 지표, 주기별 실무일정 26건, 현장평가·면담 대비 12문항을 제공합니다.{% endblock %}
+{% block og_title %}2026 지역아동센터 제5기 정기평가 17개 지표·자가진단 포털 | 웰페어고{% endblock %}
+{% block og_description %}제5기(2024~2026) 지역아동센터 정기평가 17개 지표(100점) 자가진단, 통과·컨설팅 모의계산기, 면담·현장점검 대비와 주기별 실무 일정.{% endblock %}
+
+{% block content %}
+<div class="stack-md no-print" id="ccEvalApp">
+  <div class="gov-breadcrumb"><a href="/">포털 메인</a><span>&rsaquo;</span><a href="/childcenter">지역아동센터 홈</a><span>&rsaquo;</span><strong>제5기 평가매뉴얼 (2024~2026)</strong></div>
+
+  <section class="gov-page-banner">
+    <div>
+      <div class="tag-row" style="margin-bottom:5px;">
+        <span class="tag tag-solid">제5기 평가 (2024~2026 · 3년 주기)</span>
+        <span class="tag tag-navy">아동권리보장원 · 지자체 점검 반영</span>
+        <span class="tag tag-slate">4개 영역 · 17개 지표 · 원점수 100점</span>
+      </div>
+      <h1>2026 지역아동센터 제5기 정기평가 매뉴얼 · 자가진단</h1>
+      <p>각 평가지표 카드를 클릭하면 세부 기준 즉시 채점, 필수 서류 점검표, 감점 예방표, 지자체 지도점검 포인트 및 연계 최신 표준서식(HWPX·DOCX·XLSX) 다운로드까지 한 번에 이용할 수 있습니다.</p>
+    </div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+      <a class="btn btn-primary" href="/childcenter/tools#record">관찰·상담 문구 생성기 &rsaquo;</a>
+      <a class="btn btn-soft" href="/childcenter/forms">연계 표준서식 20종 &rsaquo;</a>
+    </div>
+  </section>
+
+  <!-- Sub-tabs -->
+  <nav class="gov-subtabs scrollbar-thin" role="tablist" aria-label="평가매뉴얼 세부 메뉴" id="ccEvalNav">
+    <button type="button" data-tab="explorer" class="gov-subtab-btn active" role="tab" aria-selected="true">평가지표 안내 (17)</button>
+    <button type="button" data-tab="checklist" class="gov-subtab-btn" role="tab" aria-selected="false">지표별 자가점검표 (17)</button>
+    <button type="button" data-tab="simulator" class="gov-subtab-btn" role="tab" aria-selected="false">모의 자가진단·통과 판정</button>
+    <button type="button" data-tab="calendar" class="gov-subtab-btn" role="tab" aria-selected="false">주기별 실무 일정 (26)</button>
+    <button type="button" data-tab="interview" class="gov-subtab-btn" role="tab" aria-selected="false">현장평가·면담 대비 (12)</button>
+    <button type="button" data-tab="guide" class="gov-subtab-btn" role="tab" aria-selected="false">제5기 개편·표본기준</button>
+  </nav>
+
+  <!-- TAB 1: EXPLORER -->
+  <section id="tab-explorer" class="eval-tab-panel stack-md">
+    <div id="ccDomainSummaryGrid" class="grid-4"></div>
+
+    <div class="gov-card">
+      <div class="filter-row">
+        <div class="search-wrap">
+          <label for="ccSearchInput" class="sr-only">평가지표 검색</label>
+          <input id="ccSearchInput" type="search" class="gov-input" placeholder="지표명, 평가기준, 준비서류, 감점사례 검색 (예: 학대금지서약서, 석면, 만족도, 비품, 후원금, 표본)">
+          <button type="button" id="ccClearSearchBtn" class="search-clear" hidden>지우기</button>
+        </div>
+        <select id="ccDomainFilter" class="gov-select" aria-label="영역 선택">
+          <option value="ALL">전체 영역 (17개 · 100점)</option>
+          <option value="아동권리">1. 아동권리 (2개 · 15점)</option>
+          <option value="프로그램">2. 프로그램 (3개 · 30점)</option>
+          <option value="개별아동지원">3. 개별아동지원 (5개 · 30점)</option>
+          <option value="운영 기반">4. 운영 기반 (7개 · 25점)</option>
+        </select>
+        <select id="ccMethodFilter" class="gov-select" aria-label="평가방법 선택">
+          <option value="ALL">전체 평가방법</option>
+          <option value="지자체 점검">지자체 점검 반영</option>
+          <option value="현장">현장 확인</option>
+          <option value="기록">기록 확인</option>
+          <option value="전산">전산(희망이음) 확인</option>
+          <option value="면담">시설장·종사자 면담</option>
+          <option value="설문조사">만족도 설문조사</option>
+        </select>
+      </div>
+
+      <div class="chip-bar" id="ccQuickChips">
+        <span style="font-size:0.75rem;font-weight:700;color:var(--gov-slate-600);margin-right:4px;">빠른 분류:</span>
+        <button type="button" data-chip="ALL" class="chip-btn active">전체 (17)</button>
+        <button type="button" data-chip="NEW" class="chip-btn">5기 신설 (3)</button>
+        <button type="button" data-chip="GOV" class="chip-btn">지자체 점검 반영 (6)</button>
+        <button type="button" data-chip="SAMPLE" class="chip-btn">표본아동 3명 (4)</button>
+        <button type="button" data-chip="HIGH" class="chip-btn">고배점 6점 이상 (9)</button>
+        <span class="chip-count" id="ccResultCount">검색결과 총 17건</span>
+      </div>
+    </div>
+
+    <div id="ccIndicatorGrid" class="grid-3"></div>
+  </section>
+
+  <!-- TAB 2: 17-INDICATOR SELF-INSPECTION CHECKLIST -->
+  <section id="tab-checklist" class="eval-tab-panel stack-md" hidden>
+    <div class="gov-card">
+      <div class="chk-summary-top">
+        <div>
+          <div class="tag-row" style="margin-bottom:6px;">
+            <span class="tag tag-solid">브라우저 자동 저장</span>
+            <span class="tag tag-ok">로그인·엑셀 불필요</span>
+          </div>
+          <h2 style="font-size:1.12rem;font-weight:800;color:var(--gov-ink);">제5기 17개 평가지표 준비완료 통합 자가점검표</h2>
+          <p class="gov-card-sub">지표별 필수 준비 서류를 한 화면에서 바로 체크하세요. 내 PC·휴대폰 브라우저에 자동 저장되어 현장평가일까지 이어서 관리할 수 있습니다.</p>
+        </div>
+        <div class="chk-kpi-box">
+          <div class="chk-kpi"><span>준비 완료 지표</span><strong><em id="ccChkReadyIndCount">0</em> / 17개</strong></div>
+          <div class="chk-kpi"><span>필수 서류 점검</span><strong><em id="ccChkReadyDocCount">0</em> / <span id="ccChkTotalDocCount">0</span>건 (<span id="ccChkReadyPct">0</span>%)</strong></div>
+        </div>
+      </div>
+      <div class="chk-prog-track" aria-hidden="true"><div id="ccChkProgressBar" class="chk-prog-fill" style="width:0%;"></div></div>
+      <div id="ccChkDomainSummary" class="grid-4" style="margin-top:12px;"></div>
+      <div class="chk-toolbar no-print">
+        <div class="search-wrap" style="flex:1;min-width:200px;">
+          <label for="ccChkSearchInput" class="sr-only">점검표 내 검색</label>
+          <input id="ccChkSearchInput" type="search" class="gov-input" placeholder="지표명 또는 준비서류 검색 (예: 학대금지, 석면, 보존식, 후원자 통보)">
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;">
+          <button type="button" id="ccBtnChkOnlyPending" class="btn btn-sm btn-warn">미완료 지표만 보기</button>
+          <button type="button" id="ccBtnChkFillAll" class="btn btn-sm btn-soft">전체 완료 체크</button>
+          <button type="button" id="ccBtnChkReset" class="btn btn-sm">점검 초기화</button>
+          <button type="button" id="ccBtnChkPrint" class="btn btn-sm btn-primary">점검표 인쇄</button>
+        </div>
+      </div>
+      <div class="chip-bar no-print" id="ccChkDomainTabs">
+        <button type="button" data-cdom="ALL" class="chip-btn active">전체 (17)</button>
+        <button type="button" data-cdom="아동권리" class="chip-btn">1. 아동권리 (2)</button>
+        <button type="button" data-cdom="프로그램" class="chip-btn">2. 프로그램 (3)</button>
+        <button type="button" data-cdom="개별아동지원" class="chip-btn">3. 개별아동지원 (5)</button>
+        <button type="button" data-cdom="운영 기반" class="chip-btn">4. 운영 기반 (7)</button>
+        <span class="chip-count" id="ccChkResultCount">표시 중 17개 지표</span>
+      </div>
+    </div>
+
+    <div id="ccChecklistBoard" class="stack-sm"></div>
+  </section>
+
+  <!-- TAB 3: SIMULATOR -->
+  <section id="tab-simulator" class="eval-tab-panel stack-md" hidden>
+    <div class="sim-grid">
+      <div class="gov-card" style="display:flex;flex-direction:column;justify-content:space-between;">
+        <div>
+          <div style="display:flex;align-items:center;justify-content:space-between;padding-bottom:10px;border-bottom:1px solid var(--gov-line);">
+            <span style="font-size:0.78rem;font-weight:700;color:var(--gov-navy);">제5기 원점수 100점 모의 산출</span>
+            <span id="ccSimGradeBadge" class="grade-badge grade-A">통과 (70점 이상)</span>
+          </div>
+          <div style="margin-top:12px;display:flex;align-items:baseline;gap:8px;">
+            <span id="ccSimTotalScore" class="sim-big-score">100.0</span>
+            <span style="font-size:0.78rem;color:var(--gov-slate-600);">/ 100점</span>
+          </div>
+          <div id="ccSimDiagnosis" class="sim-diag"></div>
+          <label style="display:flex;align-items:flex-start;gap:8px;margin-top:10px;padding:9px 11px;border-radius:6px;background:var(--gov-danger-soft);border:1px solid var(--gov-danger-line);font-size:0.76rem;color:var(--gov-danger-text);cursor:pointer;">
+            <input type="checkbox" id="ccSimAbuseFlag" style="margin-top:2px;accent-color:var(--gov-danger);">
+            <span><strong>[2026 수시평가 유의]</strong> 평가대상기간 내 아동학대 판단 확정(전담공무원 판단·판결 확정) 시뮬레이션 — 별도 심의 없이 즉시 수시평가 확정·강등 위험 반영</span>
+          </label>
+        </div>
+        <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--gov-line);display:flex;flex-wrap:wrap;gap:6px;">
+          <button type="button" id="ccBtnFillAll" class="btn btn-sm btn-soft">전 항목 만점</button>
+          <button type="button" id="ccBtnResetSim" class="btn btn-sm">0점 초기화</button>
+          <button type="button" id="ccBtnOnlyLost" class="btn btn-sm btn-warn">감점 항목만 보기</button>
+          <button type="button" id="ccBtnExportJson" class="btn btn-sm btn-primary">결과 저장(JSON)</button>
+          <label class="btn btn-sm" style="cursor:pointer;">불러오기(JSON)<input type="file" id="ccInputImportJson" accept=".json,application/json" hidden></label>
+        </div>
+      </div>
+
+      <div class="gov-card">
+        <div class="gov-card-head">
+          <div>
+            <h2>4개 영역별 득점률 현황 (통과 기준: 총점 70점 이상)</h2>
+            <p class="gov-card-sub">제5기 평가부터 가중치가 폐지되어 원점수 100점으로 합산되며, <strong>프로그램(30점) + 개별아동지원(30점) = 60점</strong>이 핵심입니다.</p>
+          </div>
+          <span class="tag tag-ok">점선: 통과 참고선 (70%)</span>
+        </div>
+        <div id="ccDomainChartBars" class="chart-bars"></div>
+      </div>
+    </div>
+
+    <div class="chip-bar" style="border-top:0;margin-top:0;padding-top:0;" id="ccSimDomainTabs">
+      <button type="button" data-sdom="ALL" class="chip-btn active">전체 (17)</button>
+      <button type="button" data-sdom="아동권리" class="chip-btn">아동권리 (15점)</button>
+      <button type="button" data-sdom="프로그램" class="chip-btn">프로그램 (30점)</button>
+      <button type="button" data-sdom="개별아동지원" class="chip-btn">개별아동지원 (30점)</button>
+      <button type="button" data-sdom="운영 기반" class="chip-btn">운영 기반 (25점)</button>
+    </div>
+
+    <div id="ccSimulatorList" class="stack-sm"></div>
+  </section>
+
+  <!-- TAB 4: CALENDAR -->
+  <section id="tab-calendar" class="eval-tab-panel stack-md" hidden>
+    <div class="gov-card">
+      <div class="gov-card-head">
+        <div>
+          <h2>지역아동센터 주기별 평가·운영 실무 일정표 (26건)</h2>
+          <p class="gov-card-sub">매일 출석·보존식·귀가부터 분기 운영위원회·아동자치회, 반기 상담·사례회의·대피훈련, 연간 의무교육·후원자 통보까지 누락 없이 점검하세요.</p>
+        </div>
+        <span id="ccCalProgressText" class="tag tag-navy">점검 완료: 0 / 26</span>
+      </div>
+      <div class="chip-bar" style="border-top:0;margin-top:0;padding-top:0;" id="ccCycleTabs">
+        <button type="button" data-cycle="ALL" class="chip-btn active">전체</button>
+        <button type="button" data-cycle="매일" class="chip-btn">매일</button>
+        <button type="button" data-cycle="주간" class="chip-btn">주간</button>
+        <button type="button" data-cycle="월간" class="chip-btn">월간</button>
+        <button type="button" data-cycle="분기별" class="chip-btn">분기별</button>
+        <button type="button" data-cycle="반기별" class="chip-btn">반기별</button>
+        <button type="button" data-cycle="연간" class="chip-btn">연간</button>
+        <button type="button" data-cycle="수시(입소·입사·종결)" class="chip-btn">수시(입소·입사·종결)</button>
+      </div>
+    </div>
+    <div id="ccCalendarList" class="grid-2"></div>
+  </section>
+
+  <!-- TAB 5: INTERVIEW & FIELD INSPECTION -->
+  <section id="tab-interview" class="eval-tab-panel stack-md" hidden>
+    <div class="gov-card">
+      <div class="gov-card-head" style="margin-bottom:0;border-bottom:0;padding-bottom:0;">
+        <div>
+          <h2>현장평가 · 시설장/생활복지사 면담 · 표본 점검 대비 (12문항)</h2>
+          <p class="gov-card-sub">현장평가 당일 평가위원이 중점 확인하는 면담 질문과 표본아동 3명(시설 2 + 평가위원 1)·안전환경 점검 기준답안을 미리 연습하세요.</p>
+        </div>
+        <div class="chip-bar" style="border-top:0;margin-top:0;padding-top:0;" id="ccInterviewTypeTabs">
+          <button type="button" data-itype="ALL" class="chip-btn active">전체 (12)</button>
+          <button type="button" data-itype="시설장 면담" class="chip-btn">시설장 면담 (3)</button>
+          <button type="button" data-itype="생활복지사 면담" class="chip-btn">생활복지사 면담 (3)</button>
+          <button type="button" data-itype="현장 안전·환경 확인" class="chip-btn">현장 안전·환경 (4)</button>
+          <button type="button" data-itype="아동 표본 점검" class="chip-btn">아동 표본 점검 (2)</button>
+        </div>
+      </div>
+    </div>
+    <div id="ccInterviewList"></div>
+  </section>
+
+  <!-- TAB 6: 5TH CYCLE GUIDE & SAMPLE CALCULATOR -->
+  <section id="tab-guide" class="eval-tab-panel stack-md" hidden>
+    <div class="grid-3">
+      <div class="gov-card">
+        <div style="font-size:0.75rem;font-weight:700;color:var(--gov-navy);margin-bottom:4px;">01. 제5기 평가 체계 및 주기</div>
+        <h3 style="font-size:0.9rem;padding-bottom:8px;border-bottom:1px solid var(--gov-line);">2024 ~ 2026년 (3년 주기)</h3>
+        <ul style="margin:10px 0 0;padding-left:18px;font-size:0.78rem;color:var(--gov-slate-700);line-height:1.7;">
+          <li><strong>평가 주체:</strong> 보건복지부 · 아동권리보장원 · 시·군·구(지자체 점검 6개 지표 반영)</li>
+          <li><strong>평가 유형:</strong> 정기평가(3년 주기 권역별 순회), 신규·수시평가(보조금 지원 신규시설, 미통과 재평가, 아동학대 확정 시설 등)</li>
+          <li><strong>표본 선정:</strong> 개별아동지원(3-1~3-4) 표본 <strong>총 3명 = 시설 선정 2명 + 평가위원 현장 선정 1명</strong></li>
+          <li><strong>평가 원칙:</strong> 평가대상기간(최근 3년, 신규 1년) 실적 및 현장평가 시점 현행 기준</li>
+        </ul>
+      </div>
+
+      <div class="gov-card">
+        <div style="font-size:0.75rem;font-weight:700;color:var(--gov-navy);margin-bottom:4px;">02. 제5기 통과·컨설팅·미통과 기준</div>
+        <h3 style="font-size:0.9rem;padding-bottom:8px;border-bottom:1px solid var(--gov-line);">원점수 100점 절대평가 판정</h3>
+        <table class="gov-table" style="margin-top:10px;">
+          <thead><tr><th>판정 구분</th><th>기준 및 사후 조치</th></tr></thead>
+          <tbody>
+            <tr><td style="font-weight:700;color:var(--gov-ok);">통과 (우수 10% 인센티브)</td><td><strong>70점 이상</strong> (시·도 최상위 10% 이내 차기 프로그램·개별아동지원 대상기간 3년→1년 단축)</td></tr>
+            <tr><td style="font-weight:700;color:var(--gov-warn);">통과 (컨설팅 의무)</td><td><strong>60점 이상 ~ 70점 미만</strong> (6개월 의무컨설팅 · 자부담 45만원 / 미참여 시 24개월 보조금 10% 감액)</td></tr>
+            <tr><td style="font-weight:700;color:var(--gov-danger);">미통과</td><td><strong>60점 미만</strong> (집중 3개월+운영 9개월 의무컨설팅 · 자부담 90만원 후 재평가 / 2회 연속 시 즉시 24개월 자부담 전환)</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="gov-card">
+        <div style="font-size:0.75rem;font-weight:700;color:var(--gov-navy);margin-bottom:4px;">03. 4기 대비 제5기 핵심 개편</div>
+        <h3 style="font-size:0.9rem;padding-bottom:8px;border-bottom:1px solid var(--gov-line);">가중치 폐지 · 원점수 100점 통합</h3>
+        <ul style="margin:10px 0 0;padding-left:18px;font-size:0.78rem;color:var(--gov-slate-700);line-height:1.7;">
+          <li><strong>신설 3개 지표:</strong> 3-5 이용자 만족도(6점), 4-3 안전 관리(준비)(3점), 4-4 안전 관리(대응)(3점)</li>
+          <li><strong>배점 비중 확대:</strong> 프로그램 30점 + 개별아동지원 30점 = <strong>60점 집중</strong></li>
+          <li><strong>지자체 점검 6개(30점):</strong> 1-1 권리보장, 1-2 개인정보, 4-3 안전(준비), 4-5 의무교육, 4-6 회계, 4-7 후원금</li>
+          <li><strong>2026 강화사항:</strong> 전 센터 석면조사·환경유해인자 검사, 비품 1년+/10만원+, 아동학대 확정 즉시 수시평가</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="gov-card">
+      <div class="gov-card-head">
+        <div>
+          <h2>센터 유형별 표본 · 대상기간 · 장애아동 가중현원 계산기</h2>
+          <p class="gov-card-sub">시설 유형(정기/신규/직전 상위 10% 우수)과 이용아동·장애아동 수를 입력하면 평가 대상기간, 표본 구성, 가중현원 산정 결과를 안내합니다.</p>
+        </div>
+      </div>
+      <div class="calc-split">
+        <div class="stack-sm" style="background:var(--gov-surface);padding:14px;border:1px solid var(--gov-border);border-radius:3px;">
+          <div class="field">
+            <label for="ccCalcType">평가 대상 시설 구분</label>
+            <select id="ccCalcType" class="gov-select">
+              <option value="regular">일반 정기평가 대상 (3년 주기)</option>
+              <option value="top10">직전 평가 시·도 최상위 10% 이내 우수시설</option>
+              <option value="new">신규 평가 대상 (보조금 지원 전/신규)</option>
+            </select>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label for="ccCalcTotal">현재 이용아동 수 (명)</label>
+              <input id="ccCalcTotal" type="number" min="1" max="100" value="27" class="gov-input">
+            </div>
+            <div class="field">
+              <label for="ccCalcDisabled">이 중 장애아동 수 (명 · 1인→2인 산정, 최대 5명)</label>
+              <input id="ccCalcDisabled" type="number" min="0" max="30" value="2" class="gov-input">
+            </div>
+          </div>
+        </div>
+        <div id="ccSampleCalcOutput" class="calc-out"></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- Indicator Detail Modal -->
+<div id="detailModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="mTitle" hidden>
+  <div id="detailModalContent" class="modal-dialog">
+    <div class="modal-head">
+      <div>
+        <div id="mBadges" class="tag-row"></div>
+        <h2 id="mTitle"></h2>
+      </div>
+      <div style="display:flex;gap:6px;" class="no-print">
+        <button type="button" id="mPrintBtn" class="btn btn-sm btn-ghost-dark">인쇄</button>
+        <button type="button" id="mCloseBtn" class="btn btn-sm btn-ghost-dark">닫기</button>
+      </div>
+    </div>
+    <div id="mBody" class="modal-body scrollbar-thin"></div>
+    <div class="modal-foot no-print">
+      <button type="button" id="mPrevBtn" class="btn btn-sm">이전 지표</button>
+      <span id="mPageInfo" style="font-size:0.78rem;color:var(--gov-slate-600);font-weight:700;"></span>
+      <button type="button" id="mNextBtn" class="btn btn-sm btn-primary">다음 지표</button>
+    </div>
+  </div>
+</div>
+
+<noscript>
+  <section class="gov-card" style="margin-top:16px;">
+    <h2>제5기(2024~2026) 지역아동센터 정기평가 17개 평가지표 전체 목록 (총 100점)</h2>
+    <p class="gov-card-sub">대화형 자가진단과 검색·필터 기능을 이용하려면 JavaScript를 활성화해 주세요.</p>
+    <ul style="margin-top:12px;padding-left:20px;font-size:0.8rem;line-height:1.8;">
+      {% for ind in eval_bundle.indicators %}
+      <li><strong>지표 {{ ind.code }}. {{ ind.name }} ({{ ind.domain }} · {{ ind.maxScore }}점)</strong> — {{ ind.summary }}</li>
+      {% endfor %}
+    </ul>
+  </section>
+</noscript>
+
+<script id="cc-eval-data" type="application/json">{{ eval_bundle | tojson }}</script>
+<script id="cc-forms-lite" type="application/json">{{ forms_lite | tojson }}</script>
+{% endblock %}

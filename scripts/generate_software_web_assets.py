@@ -416,6 +416,54 @@ def patch_portal_og_pill() -> None:
     shutil.copy2(portal_og, OG_DIR / "welfare.png")
 
 
+def build_childcenter_og() -> None:
+    img = draw_gradient(1200, 630, (13, 74, 70), (15, 118, 110))
+    draw = ImageDraw.Draw(img)
+
+    # Subtle decorative geometric rings
+    draw.ellipse([860, -90, 1340, 390], outline=(94, 234, 212), width=2)
+    draw.ellipse([930, 320, 1290, 680], outline=(167, 243, 208), width=2)
+
+    # Right white feature card
+    draw.rounded_rectangle([762, 66, 1138, 564], radius=28, fill=(255, 255, 255))
+    # Minimal house + child icon badge
+    draw.rounded_rectangle([896, 98, 1004, 206], radius=24, fill=(209, 250, 229))
+    draw.polygon([(950, 116), (914, 148), (986, 148)], fill=(15, 118, 110))
+    draw.rectangle([924, 148, 976, 190], fill=(15, 118, 110))
+    draw.ellipse([942, 154, 958, 170], fill=(255, 255, 255))
+    draw.pieslice([934, 172, 966, 198], 180, 360, fill=(255, 255, 255))
+
+    draw.text((806, 224), "2026 지역아동센터 포털", font=font(27, True), fill=(15, 23, 42))
+    draw.text((834, 266), "제5기 평가 · 2026 사업안내", font=font(18, False), fill=(71, 85, 105))
+    features = [
+        "✓ 제5기 17개 지표(100점) 자가진단",
+        "✓ 2026 인건비·우선돌봄 50% 판정",
+        "✓ 관찰·상담·급식·귀가 자동화 4종",
+        "✓ 표준서식 20종 HWPX·DOCX·XLSX",
+        "✓ 가입·서버전송 없이 100% 무료",
+    ]
+    fy = 318
+    for feat in features:
+        draw.text((792, fy), feat, font=font(18, True), fill=(15, 118, 110))
+        fy += 42
+
+    # Left hero copy
+    f_pill = font(20, True)
+    w1 = draw_pill(draw, 72, 78, "제5기 정기평가 (2024~2026)", (209, 250, 229), (15, 95, 89), f_pill)
+    draw_pill(draw, 72 + w1 + 14, 78, "2026 사업안내 반영", (254, 240, 138), (15, 23, 42), f_pill)
+
+    draw.text((72, 152), "2026 지역아동센터", font=font(60, True), fill=(255, 255, 255))
+    draw.text((72, 228), "평가 · 운영 · 표준서식", font=font(58, True), fill=(167, 243, 208))
+    draw.text((72, 326), "17개 평가지표 자가진단 · 2026 인건비/10대 개정사항", font=font(24, False), fill=(224, 242, 254))
+    draw.text((72, 366), "센터명 자동 기입 표준서식 20종(한글·워드·엑셀) 무료 제공", font=font(22, False), fill=(209, 250, 229))
+
+    draw.rounded_rectangle([72, 466, 706, 546], radius=16, fill=(11, 92, 86))
+    draw.text((98, 490), "welfarego.co.kr/childcenter  ·  무료 실무 지원 포털", font=font(22, True), fill=(255, 255, 255))
+
+    OG_DIR.mkdir(parents=True, exist_ok=True)
+    img.save(OG_DIR / "welfarego-childcenter-2026.png", format="PNG")
+
+
 def main() -> None:
     zip_ico = ROOT / "desktop" / "zip" / "branding" / "images" / "welfarego-zip-256.png"
     player_ico = ROOT / "desktop" / "player" / "branding" / "images" / "welfarego-player-256.png"
@@ -426,6 +474,7 @@ def main() -> None:
     build_zip_og(zip_ico)
     build_player_og(player_ico)
     build_office_og(office_ico)
+    build_childcenter_og()
     patch_portal_og_pill()
     build_zip_preview(zip_ico)
     build_player_preview(player_ico)
