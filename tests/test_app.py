@@ -27,6 +27,9 @@ class WelfareAppTests(unittest.TestCase):
             urls,
             [
                 "https://welfarego.co.kr/",
+                "https://welfarego.co.kr/office",
+                "https://welfarego.co.kr/zip",
+                "https://welfarego.co.kr/player",
                 "https://welfarego.co.kr/photo",
                 "https://welfarego.co.kr/video",
                 "https://welfarego.co.kr/design",
@@ -37,10 +40,14 @@ class WelfareAppTests(unittest.TestCase):
                 "https://welfarego.co.kr/operations",
                 "https://welfarego.co.kr/tools",
                 "https://welfarego.co.kr/forms",
-                "https://welfarego.co.kr/office",
                 "https://welfarego.co.kr/about",
             ],
         )
+        og_map = {
+            "/office": "https://welfarego.co.kr/static/og/welfarego-office-2026.png",
+            "/zip": "https://welfarego.co.kr/static/og/welfarego-zip-2026.png",
+            "/player": "https://welfarego.co.kr/static/og/welfarego-player-2026.png",
+        }
         for url in urls:
             with self.subTest(url=url):
                 self.assertEqual(urlsplit(url).hostname, "welfarego.co.kr")
@@ -50,11 +57,7 @@ class WelfareAppTests(unittest.TestCase):
                 html = response.get_data(as_text=True)
                 self.assertIsNone(FORBIDDEN.search(html))
                 self.assertIn('rel="canonical" href="https://welfarego.co.kr' + unquote(path) + '"', html)
-                expected_og = (
-                    "https://welfarego.co.kr/static/og/welfarego-office-2026.png"
-                    if path == "/office"
-                    else "https://welfarego.co.kr/static/og/welfarego-2026.png"
-                )
+                expected_og = og_map.get(path, "https://welfarego.co.kr/static/og/welfarego-2026.png")
                 self.assertIn(f'property="og:image" content="{expected_og}"', html)
                 self.assertIn('property="og:image:width" content="1200"', html)
                 self.assertIn('property="og:image:height" content="630"', html)
@@ -74,6 +77,8 @@ class WelfareAppTests(unittest.TestCase):
         for og_path in (
             "/static/og/welfarego-2026.png",
             "/static/og/welfarego-office-2026.png",
+            "/static/og/welfarego-zip-2026.png",
+            "/static/og/welfarego-player-2026.png",
             "/static/og/welfare.png",
         ):
             with self.subTest(og_path=og_path):

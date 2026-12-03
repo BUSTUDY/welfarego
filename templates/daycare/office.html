@@ -1,35 +1,35 @@
 {% extends 'daycare/base.html' %}
-{% block title %}사회복지시설 무료 오피스 다운로드 (Welfarego OFFICE) | 웰페어고{% endblock %}
-{% block description %}영세 사회복지시설·주야간보호센터가 상용 오피스 구매 비용과 저작권 단속 걱정 없이 무료로 사용할 수 있는 오픈소스 기반 무료 오피스(MPL-2.0) 설치 안내, 리본 UI 체험, 정품 라이선스 확인서 발급.{% endblock %}
-{% block og_title %}사회복지시설 무료 오피스 다운로드 (Welfarego OFFICE) | 웰페어고{% endblock %}
-{% block og_description %}사회복지시설 무료 오피스. 새 시작 화면에서 문서·스프레드시트·프레젠테이션 열기, 한국어 리본 UI 및 라이선스 확인서 발급.{% endblock %}
+{% block title %}무료 오피스 다운로드 — 광고 없는 기업용·개인용 상업적 무료 오피스 (Welfarego OFFICE) | 웰페어고{% endblock %}
+{% block description %}개인·일반 기업·소상공인·학교·사회복지시설 누구나 상용 오피스 구독 비용과 저작권 단속 걱정 없이 평생 무료로 쓰는 오픈소스 오피스(Welfarego OFFICE, MPL-2.0). 워드·엑셀·파워포인트·PDF 호환, 한국어 모던 리본 UI, 정품 라이선스 확인서 즉시 발급.{% endblock %}
+{% block og_title %}무료 오피스 다운로드 — 기업·개인 상업적 평생 무료 오피스 (Welfarego OFFICE) | 웰페어고{% endblock %}
+{% block og_description %}MS 워드(.docx)·엑셀(.xlsx)·파워포인트(.pptx)·PDF 호환 무광고 무료 오피스. 기업·소상공인·개인·기관 누구나 PC 대수 제한 없이 무료 설치 및 정품 라이선스 확인서 발급.{% endblock %}
 {% block og_image %}{{ site_base }}/static/og/welfarego-office-2026.png{% endblock %}
-{% block og_image_alt %}Welfarego OFFICE — 비용·저작권 걱정 없는 사회복지시설 무료 오피스{% endblock %}
+{% block og_image_alt %}Welfarego OFFICE — 기업·개인·기관 상업적 평생 무료 오피스{% endblock %}
 
 {% block content %}
 <div class="stack-md">
-  <div class="gov-breadcrumb"><a href="/">포털 메인</a><span>&rsaquo;</span><strong>사회복지시설 무료 오피스 다운로드</strong></div>
+  <div class="gov-breadcrumb"><a href="/">포털 메인</a><span>&rsaquo;</span><strong>무료 오피스 다운로드 (Welfarego OFFICE)</strong></div>
 
   <section class="gov-banner-navy">
     <div class="office-hero-grid">
       <div>
         <div class="tag-row">
-          <span class="tag" style="background:rgba(255,255,255,0.18);color:#fff;">영세 사회복지시설 · 주·야간보호센터 무료 배포</span>
-          <span class="tag" style="background:rgba(125,211,252,0.22);color:#e0f2fe;">MPL-2.0 오픈소스 · PC 대수 제한 없음</span>
+          <span class="tag" style="background:rgba(255,255,255,0.18);color:#fff;">개인 · 일반 기업 · 소상공인 · 기관 누구나 무료</span>
+          <span class="tag" style="background:rgba(125,211,252,0.22);color:#e0f2fe;">MPL-2.0 오픈소스 · 상업적 이용 · PC 대수 무제한</span>
         </div>
-        <h1>비용과 저작권 걱정 없는 사회복지시설 무료 오피스</h1>
+        <h1>비용과 저작권 걱정 없는 기업·개인 무료 오피스</h1>
         <p>
-          매년 수십만 원씩 드는 상용 오피스 구매·구독 비용이 부담스러운 영세 사회복지시설과 주·야간보호센터를 위해 무료로 배포합니다.
+          매년 수십만 원씩 드는 상용 오피스 구독·구매 비용이 부담스러운 일반 기업, 소상공인, 개인사업자, 학교, 비영리단체 및 사회복지시설까지 누구나 무료로 사용할 수 있습니다.
           <strong>Welfarego OFFICE {{ brand.package_version }}</strong>(LibreOffice {{ brand.upstream_engine_version }} 공식 오픈소스 · MPL-2.0/LGPLv3 기반)는
           MS Word(<code>.docx</code>), Excel(<code>.xlsx</code>), PowerPoint(<code>.pptx</code>), PDF 문서를 광고·구독·저작권 단속 걱정 없이
-          시설 내 모든 업무 PC에서 평생 무료로 사용할 수 있습니다.
+          모든 업무·개인 PC에서 평생 무료로 편집·인쇄할 수 있습니다.
         </p>
         <form id="officeDownloadForm" action="/office/download/setup" method="get" class="office-dl-form" novalidate style="margin-top:16px;background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.24);border-radius:8px;padding:12px;">
           <input type="hidden" name="format" value="exe">
-          <div style="font-size:0.78rem;font-weight:700;color:#e0f2fe;margin-bottom:8px;">무료 배포 현황 확인을 위해 <strong>기관명</strong>과 <strong>사용인원</strong>을 입력하면 바로 다운로드됩니다.</div>
+          <div style="font-size:0.78rem;font-weight:700;color:#e0f2fe;margin-bottom:8px;">무료 배포 현황 확인을 위해 <strong>회사·기관명(또는 사용자명)</strong>과 <strong>사용인원</strong>을 입력하면 바로 다운로드됩니다.</div>
           <div style="display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,0.75fr) auto;gap:8px;align-items:center;" class="office-dl-grid">
-            <label class="sr-only" for="dlOrgName">기관명</label>
-            <input id="dlOrgName" name="org" type="text" class="gov-input" maxlength="60" placeholder="기관명 (예: 행복주·야간보호센터)" required style="min-height:40px;font-size:0.86rem;">
+            <label class="sr-only" for="dlOrgName">회사·기관명</label>
+            <input id="dlOrgName" name="org" type="text" class="gov-input" maxlength="60" placeholder="회사·기관명 (예: ㈜한빛테크, 행복돌봄센터)" required style="min-height:40px;font-size:0.86rem;">
             <label class="sr-only" for="dlUserCount">사용인원 (명)</label>
             <input id="dlUserCount" name="users" type="number" min="1" max="500" class="gov-input" placeholder="사용인원(명)" required style="min-height:40px;font-size:0.86rem;">
             <button type="submit" class="btn btn-white" style="min-height:40px;padding:0 16px;font-size:0.86rem;white-space:nowrap;">
@@ -41,11 +41,11 @@
         <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;">
           <a class="btn btn-ghost-dark" style="padding:8px 14px;font-size:0.82rem;" href="#office-start-screen">새 시작 화면 보기</a>
           <a class="btn btn-ghost-dark" style="padding:8px 14px;font-size:0.82rem;" href="/office/preview">모던 리본 UI 미리 체험하기</a>
-          <a class="btn btn-ghost-dark" style="padding:8px 14px;font-size:0.82rem;" href="#officeCertSection">정품 라이선스 확인서 발급 &darr;</a>
+          <a class="btn btn-ghost-dark" style="padding:8px 14px;font-size:0.82rem;" href="#officeCertSection">기업·기관 정품 라이선스 확인서 발급 &darr;</a>
         </div>
         <p style="font-size:0.74rem;color:#bfdbfe;margin-top:10px;">
           {% if has_custom_exe %}
-          Windows 10/11 64비트 통합 설치파일(.exe) · 한국어/영문 · 새 시작 화면 · 모던 리본 UI · 실무서식 바로가기
+          Windows 10/11 64비트 통합 설치파일(.exe) · 한국어/영문 · 새 시작 화면 · 모던 리본 UI · 상업적 평생 무료
           {% else %}
           ※ 공식 한국어 64비트 설치 파일 다운로드 페이지로 연결됩니다.
           {% endif %}
@@ -60,24 +60,24 @@
         <div class="grid-2" style="gap:8px;">
           <div class="office-app-tile">
             <img src="/office/assets/writer_app.png" alt="Welfarego Office Document">
-            <div><strong>Welfarego Office Document</strong><span>워드·문서 (DOCX·ODT·PDF · 평가서식)</span></div>
+            <div><strong>Welfarego Office Document</strong><span>워드·문서 (DOCX·ODT·PDF · 공문/계약서)</span></div>
           </div>
           <div class="office-app-tile">
             <img src="/office/assets/calc_app.png" alt="Welfarego Office Spreadsheet">
-            <div><strong>Welfarego Office Spreadsheet</strong><span>엑셀·표 (XLSX·CSV · 급여/식단/인건비)</span></div>
+            <div><strong>Welfarego Office Spreadsheet</strong><span>엑셀·표 (XLSX·CSV · 견적/급여/매출)</span></div>
           </div>
           <div class="office-app-tile">
             <img src="/office/assets/impress_app.png" alt="Welfarego Office Presentation">
-            <div><strong>Welfarego Office Presentation</strong><span>PPT·발표자료 (PPTX · 직원교육·운영위)</span></div>
+            <div><strong>Welfarego Office Presentation</strong><span>PPT·발표자료 (PPTX · 제안서·교육자료)</span></div>
           </div>
           <div class="office-app-tile">
             <img src="/office/assets/draw_app.png" alt="Welfarego Office Draw">
-            <div><strong>Welfarego Office Draw</strong><span>PDF·안내문 (포스터·피난안내도·PDF 편집)</span></div>
+            <div><strong>Welfarego Office Draw</strong><span>PDF·도형 (포스터·안내도·PDF 직접 편집)</span></div>
           </div>
         </div>
         <div style="margin-top:10px;padding-top:9px;border-top:1px solid rgba(255,255,255,0.18);font-size:0.74rem;color:#dbeafe;line-height:1.6;">
-          • 웰페어고 <strong>주·야간보호 표준서식 20종(.docx · .xlsx)</strong> 편집·인쇄 지원<br>
-          • 외부 로그인·클라우드 강제 전송 없음 (수급자 개인정보 안전 보호)
+          • MS Office 문서(<code>.docx · .xlsx · .pptx</code>) 편집 및 PDF 저장 완벽 지원<br>
+          • 외부 로그인·클라우드 강제 전송 없음 (회사 기밀·고객 개인정보 안전 보호)
         </div>
       </aside>
     </div>
@@ -86,29 +86,29 @@
   <!-- 3 Download & Compliance Cards -->
   <section class="grid-3">
     <article class="gov-card" style="display:flex;flex-direction:column;gap:10px;">
-      <div class="tag-row"><span class="tag tag-solid">일반 PC 권장</span><span class="tag tag-ok">Windows 10/11 64bit</span></div>
+      <div class="tag-row"><span class="tag tag-solid">일반·업무 PC 권장</span><span class="tag tag-ok">Windows 10/11 64bit</span></div>
       <h2 style="font-size:0.96rem;color:var(--gov-navy-dark);">Windows 한국어 설치 파일</h2>
-      <p style="font-size:0.78rem;color:var(--gov-slate-600);flex:1;line-height:1.6;">사회복지사·요양보호사·사무원 PC에 설치해 <code>.docx</code>, <code>.xlsx</code>, <code>.pptx</code> 문서를 바로 열고 PDF로 저장할 수 있습니다.</p>
+      <p style="font-size:0.78rem;color:var(--gov-slate-600);flex:1;line-height:1.6;">기업·매장·사무실·학교·개인 PC에 설치해 <code>.docx</code>, <code>.xlsx</code>, <code>.pptx</code> 문서를 바로 열고 PDF로 저장할 수 있습니다.</p>
       <div style="display:flex;flex-wrap:wrap;gap:6px;padding-top:6px;">
-        <a class="btn btn-sm btn-primary" href="#officeDownloadForm" id="btnFocusOfficeDl">기관명 입력 후 다운로드 &uarr;</a>
+        <a class="btn btn-sm btn-primary" href="#officeDownloadForm" id="btnFocusOfficeDl">명칭 입력 후 다운로드 &uarr;</a>
         <a class="btn btn-sm" href="{{ brand.release_notes_url.rstrip('/') }}/tag/v{{ brand.package_version }}" target="_blank" rel="noopener noreferrer">GitHub 릴리스</a>
       </div>
     </article>
 
     <article class="gov-card" style="display:flex;flex-direction:column;gap:10px;">
-      <div class="tag-row"><span class="tag tag-navy">한글(HWP) 병행 안내</span><span class="tag tag-slate">무료 공식 뷰어</span></div>
-      <h2 style="font-size:0.96rem;color:var(--gov-navy-dark);">지자체 공문(.hwp / .hwpx) 활용법</h2>
-      <p style="font-size:0.78rem;color:var(--gov-slate-600);flex:1;line-height:1.6;">지자체·공단에서 배포한 <code>.hwp</code> 문서는 무료 공식 한컴 뷰어로 열람하고, 기관 자체 서식 작성은 웰페어고 표준 <code>.docx/.xlsx</code> + 무료 오피스로 해결하세요.</p>
+      <div class="tag-row"><span class="tag tag-navy">한글(HWP·HWPX) 병행</span><span class="tag tag-slate">무료 웹 편집기</span></div>
+      <h2 style="font-size:0.96rem;color:var(--gov-navy-dark);">공문서(.hwp / .hwpx) 무료 편집</h2>
+      <p style="font-size:0.78rem;color:var(--gov-slate-600);flex:1;line-height:1.6;">관공서·지자체 <code>.hwp</code>/<code>.hwpx</code> 문서는 웰페어고 브라우저 한글 문서 편집기 또는 무료 한컴 뷰어로 열고, 일반 업무 문서는 무료 오피스로 해결하세요.</p>
       <div style="display:flex;flex-wrap:wrap;gap:6px;padding-top:6px;">
-        <a class="btn btn-sm btn-soft" href="/forms">표준서식 20종 받기</a>
+        <a class="btn btn-sm btn-soft" href="/writer">웹 한글 문서 편집</a>
         <a class="btn btn-sm" href="https://www.hancom.com/cs_center/csDownload.do" target="_blank" rel="noopener noreferrer">한컴 무료 뷰어</a>
       </div>
     </article>
 
     <article class="gov-card" style="display:flex;flex-direction:column;gap:10px;">
       <div class="tag-row"><span class="tag tag-warn">MPL-2.0 · LGPLv3 소스 공개</span><span class="tag tag-slate">확장기능 · 소스코드</span></div>
-      <h2 style="font-size:0.96rem;color:var(--gov-navy-dark);">실무 바로가기 확장(.oxt) · 오픈소스 공개</h2>
-      <p style="font-size:0.78rem;color:var(--gov-slate-600);flex:1;line-height:1.6;">오피스 상단에 [표준서식 20종 · 기준근무시간 · 2026 표준수가 · 자가점검표] 메뉴를 추가하는 확장기능(<code>.oxt</code>)과 웰페어고 수정 소스 및 상위 LibreOffice {{ brand.upstream_engine_version }} 원본 소스를 상시 공개합니다.</p>
+      <h2 style="font-size:0.96rem;color:var(--gov-navy-dark);">오픈소스 소스코드 · 확장기능(.oxt) 공개</h2>
+      <p style="font-size:0.78rem;color:var(--gov-slate-600);flex:1;line-height:1.6;">상업적 무료 사용의 법적 근거인 웰페어고 수정 소스, 바로가기 확장(<code>.oxt</code>), 그리고 상위 LibreOffice {{ brand.upstream_engine_version }} 원본 소스를 상시 공개합니다.</p>
       <div style="display:flex;flex-wrap:wrap;gap:6px;padding-top:6px;">
         <a class="btn btn-sm btn-soft" href="/office/download/welfarego-links.oxt">바로가기 확장 (.OXT)</a>
         <a class="btn btn-sm" href="/office/download/mpl2-source.zip">수정 소스 (.ZIP)</a>
@@ -134,22 +134,22 @@
   <section class="gov-card" id="officeCertSection">
     <div class="gov-card-head">
       <div>
-        <span class="tag tag-ok" style="margin-bottom:4px;">저작권 점검 · 지자체 지도점검 대비 · 직인 날인</span>
-        <h2>기관 비치용 「무료 오픈소스 오피스 정품 라이선스 확인서」 즉시 발급</h2>
-        <p class="gov-card-sub">소프트웨어 저작권 점검 공문에 대비해 MPL-2.0 오픈소스 라이선스 근거와 웰페어고 공식 한자 직인(福祉高印)이 날인된 기관 비치용 확인서를 인쇄해 보관하세요.</p>
+        <span class="tag tag-ok" style="margin-bottom:4px;">기업·기관 저작권 점검 대비 · 직인 날인</span>
+        <h2>기업 · 기관 비치용 「무료 오픈소스 오피스 정품 라이선스 확인서」 즉시 발급</h2>
+        <p class="gov-card-sub">소프트웨어 저작권 점검 공문에 대비해 MPL-2.0 오픈소스 상업적 무료 사용 근거와 공식 한자 직인(福祉高印)이 날인된 비치용 확인서를 인쇄해 보관하세요.</p>
       </div>
     </div>
     <form id="officeCertForm" class="cert-grid" action="/office/license-certificate" method="get" target="_blank" novalidate>
       <div class="field">
-        <label for="certOrg">사회복지시설(기관)명</label>
-        <input id="certOrg" name="org" type="text" class="gov-input" maxlength="60" placeholder="예: 행복나눔 주·야간보호센터" required>
+        <label for="certOrg">회사 · 기관 · 단체명</label>
+        <input id="certOrg" name="org" type="text" class="gov-input" maxlength="60" placeholder="예: ㈜한빛테크, 행복돌봄센터" required>
       </div>
       <div class="field">
-        <label for="certRep">시설장(대표자) 성명</label>
+        <label for="certRep">대표자 (담당자) 성명</label>
         <input id="certRep" name="rep" type="text" class="gov-input" maxlength="40" placeholder="예: 홍길동">
       </div>
       <div class="field">
-        <label for="certUsers">설치 인원 (명)</label>
+        <label for="certUsers">설치 인원 / PC (명)</label>
         <input id="certUsers" name="users" type="number" min="1" max="500" class="gov-input" placeholder="예: 12" value="10" required>
       </div>
       <button type="submit" class="btn btn-primary">확인서 발급 · 인쇄</button>
@@ -163,34 +163,34 @@
       <div class="gov-card-head">
         <div>
           <h2>설치 후 1분 추천 설정 (MS 오피스처럼 쓰기)</h2>
-          <p class="gov-card-sub">처음 사용하는 종사자도 1분 만에 친숙한 리본 메뉴와 DOCX/XLSX 기본 저장으로 맞출 수 있습니다.</p>
+          <p class="gov-card-sub">처음 사용하는 직원도 1분 만에 친숙한 리본 메뉴와 DOCX/XLSX 기본 저장으로 맞출 수 있습니다.</p>
         </div>
       </div>
       <ol style="margin:0;padding-left:20px;font-size:0.8rem;color:var(--gov-slate-700);line-height:1.75;">
-        <li><strong>모던 리본 탭 &amp; 실무포털 버튼 기본 내장:</strong> 설치 즉시 MS 오피스와 같은 상단 탭형 리본 메뉴(<code>Tabbed</code>)와 <code>[홈]</code>·<code>[★ 실무포털·서식]</code> 바로가기(표준서식 20종·기준근무시간·2026 표준수가·자가점검표)가 자동 적용됩니다.</li>
+        <li><strong>모던 리본 탭 기본 내장:</strong> 설치 즉시 MS 오피스와 같은 상단 탭형 리본 메뉴(<code>Tabbed</code>)와 깔끔한 벡터 아이콘이 자동 적용됩니다.</li>
         <li><strong>기본 저장을 DOCX·XLSX로 고정:</strong> <code>도구 → 옵션 → 불러오기/저장 → 일반</code>에서 문서 기본 저장을 <code>Word 2010–365 (.docx)</code>, 스프레드시트를 <code>Excel 2010–365 (.xlsx)</code>로 설정하세요.</li>
-        <li><strong>웰페어고 표준서식 바로 열기:</strong> <a href="/forms" style="color:var(--gov-navy);font-weight:700;text-decoration:underline;">서식자료실</a>에서 내려받은 20종 <code>.docx/.xlsx</code> 파일을 더블클릭해 바로 수정·인쇄·PDF 저장할 수 있습니다.</li>
+        <li><strong>함께 쓰면 좋은 무료 PC 유틸리티:</strong> 광고 없는 무료 압축 프로그램 <a href="/zip" style="color:var(--gov-navy);font-weight:700;text-decoration:underline;">Welfarego ZIP</a>과 초경량 동영상 플레이어 <a href="/player" style="color:var(--gov-navy);font-weight:700;text-decoration:underline;">Welfarego PLAYER</a>도 모두 무료로 설치할 수 있습니다.</li>
       </ol>
     </div>
 
     <div class="gov-card">
       <div class="gov-card-head">
         <div>
-          <h2>영세 사회복지시설 무료 오피스 자주 묻는 질문</h2>
-          <p class="gov-card-sub">저작권·비용·개인정보 보안 관련 핵심 확인사항</p>
+          <h2>기업 · 개인 무료 오피스 자주 묻는 질문</h2>
+          <p class="gov-card-sub">상업적 이용 · 저작권 · 보안 관련 핵심 확인사항</p>
         </div>
       </div>
       <details class="faq-item" open>
-        <summary>정말 평생 무료인가요? 민간 영리 장기요양기관도 합법인가요?</summary>
-        <p>네, 100% 합법이며 평생 무료입니다. MPL-2.0 오픈소스 라이선스는 비영리법인·민간 영리 장기요양기관 구분 없이 무료 설치와 업무·상업적 사용을 공식 허용합니다.</p>
+        <summary>정말 평생 무료인가요? 일반 영리 기업·소상공인·기관도 상업적 사용이 합법인가요?</summary>
+        <p>네, 100% 합법이며 평생 무료입니다. MPL-2.0 및 LGPLv3 오픈소스 라이선스는 개인, 일반 영리 기업, 소상공인, 학교, 비영리단체, 사회복지시설 구분 없이 무료 설치와 업무·상업적 사용을 공식 허용합니다.</p>
       </details>
       <details class="faq-item">
-        <summary>센터 내 PC가 여러 대인데 모두 설치해도 되나요?</summary>
-        <p>PC 대수 제한이 전혀 없습니다. 사무실·간호사실·프로그램실·시설장실 등 기관 내 모든 업무용 PC에 자유롭게 설치해 사용하실 수 있습니다.</p>
+        <summary>회사·기관 내 PC가 여러 대인데 모두 설치해도 되나요?</summary>
+        <p>PC 대수 제한이 전혀 없습니다. 사무실·매장·교실·기관 내 모든 업무용 PC에 자유롭게 설치해 사용하실 수 있습니다.</p>
       </details>
       <details class="faq-item">
-        <summary>어르신 개인정보가 외부 클라우드로 전송되지 않나요?</summary>
-        <p>전송되지 않습니다. 100% 로컬 PC에서만 동작하는 오프라인 오피스이므로 수급자 개인정보나 평가 기록지가 외부 서버로 유출될 우려가 없습니다.</p>
+        <summary>작성한 문서가 외부 클라우드로 전송되지 않나요?</summary>
+        <p>전송되지 않습니다. 100% 로컬 PC에서만 동작하는 오프라인 오피스이므로 회사 기밀 문서나 고객·수급자 개인정보가 외부 서버로 유출될 우려가 없습니다.</p>
       </details>
       <details class="faq-item">
         <summary>Microsoft Office에서 본 인쇄 모양이나 합계가 다르면 어떻게 하나요?</summary>
@@ -202,5 +202,30 @@
       </details>
     </div>
   </section>
+
+  <!-- 웰페어고 광고 없는 무료 PC 프로그램 3종 세트 -->
+  <section class="gov-card">
+    <div class="gov-card-head">
+      <div>
+        <h2>웰페어고 광고 없는 무료 PC 프로그램 3종 세트</h2>
+        <p class="gov-card-sub">오피스·압축·동영상 플레이어까지 개인·기업·기관 누구나 상업적 평생 무료로 설치할 수 있습니다.</p>
+      </div>
+    </div>
+    <div class="grid-3">
+      <a href="/office" class="gov-card" style="text-decoration:none;border-color:var(--gov-navy);background:var(--gov-slate-50);">
+        <strong style="display:block;color:var(--gov-navy-dark);margin-bottom:4px;">Welfarego OFFICE (현재 페이지)</strong>
+        <span style="font-size:0.78rem;color:var(--gov-slate-600);">MS 워드·엑셀·파워포인트·PDF 호환 기업·개인 평생 무료 오피스 (.exe)</span>
+      </a>
+      <a href="/zip" class="gov-card" style="text-decoration:none;">
+        <strong style="display:block;color:#0f766e;margin-bottom:4px;">Welfarego ZIP · 무료 압축 프로그램</strong>
+        <span style="font-size:0.78rem;color:var(--gov-slate-600);">알집·반디집 대체 · 알아서 풀기 · 한글 깨짐 복구 · 광고 0% (.exe)</span>
+      </a>
+      <a href="/player" class="gov-card" style="text-decoration:none;">
+        <strong style="display:block;color:#4f46e5;margin-bottom:4px;">Welfarego PLAYER · 무료 동영상 플레이어</strong>
+        <span style="font-size:0.78rem;color:var(--gov-slate-600);">곰플레이어 대체 · 4K GPU 가속 · SMI·SRT 자막 · 볼륨 300% (.exe)</span>
+      </a>
+    </div>
+  </section>
 </div>
 {% endblock %}
+

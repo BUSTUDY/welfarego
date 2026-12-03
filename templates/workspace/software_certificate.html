@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ cert_title }} | 웰페어고</title>
+  <meta name="robots" content="noindex,follow">
+  <link rel="icon" href="{{ url_for('static', filename='portal/favicon.svg') }}" type="image/svg+xml">
+  <style>
+    @page { size: A4 portrait; margin: 16mm; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px;
+      font-family: "Pretendard Variable", Pretendard, "Noto Sans KR", "Malgun Gothic", sans-serif;
+      color: #1e293b;
+      background: #f4f6f9;
+    }
+    .bar {
+      max-width: 780px;
+      margin: 0 auto 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .btn {
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      color: #1e293b;
+      font-weight: 700;
+      font-size: 13px;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .btn.primary { background: {{ accent_color }}; border-color: {{ accent_color }}; color: #fff; }
+    .cert {
+      max-width: 780px;
+      margin: 0 auto;
+      background: #fff;
+      border: 2px solid {{ accent_color }};
+      padding: 40px 44px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+    }
+    .kicker { font-size: 12px; font-weight: 800; color: {{ accent_color }}; letter-spacing: 0.08em; text-align: center; }
+    h1 { font-size: 24px; text-align: center; margin: 10px 0 26px; letter-spacing: -0.02em; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 24px; font-size: 13.5px; }
+    th, td { border: 1px solid #cbd5e1; padding: 11px 14px; text-align: left; }
+    th { background: #f1f5f9; width: 28%; font-weight: 700; }
+    .box {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      padding: 18px 20px;
+      font-size: 13px;
+      line-height: 1.75;
+      margin-bottom: 26px;
+    }
+    .sign {
+      text-align: center;
+      margin-top: 26px;
+      font-size: 14px;
+      line-height: 1.9;
+    }
+    .issuer-seal-wrap {
+      margin-top: 22px;
+      padding-top: 18px;
+      border-top: 1px dashed #cbd5e1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+    }
+    .issuer-text {
+      text-align: right;
+      font-size: 15px;
+      font-weight: 800;
+      color: #0f172a;
+      letter-spacing: 0.04em;
+    }
+    .issuer-text small {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #64748b;
+      letter-spacing: 0;
+    }
+    .hanja-seal {
+      width: 68px;
+      height: 68px;
+      flex: none;
+      transform: rotate(-4deg);
+      opacity: 0.9;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    @media print {
+      body { background: #fff; padding: 0; }
+      .bar { display: none !important; }
+      .cert { box-shadow: none; }
+      * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bar">
+    <a class="btn" href="{{ back_url }}">&larr; {{ back_label }}</a>
+    <button type="button" class="btn primary" onclick="window.print()">확인서 인쇄 / PDF 저장</button>
+  </div>
+
+  <article class="cert">
+    <div class="kicker">OPEN SOURCE SOFTWARE LICENSE STATEMENT</div>
+    <h1>{{ cert_title }}</h1>
+
+    <table>
+      <tbody>
+        <tr><th>발급 확인 번호</th><td><strong>제 {{ cert_no }} 호</strong></td></tr>
+        <tr><th>사용 회사 · 기관명</th><td><strong>{{ org_name }}</strong></td></tr>
+        <tr><th>대표자 (담당자)</th><td>{{ rep_name }}</td></tr>
+        <tr><th>사용 소프트웨어</th><td>{{ software_display }}</td></tr>
+        <tr><th>적용 라이선스</th><td><strong>{{ license_summary }}</strong></td></tr>
+        <tr><th>설치 인원 / PC</th><td><strong>{{ user_count }}명</strong> (사내·기관 업무용 PC 자유 설치 · 영구 무료)</td></tr>
+        <tr><th>발급(확인)일자</th><td>{{ today.strftime('%Y년 %m월 %d일') }}</td></tr>
+      </tbody>
+    </table>
+
+    <div class="box">
+      <strong>1. 상업적 · 기업 · 기관 합법 무료 사용 근거</strong><br>
+      {{ legal_basis }}<br><br>
+      <strong>2. 저작권 준수 · 무광고 및 오프라인 보안 안내</strong><br>
+      {{ source_notice }}
+    </div>
+
+    <div class="sign">
+      위 회사·기관이 정품 오픈소스 무료 소프트웨어를 적법하게 설치·운영하고 있음을 확인합니다.
+
+      <div class="issuer-seal-wrap">
+        <div class="issuer-text">
+          <small>배포 · 정품 라이선스 확인</small>
+          확인자 : {{ issuer_name }}
+        </div>
+        <svg class="hanja-seal" viewBox="0 0 100 100" role="img" aria-label="{{ issuer_name }} 직인 (福祉高印)">
+          <rect x="4" y="4" width="92" height="92" rx="6" fill="rgba(197,31,26,0.05)" stroke="#C51F1A" stroke-width="5"/>
+          <rect x="11" y="11" width="78" height="78" rx="3" fill="none" stroke="#C51F1A" stroke-width="1.6"/>
+          <line x1="50" y1="14" x2="50" y2="86" stroke="#C51F1A" stroke-width="1" stroke-dasharray="2 2" opacity="0.45"/>
+          <line x1="14" y1="50" x2="86" y2="50" stroke="#C51F1A" stroke-width="1" stroke-dasharray="2 2" opacity="0.45"/>
+          <g fill="#C51F1A" font-family="'Batang', 'Gungsuh', 'NanumMyeongjo', 'Noto Serif KR', serif" font-weight="900" font-size="31" text-anchor="middle" dominant-baseline="central">
+            <text x="69" y="32">福</text>
+            <text x="69" y="69">祉</text>
+            <text x="31" y="32">高</text>
+            <text x="31" y="69">印</text>
+          </g>
+        </svg>
+      </div>
+    </div>
+  </article>
+</body>
+</html>

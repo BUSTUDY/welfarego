@@ -519,7 +519,116 @@ class DaycareAndOfficeTests(unittest.TestCase):
         self.assertIn("제헌절 공휴일 복원", html)
         self.assertIn("dc-tools-data", html)
 
+    def test_welfarego_zip_and_player_pages_downloads_seo_and_certificates(self):
+        import json
+        import re
+
+        home = self.client.get("/").get_data(as_text=True)
+        for path in ("/zip", "/player", "/office"):
+            self.assertIn(f'href="{path}"', home)
+        self.assertIn("Welfarego ZIP", home)
+        self.assertIn("Welfarego PLAYER", home)
+
+        # 1) /zip page + rich SEO SoftwareApplication & FAQPage JSON-LD
+        zip_resp = self.client.get("/zip")
+        self.assertEqual(zip_resp.status_code, 200)
+        zip_html = zip_resp.get_data(as_text=True)
+        for needle in (
+            "Welfarego ZIP",
+            "알아서 풀기",
+            "한글 파일명 깨짐",
+            "AES-256",
+            "/static/software/zip-preview-1.0.0.png",
+            "/zip/download/setup",
+            "/zip/download/source.zip",
+            "상업적 평생 무료",
+        ):
+            self.assertIn(needle, zip_html)
+        zip_ld = json.loads(re.search(r'<script type="application/ld\+json" id="ld">(.*?)</script>', zip_html, re.S).group(1))
+        zip_types = [node.get("@type") for node in zip_ld["@graph"]]
+        self.assertEqual(zip_types, ["WebSite", "SoftwareApplication", "FAQPage", "BreadcrumbList"])
+
+        # 2) /player page + rich SEO SoftwareApplication & FAQPage JSON-LD
+        pl_resp = self.client.get("/player")
+        self.assertEqual(pl_resp.status_code, 200)
+        pl_html = pl_resp.get_data(as_text=True)
+        for needle in (
+            "Welfarego PLAYER",
+            "libmpv",
+            "300%",
+            "SMI",
+            "/static/software/player-preview-1.0.0.png",
+            "/player/download/setup",
+            "/player/download/source.zip",
+            "상업적 평생 무료",
+        ):
+            self.assertIn(needle, pl_html)
+        pl_ld = json.loads(re.search(r'<script type="application/ld\+json" id="ld">(.*?)</script>', pl_html, re.S).group(1))
+        pl_types = [node.get("@type") for node in pl_ld["@graph"]]
+        self.assertEqual(pl_types, ["WebSite", "SoftwareApplication", "FAQPage", "BreadcrumbList"])
+
+        # 3) /office also emits SoftwareApplication & FAQPage JSON-LD and universal commercial framing
+        off_html = self.client.get("/office").get_data(as_text=True)
+        self.assertIn("개인 · 일반 기업 · 소상공인 · 기관 누구나 무료", off_html)
+        off_ld = json.loads(re.search(r'<script type="application/ld\+json" id="ld">(.*?)</script>', off_html, re.S).group(1))
+        off_types = [node.get("@type") for node in off_ld["@graph"]]
+        self.assertEqual(off_types, ["WebSite", "SoftwareApplication", "FAQPage", "BreadcrumbList"])
+
+        # 4) Instant .exe redirects for /zip and /player
+        zip_dl = self.client.get("/zip/download/setup")
+        self.assertEqual(zip_dl.status_code, 302)
+        self.assertIn("WelfaregoZIP_1.0.0_Setup_x64.exe", zip_dl.location)
+
+        pl_dl = self.client.get("/player/download/setup")
+        self.assertEqual(pl_dl.status_code, 302)
+        self.assertIn("WelfaregoPLAYER_1.0.0_Setup_x64.exe", pl_dl.location)
+
+        # 5) Source ZIP archives contain LICENSE, NOTICE, C# sources, and Inno Setup scripts
+        for url, req_files in (
+            ("/zip/download/source.zip", ("LICENSE", "NOTICE", "src/ArchiveEngine.cs", "installer/WelfaregoZIP.iss")),
+            ("/player/download/source.zip", ("LICENSE", "NOTICE", "src/MpvInterop.cs", "src/SubtitleHelper.cs", "installer/WelfaregoPLAYER.iss")),
+        ):
+            src = self.client.get(url)
+            self.assertEqual(src.status_code, 200, url)
+            self.assertEqual(src.headers.get("X-Robots-Tag"), "noindex, nofollow")
+            with zipfile.ZipFile(io.BytesIO(src.data)) as zf:
+                names = zf.namelist()
+                for req in req_files:
+                    self.assertTrue(any(n.endswith("/" + req) for n in names), f"{req} missing from {url}")
+
+        # 6) License certificates validate org name & render stamped A4 confirmation
+        self.assertEqual(self.client.get("/zip/license-certificate?org=ㅁㄴㅇㄹ&users=5").status_code, 302)
+        self.assertEqual(self.client.get("/player/license-certificate?org=test&users=5").status_code, 302)
+
+        zip_cert = self.client.get("/zip/license-certificate?org=주식회사한빛테크&rep=김대표&users=25")
+        self.assertEqual(zip_cert.status_code, 200)
+        zc_html = zip_cert.get_data(as_text=True)
+        self.assertIn("주식회사한빛테크", zc_html)
+        self.assertIn("Welfarego ZIP 1.0.0", zc_html)
+        self.assertIn("福祉高印", zc_html)
+        self.assertIn("LGPL", zc_html)
+
+        pl_cert = self.client.get("/player/license-certificate?org=주식회사한빛테크&rep=김대표&users=25")
+        self.assertEqual(pl_cert.status_code, 200)
+        pc_html = pl_cert.get_data(as_text=True)
+        self.assertIn("주식회사한빛테크", pc_html)
+        self.assertIn("Welfarego PLAYER 1.0.0", pc_html)
+        self.assertIn("GPL", pc_html)
+        self.assertIn("福祉高印", pc_html)
+
+        # 7) Static preview and icon assets served cleanly
+        for asset in (
+            "/static/workspace/software.css",
+            "/static/software/zip-icon.png",
+            "/static/software/player-icon.png",
+            "/static/software/zip-preview-1.0.0.png",
+            "/static/software/player-preview-1.0.0.png",
+        ):
+            with self.client.get(asset) as r:
+                self.assertEqual(r.status_code, 200, asset)
+
 
 if __name__ == "__main__":
     unittest.main()
+
 

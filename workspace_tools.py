@@ -26,8 +26,8 @@ DESIGN_EDITORS = {
 def hub():
     return render_template(
         "workspace/hub.html",
-        title="사회복지 실무 도구",
-        description="사진 편집(AI 누끼·얼굴 모자이크·동안 보정), 영상 편집, 고급 디자인 편집실, 한글 문서 편집, 파일 변환, 무료 오피스, 주·야간보호시설 평가·운영·서식을 한곳에서 무료로 이용하세요.",
+        title="무료 오피스 · 압축 · 동영상 플레이어 · AI 사진·영상 편집",
+        description="개인·기업·기관 누구나 상업적 평생 무료로 쓰는 광고 없는 PC 프로그램(Welfarego OFFICE 무료 오피스, Welfarego ZIP 무료 압축 프로그램, Welfarego PLAYER 초경량 동영상 플레이어)과 브라우저 AI 사진·영상·한글 문서 편집 도구를 한곳에서 이용하세요.",
     )
 
 

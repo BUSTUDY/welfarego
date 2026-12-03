@@ -1,0 +1,219 @@
+name: Build Welfarego ZIP Windows x64 Setup EXE
+
+on:
+  pull_request:
+    paths:
+      - "desktop/zip/**"
+      - ".github/workflows/build-zip-setup.yml"
+  workflow_dispatch:
+    inputs:
+      app_version:
+        description: "Welfarego ZIP version (e.g. 1.0.0)"
+        required: true
+        default: "1.0.0"
+        type: string
+      release_tag:
+        description: "GitHub Release tag (e.g. zip-v1.0.0)"
+        required: true
+        default: "zip-v1.0.0"
+        type: string
+      sevenzip_version:
+        description: "Official 7-Zip release tag from ip7z/7zip (e.g. 26.06)"
+        required: true
+        default: "26.06"
+        type: string
+      publish:
+        description: "Publish verified installer to GitHub Releases"
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  build-zip-exe:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - name: Checkout welfarego
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Generate branding icons & verify compliance
+        run: |
+          python -m pip install --upgrade pillow
+          python desktop/zip/scripts/generate_branding.py
+          python desktop/zip/scripts/verify_compliance.py
+
+      - name: Download & extract official 7-Zip x64 binaries (LGPL-2.1+)
+        shell: pwsh
+        run: |
+          $szVer = "${{ inputs.sevenzip_version || '26.06' }}"
+          $szCompact = $szVer -replace '\.', ''
+          $distDir = Join-Path $PWD "desktop\zip\dist"
+          $szOut = Join-Path $distDir "7zip"
+          New-Item -ItemType Directory -Force -Path $szOut | Out-Null
+
+          $url = "https://github.com/ip7z/7zip/releases/download/$szVer/7z${szCompact}-x64.exe"
+          $installer = Join-Path $distDir "7z${szCompact}-x64.exe"
+          Write-Host "Downloading $url ..." -ForegroundColor Cyan
+          & curl.exe -fsSL --retry 3 -o $installer $url
+          if ($LASTEXITCODE -ne 0 -or -not (Test-Path $installer)) {
+            throw "Failed to download 7-Zip $szVer from $url"
+          }
+
+          $sys7z = "C:\Program Files\7-Zip\7z.exe"
+          if (-not (Test-Path $sys7z)) {
+            choco install 7zip -y --no-progress
+          }
+          & $sys7z x -y "-o$szOut" $installer 7z.exe 7z.dll License.txt | Out-Host
+          if ($LASTEXITCODE -ne 0) { throw "Failed to extract 7z binaries" }
+
+          foreach ($req in @("7z.exe", "7z.dll", "License.txt")) {
+            $p = Join-Path $szOut $req
+            if (-not (Test-Path -LiteralPath $p -PathType Leaf)) {
+              throw "Missing extracted 7-Zip file: $p"
+            }
+          }
+          Write-Host "[OK] Official 7-Zip $szVer x64 binaries prepared." -ForegroundColor Green
+
+      - name: Compile WelfaregoZip.exe & Inno Setup 6 Setup EXE
+        shell: pwsh
+        run: |
+          $appVer = "${{ inputs.app_version || '1.0.0' }}"
+          $zipRoot = Join-Path $PWD "desktop\zip"
+          $distDir = Join-Path $zipRoot "dist"
+          $appExe = Join-Path $distDir "WelfaregoZip.exe"
+          $szDir = Join-Path $distDir "7zip"
+
+          & (Join-Path $zipRoot "scripts\build-app.ps1") -OutputPath $appExe
+
+          $isccCandidates = @(
+            "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
+            "${env:ProgramFiles}\Inno Setup 6\ISCC.exe",
+            "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          )
+          $iscc = $isccCandidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $iscc) {
+            choco install innosetup -y --no-progress
+            $iscc = $isccCandidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+          }
+          if (-not $iscc) { throw "ISCC.exe not found" }
+
+          $utf8Bom = New-Object System.Text.UTF8Encoding($true)
+          foreach ($f in @(
+            (Join-Path $zipRoot "installer\Korean.isl"),
+            (Join-Path $zipRoot "legal\INSTALLER-LICENSE-KO.txt")
+          )) {
+            $txt = (Get-Content -Path $f -Raw -Encoding UTF8) -replace "`r?`n", "`r`n"
+            [System.IO.File]::WriteAllText($f, $txt, $utf8Bom)
+          }
+
+          & $iscc `
+            "/DAppVersion=$appVer" `
+            "/DAppExe=$appExe" `
+            "/DSevenZipDir=$szDir" `
+            "/DOutputDirPath=$distDir" `
+            (Join-Path $zipRoot "installer\WelfaregoZIP.iss")
+          if ($LASTEXITCODE -ne 0) { throw "ISCC failed with code $LASTEXITCODE" }
+
+          $setupExe = Join-Path $distDir "WelfaregoZIP_${appVer}_Setup_x64.exe"
+          if (-not (Test-Path $setupExe)) { throw "Expected installer missing: $setupExe" }
+
+          $srcZip = Join-Path $distDir "WelfaregoZIP_${appVer}_Source.zip"
+          python (Join-Path $zipRoot "scripts\package_source_zip.py") --version $appVer --output $srcZip
+          if ($LASTEXITCODE -ne 0 -or -not (Test-Path $srcZip)) { throw "Source ZIP build failed" }
+
+          $sums = foreach ($f in @($setupExe, $srcZip)) {
+            $h = (Get-FileHash -Path $f -Algorithm SHA256).Hash.ToLower()
+            "$h  $(Split-Path $f -Leaf)"
+          }
+          Set-Content -Path (Join-Path $distDir "SHA256SUMS.txt") -Value $sums -Encoding UTF8
+          Get-ChildItem $distDir | Format-Table Name, Length
+          "BUILT_EXE_PATH=$setupExe" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: End-to-End Silent Install & Functional Verification on Windows
+        shell: pwsh
+        run: |
+          $appVer = "${{ inputs.app_version || '1.0.0' }}"
+          $proc = Start-Process -FilePath $env:BUILT_EXE_PATH -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART" -Wait -PassThru
+          if ($proc.ExitCode -ne 0) { throw "Installer exited with code $($proc.ExitCode)" }
+
+          $instDir = "C:\Program Files\Welfarego ZIP"
+          foreach ($f in @("WelfaregoZip.exe", "7z.exe", "7z.dll", "welfarego-zip.ico", "archive-file.ico")) {
+            $p = Join-Path $instDir $f
+            if (-not (Test-Path -LiteralPath $p -PathType Leaf)) { throw "Missing installed file: $p" }
+          }
+          foreach ($lf in @("LICENSE", "NOTICE", "LGPL-2.1.txt", "7-Zip-License.txt", "PRIVACY.md", "SOURCE-OFFER.md", "THIRD-PARTY-LICENSES.md", "INSTALLER-LICENSE-KO.txt")) {
+            $lp = Join-Path $instDir "welfarego-legal\$lf"
+            if (-not (Test-Path -LiteralPath $lp -PathType Leaf)) { throw "Missing legal file: $lp" }
+          }
+
+          # Run full E2E self-test (ZIP, 7Z, Korean filenames, security scan, Smart Extract, AES-256)
+          $exe = Join-Path $instDir "WelfaregoZip.exe"
+          $testProc = Start-Process -FilePath $exe -ArgumentList "--self-test" -Wait -PassThru -NoNewWindow
+          if ($testProc.ExitCode -ne 0) { throw "WelfaregoZip.exe --self-test failed with code $($testProc.ExitCode)" }
+
+          # Verify Explorer context menu registration
+          if (-not (Test-Path "HKLM:\Software\Classes\SystemFileAssociations\.zip\shell\WelfaregoZipSmart\command")) {
+            throw "Explorer right-click Smart Extract menu missing!"
+          }
+          if (-not (Test-Path "HKLM:\Software\Classes\Directory\shell\WelfaregoZipCompress\command")) {
+            throw "Explorer right-click Compress menu missing!"
+          }
+
+          # Verify real WPF GUI window launches cleanly
+          $gui = Start-Process -FilePath $exe -PassThru
+          try {
+            $sw = [Diagnostics.Stopwatch]::StartNew()
+            do {
+              $gui.Refresh()
+              if ($gui.HasExited) { throw "WelfaregoZip GUI exited prematurely with code $($gui.ExitCode)" }
+              if ($gui.MainWindowTitle -like "*Welfarego ZIP*") { break }
+              Start-Sleep -Milliseconds 250
+            } while ($sw.Elapsed.TotalSeconds -lt 15)
+            if ($gui.MainWindowTitle -notlike "*Welfarego ZIP*") { throw "Welfarego ZIP window did not appear" }
+            Write-Host "[OK] Welfarego ZIP GUI window verified: '$($gui.MainWindowTitle)'" -ForegroundColor Green
+          } finally {
+            if (-not $gui.HasExited) { Stop-Process -Id $gui.Id -Force -ErrorAction SilentlyContinue }
+          }
+
+      - name: Upload installer & source artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: WelfaregoZIP_${{ inputs.app_version || '1.0.0' }}_x64
+          if-no-files-found: error
+          path: |
+            desktop/zip/dist/WelfaregoZIP_${{ inputs.app_version || '1.0.0' }}_Setup_x64.exe
+            desktop/zip/dist/WelfaregoZIP_${{ inputs.app_version || '1.0.0' }}_Source.zip
+            desktop/zip/dist/SHA256SUMS.txt
+
+      - name: Publish GitHub Release
+        if: github.event_name == 'workflow_dispatch' && inputs.publish
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.release_tag }}
+          target_commitish: ${{ github.sha }}
+          name: "Welfarego ZIP ${{ inputs.app_version }} (Windows x64 무료 압축 설치파일)"
+          overwrite_files: true
+          files: |
+            desktop/zip/dist/WelfaregoZIP_${{ inputs.app_version }}_Setup_x64.exe
+            desktop/zip/dist/WelfaregoZIP_${{ inputs.app_version }}_Source.zip
+            desktop/zip/dist/SHA256SUMS.txt
+          body: |
+            ## Welfarego ZIP ${{ inputs.app_version }} (Windows 64비트 무료 압축 프로그램)
+
+            - **원클릭 설치파일**: `WelfaregoZIP_${{ inputs.app_version }}_Setup_x64.exe`
+            - **전체 소스코드 아카이브**: `WelfaregoZIP_${{ inputs.app_version }}_Source.zip`
+            - **상업적·기업·개인 평생 무료**: 광고·제휴 프로그램·PC 대수 제한 0% (MPL-2.0 + 공식 7-Zip `${{ inputs.sevenzip_version }}` LGPL-2.1+ 엔진)
+            - **주요 기능**:
+              1. 윈도우 탐색기 우클릭 **알아서 풀기(자동 폴더)** · 여기에 풀기 · ZIP 바로 압축 · 암호/분할 압축
+              2. `ZIP`, `7Z`, `RAR`, `TAR`, `GZ`, `BZ2`, `XZ`, `ISO`, `CAB`, `ZSTD` 초고속 멀티스레드 지원
+              3. **한글 파일명 깨짐(CP949 / EUC-KR / macOS NFD) 자동 복구**
+              4. 압축 안 풀고 사진·텍스트 즉시 미리보기 + 위장 실행파일(`.exe`/`.pdf.exe`) 보안 경고
+              5. AES-256 암호 압축 + 이메일 첨부용 분할 압축(10MB/20MB/100MB)
+            - **안내 및 기업·기관 정품 라이선스 확인서 발급**: https://welfarego.co.kr/zip

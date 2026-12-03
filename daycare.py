@@ -333,15 +333,74 @@ def free_office():
     brand = _load_office_brand()
     custom_exe_url = os.environ.get("WELFAREGO_OFFICE_EXE_URL", "").strip() or DEFAULT_OFFICE_EXE_URL
     custom_msi_url = os.environ.get("WELFAREGO_OFFICE_MSI_URL", "").strip()
+    site = current_app.config["SITE_BASE"].rstrip("/")
+    ver = brand.get("package_version", OFFICE_APP_VERSION)
+    office_schema = {
+        "@type": "SoftwareApplication",
+        "name": "Welfarego OFFICE",
+        "alternateName": ["웰페어고 오피스", "기업용 무료 오피스", "상업적 무료 오피스 프로그램"],
+        "applicationCategory": "BusinessApplication",
+        "operatingSystem": "Windows 10, Windows 11 (64-bit)",
+        "softwareVersion": ver,
+        "inLanguage": "ko-KR",
+        "isAccessibleForFree": True,
+        "license": "https://spdx.org/licenses/MPL-2.0.html",
+        "url": f"{site}/office",
+        "downloadUrl": f"{site}/office#officeDownloadForm",
+        "screenshot": f"{site}/static/office/start-screen-{ver}.png",
+        "offers": {
+            "@type": "Offer",
+            "price": "0",
+            "priceCurrency": "KRW",
+            "availability": "https://schema.org/InStock",
+        },
+        "publisher": {"@type": "Organization", "name": "Welfarego", "url": f"{site}/"},
+        "featureList": [
+            "개인·일반 기업·소상공인·학교·사회복지시설 상업적 평생 무료",
+            "MS Word(.docx), Excel(.xlsx), PowerPoint(.pptx), PDF 편집·저장 호환",
+            "한국어 모던 리본 UI 기본 탑재 · 광고 및 클라우드 강제 전송 없음",
+            "기업·기관 소프트웨어 저작권 점검 대비 정품 라이선스 확인서 즉시 발급",
+        ],
+    }
+    office_faq_schema = {
+        "@type": "FAQPage",
+        "mainEntity": [
+            {
+                "@type": "Question",
+                "name": "정말 평생 무료인가요? 일반 영리 기업·소상공인·기관도 상업적 사용이 합법인가요?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "네, 100% 합법이며 평생 무료입니다. MPL-2.0 및 LGPLv3 오픈소스 라이선스는 개인, 일반 영리 기업, 소상공인, 학교, 비영리단체, 사회복지시설 구분 없이 무료 설치와 업무·상업적 사용을 공식 허용합니다.",
+                },
+            },
+            {
+                "@type": "Question",
+                "name": "회사·기관 내 PC가 여러 대인데 모두 설치해도 되나요?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "PC 대수 제한이 전혀 없습니다. 사무실·매장·교실·기관 내 모든 업무용 PC에 자유롭게 설치해 사용하실 수 있습니다.",
+                },
+            },
+            {
+                "@type": "Question",
+                "name": "작성한 문서가 외부 클라우드로 전송되지 않나요?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "전송되지 않습니다. 100% 로컬 PC에서만 동작하는 오프라인 오피스이므로 회사 기밀 문서나 고객·수급자 개인정보가 외부 서버로 유출될 우려가 없습니다.",
+                },
+            },
+        ],
+    }
     return render_template(
         "daycare/office.html",
         active="office",
-        page_crumb_name="사회복지시설 무료 오피스 다운로드",
+        page_crumb_name="무료 오피스 다운로드 (Welfarego OFFICE)",
         brand=brand,
         has_custom_exe=bool(custom_exe_url),
         has_custom_msi=bool(custom_msi_url),
         dl_err=(request.args.get("dl_err") or "").strip()[:120],
         cert_err=(request.args.get("cert_err") or "").strip()[:120],
+        extra_schemas=[office_schema, office_faq_schema],
     )
 
 
@@ -377,7 +436,7 @@ def office_license_certificate():
     if not ok_users:
         return redirect(f"/office?cert_err={quote(str(users_res))}#officeCertSection")
 
-    rep = (request.args.get("rep") or "").strip()[:40] or "시설장"
+    rep = (request.args.get("rep") or "").strip()[:40] or "대표자"
     user_count = int(users_res)
     is_testing = bool(current_app.config.get("TESTING"))
     cert_no = allocate_certificate_no(year=korea_today().year, sync_github=not is_testing)

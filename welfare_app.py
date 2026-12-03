@@ -14,6 +14,7 @@ from datetime import datetime, timedelta, timezone
 from flask import Flask, Response, current_app, jsonify, send_from_directory
 
 from workspace_tools import workspace_bp
+from software_pages import software_bp
 from rate_limit import enforce_request_rate_limit
 
 KST = timezone(timedelta(hours=9))
@@ -65,6 +66,7 @@ app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 86400
 app.before_request(enforce_request_rate_limit)
 app.register_blueprint(daycare_bp)
 app.register_blueprint(workspace_bp)
+app.register_blueprint(software_bp)
 
 
 def korea_today():
@@ -108,6 +110,9 @@ def sitemap():
     today = korea_today().isoformat()
     pages = [
         ("/", "1.0", "weekly"),
+        ("/office", "0.9", "weekly"),
+        ("/zip", "0.9", "weekly"),
+        ("/player", "0.9", "weekly"),
         ("/photo", "0.9", "weekly"),
         ("/video", "0.9", "weekly"),
         ("/design", "0.8", "monthly"),
@@ -118,7 +123,6 @@ def sitemap():
         ("/operations", "0.9", "weekly"),
         ("/tools", "0.9", "weekly"),
         ("/forms", "0.9", "weekly"),
-        ("/office", "0.8", "monthly"),
         ("/about", "0.4", "monthly"),
     ]
     items = [
