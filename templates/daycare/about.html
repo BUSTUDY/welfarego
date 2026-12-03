@@ -29,8 +29,8 @@
           <tr><td><strong><a href="/childcenter/evaluation" style="color:var(--gov-navy);text-decoration:underline;">지역아동센터 평가매뉴얼 (제5기)</a></strong></td><td><a href="https://icarevalue.or.kr" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline;">아동권리보장원 「제5기(2024~2026) 지역아동센터 평가사업 안내」</a> 및 지자체 지도점검(6개 지표) 반영 기준</td><td>4개 영역 17개 지표(100점) · 통과 70점</td></tr>
           <tr><td><strong><a href="/childcenter/operations" style="color:var(--gov-navy);text-decoration:underline;">지역아동센터 운영매뉴얼 · 서식 20종</a></strong></td><td><a href="https://www.icareinfo.go.kr" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline;">보건복지부 「2026년 지역아동센터 지원 사업안내」</a>, <a href="https://www.law.go.kr/%EB%B2%95%EB%A0%B9/%EC%95%84%EB%8F%99%EB%B3%B5%EC%A7%80%EB%B2%95" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline;">「아동복지법」 시행령 별표 14·15</a> 및 재무·회계 규칙</td><td>인건비·우선돌봄·10대 개정 · 서식 20종(HWPX·DOCX·XLSX)</td></tr>
           <tr><td><strong><a href="/office" style="color:var(--gov-navy);text-decoration:underline;">무료 오피스 다운로드 (Welfarego OFFICE)</a></strong></td><td>LibreOffice 공식 오픈소스(MPL-2.0 · LGPLv3 포함) 및 Welfarego OFFICE 오픈소스 구성·확장</td><td>개인·기업·기관 상업적 무료 · 6개월 정기 갱신</td></tr>
-          <tr><td><strong><a href="/zip" style="color:var(--gov-navy);text-decoration:underline;">무료 압축 프로그램 (Welfarego ZIP)</a></strong></td><td>공식 7-Zip x64 엔진(GNU LGPL-2.1+ · unRAR 해제 조항) 및 Welfarego ZIP(MPL-2.0)</td><td>개인·기업·기관 상업적 무료 · 광고 0% · 6개월 정기 갱신</td></tr>
-          <tr><td><strong><a href="/player" style="color:var(--gov-navy);text-decoration:underline;">무료 동영상 플레이어 (Welfarego PLAYER)</a></strong></td><td>공식 libmpv · FFmpeg(GNU GPL-2.0+ · LGPL-2.1+) 및 Welfarego PLAYER(GPL-2.0+)</td><td>개인·기업·기관 상업적 무료 · 광고 0% · 6개월 정기 갱신</td></tr>
+          <tr><td><strong><a href="/zip" style="color:var(--gov-navy);text-decoration:underline;">무료 압축 프로그램 (Welfarego ZIP)</a></strong></td><td>공식 7-Zip x64 엔진(GNU LGPL-2.1+ · unRAR 해제 조항) 및 Welfarego ZIP(MPL-2.0)</td><td>개인·기업·기관 상업적 무료 · 6개월 정기 갱신</td></tr>
+          <tr><td><strong><a href="/player" style="color:var(--gov-navy);text-decoration:underline;">무료 동영상 플레이어 (Welfarego PLAYER)</a></strong></td><td>공식 libmpv · FFmpeg(GNU GPL-2.0+ · LGPL-2.1+) 및 Welfarego PLAYER(GPL-2.0+)</td><td>개인·기업·기관 상업적 무료 · 6개월 정기 갱신</td></tr>
         </tbody>
       </table>
     </div>
@@ -43,7 +43,7 @@
 
   <section class="gov-card" id="privacy">
     <div class="gov-card-head">
-      <h2>{{ '2. 개인정보 보호 및 쿠키·광고 운영 안내' if (adsense and adsense.enabled) else '2. 개인정보 보호 및 무광고 정책' }}</h2>
+      <h2>{{ '2. 개인정보 보호 및 쿠키·광고 운영 안내' if (adsense and adsense.enabled) else '2. 개인정보 보호 및 로컬 저장 안내' }}</h2>
     </div>
     <ul style="margin:0;padding-left:20px;font-size:0.82rem;color:var(--gov-slate-700);line-height:1.8;">
       {% if adsense and adsense.enabled %}
@@ -51,7 +51,7 @@
       <li>무료 실무 도구·표준서식 및 무료 오피스 배포 유지를 위해 Google AdSense 광고가 게재될 수 있습니다. Google을 포함한 제3자 공급업체는 브라우저 쿠키(Cookie)를 사용하여 사용자의 이전 웹사이트 방문 기록을 바탕으로 광고를 게재합니다.</li>
       <li>사용자는 언제든지 <a href="https://adssettings.google.com" target="_blank" rel="noopener noreferrer" style="color:var(--gov-navy);text-decoration:underline;">Google 광고 설정(adssettings.google.com)</a> 또는 브라우저 쿠키 설정에서 맞춤형 광고를 직접 해제할 수 있습니다.</li>
       {% else %}
-      <li>본 포털은 <strong>회원가입·로그인·결제를 요구하지 않으며, 어떠한 광고 스크립트나 외부 방문 추적 코드도 포함하지 않습니다.</strong></li>
+      <li>본 포털은 <strong>회원가입·로그인·결제를 요구하지 않습니다.</strong></li>
       <li>평가매뉴얼 자가진단 점수, 서류 점검 체크, 실무 자동화 도구 입력값, 서식자료실에 입력한 기관명·기관기호는 사용자의 <strong>브라우저 로컬 저장소(localStorage)에만 저장</strong>되며 외부 서버에 보관되지 않습니다.</li>
       {% endif %}
       <li>브라우저를 바꾸거나 기록·캐시를 삭제하면 저장 자료가 사라질 수 있으므로, 화면 하단 또는 전체메뉴의 <strong>내 자료 백업</strong>에서 엑셀(.xlsx) 파일로 백업하고 다시 불러올 수 있습니다. 백업 파일은 사용자의 기기에서만 만들고 읽으며 서버로 전송되지 않습니다.</li>

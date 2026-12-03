@@ -66,7 +66,7 @@ def build_zip_og(icon_path: Path) -> None:
     draw.text((846, 256), "Welfarego ZIP", font=f_card_t, fill=(15, 23, 42))
     draw.text((844, 298), "Windows 10/11 64-bit", font=f_card_s, fill=(71, 85, 105))
     features = [
-        "✓ 광고 · 제휴 프로그램 0%",
+        "✓ 개인·기업·기관 상업적 무료",
         "✓ 알아서 풀기 · 한글 깨짐 복구",
         "✓ ZIP · 7Z · RAR · TAR · ISO",
         "✓ AES-256 암호 · 분할 압축",
@@ -80,9 +80,9 @@ def build_zip_og(icon_path: Path) -> None:
     # Left hero copy
     f_pill = font(20, True)
     w1 = draw_pill(draw, 72, 78, "기업 · 개인 · 기관 상업적 무료", (204, 251, 241), (17, 94, 89), f_pill)
-    draw_pill(draw, 72 + w1 + 14, 78, "무광고 오픈소스", (245, 158, 11), (15, 23, 42), f_pill)
+    draw_pill(draw, 72 + w1 + 14, 78, "7-Zip 오픈소스", (245, 158, 11), (15, 23, 42), f_pill)
 
-    draw.text((72, 152), "광고 없는 초경량", font=font(60, True), fill=(255, 255, 255))
+    draw.text((72, 152), "초경량 고속", font=font(60, True), fill=(255, 255, 255))
     draw.text((72, 228), "무료 압축 프로그램", font=font(60, True), fill=(153, 246, 228))
     draw.text((72, 326), "A사·B사 대신 가볍고 안전하게 — 7-Zip 엔진 기반", font=font(25, False), fill=(224, 242, 254))
     draw.text((72, 366), "탐색기 우클릭 알아서 풀기 · 압축 미리보기 · 정품 확인서 발급", font=font(23, False), fill=(204, 251, 241))
@@ -109,7 +109,7 @@ def build_player_og(icon_path: Path) -> None:
     draw.text((818, 256), "Welfarego PLAYER", font=font(26, True), fill=(255, 255, 255))
     draw.text((844, 296), "Windows 10/11 64-bit", font=font(19, False), fill=(165, 180, 252))
     features = [
-        "✓ 광고 · 종료 팝업 0%",
+        "✓ 개인·기업·기관 상업적 무료",
         "✓ 4K GPU 가속 초경량 재생",
         "✓ SMI·SRT 한글 자막 자동 복구",
         "✓ 볼륨 300% 증폭 · A-B 반복",
@@ -123,9 +123,9 @@ def build_player_og(icon_path: Path) -> None:
     # Left hero copy
     f_pill = font(20, True)
     w1 = draw_pill(draw, 72, 78, "기업 · 개인 · 기관 상업적 무료", (224, 231, 255), (49, 46, 129), f_pill)
-    draw_pill(draw, 72 + w1 + 14, 78, "무광고 초경량", (56, 189, 248), (15, 23, 42), f_pill)
+    draw_pill(draw, 72 + w1 + 14, 78, "4K GPU 초경량", (56, 189, 248), (15, 23, 42), f_pill)
 
-    draw.text((72, 152), "광고 없는 초경량", font=font(60, True), fill=(255, 255, 255))
+    draw.text((72, 152), "초경량 4K 고속", font=font(60, True), fill=(255, 255, 255))
     draw.text((72, 228), "무료 동영상 플레이어", font=font(60, True), fill=(165, 180, 252))
     draw.text((72, 326), "G사 플레이어 대신 빠르고 가볍게 — libmpv · FFmpeg 엔진", font=font(24, False), fill=(226, 232, 240))
     draw.text((72, 366), "MP4 · MKV · AVI · HEVC · AV1 · SMI 자막 · 300% 소리 증폭", font=font(22, False), fill=(199, 210, 254))
@@ -237,7 +237,7 @@ def build_zip_preview(icon_path: Path) -> None:
     # Bottom status bar
     draw.rectangle([26, h - 55, w - 26, h - 22], fill=(255, 255, 255))
     draw.line([26, h - 55, w - 26, h - 55], fill=(226, 232, 240), width=1)
-    draw.text((44, h - 46), "준비 완료 · 7-Zip 26.06 x64 엔진 · 광고 0% · 기업·개인·기관 상업적 무료", font=font(12.5, False), fill=(71, 85, 105))
+    draw.text((44, h - 46), "준비 완료 · 7-Zip 26.06 x64 엔진 · 기업·개인·기관 상업적 무료", font=font(12.5, False), fill=(71, 85, 105))
 
     SW_DIR.mkdir(parents=True, exist_ok=True)
     img.save(SW_DIR / "zip-preview-1.0.0.png", format="PNG")
@@ -285,7 +285,7 @@ def build_player_preview(icon_path: Path) -> None:
     # Centered crisp Korean subtitle overlay (SMI auto-recovered!)
     cdraw.rounded_rectangle([108, 412, 736, 494], radius=12, fill=(9, 13, 24))
     f_sub = font(21, True)
-    line1 = "광고와 코덱 오류 없이 4K 영상과 한글 자막(SMI·SRT)을"
+    line1 = "별도 코덱 설치 없이 4K 영상과 한글 자막(SMI·SRT)을"
     line2 = "가장 가볍고 선명하게 재생합니다."
     w1 = cdraw.textbbox((0, 0), line1, font=f_sub)[2]
     w2 = cdraw.textbbox((0, 0), line2, font=f_sub)[2]
@@ -370,7 +370,7 @@ def build_office_og(icon_path: Path) -> None:
     features = [
         "✓ 워드·엑셀·PPT·PDF 호환",
         "✓ 100% 한국어 모던 리본 UI",
-        "✓ 광고 0% · PC 대수 무제한",
+        "✓ 상업적 무료 · PC 대수 무제한",
         "✓ 오프라인 로컬 문서 보관",
         "✓ 정품 라이선스 확인서 발급",
     ]

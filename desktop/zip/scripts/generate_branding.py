@@ -131,7 +131,7 @@ def draw_wizard_images(icon_img: Image.Image) -> None:
     f1 = load_font(18)
     f2 = load_font(12)
     draw.text((22, 148), "Welfarego ZIP", font=f1, fill=(255, 255, 255))
-    draw.text((22, 178), "광고 없는 무료 압축", font=f2, fill=(204, 251, 241))
+    draw.text((22, 178), "초경량 무료 압축", font=f2, fill=(204, 251, 241))
     draw.text((22, 198), "기업·개인 상업적 무료", font=f2, fill=(204, 251, 241))
     wiz.save(WIZARD_DIR / "WizardImage.bmp", format="BMP")
 

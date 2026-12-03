@@ -144,7 +144,7 @@ namespace Welfarego.Zip
             };
             txtArchiveMeta = new TextBlock
             {
-                Text = "ZIP · 7Z · RAR · TAR · GZ · XZ · ISO 지원 · 광고 없는 무료 압축 프로그램",
+                Text = "ZIP · 7Z · RAR · TAR · GZ · XZ · ISO 지원 · 초경량 무료 압축 프로그램",
                 FontSize = 11.5,
                 Foreground = new SolidColorBrush(Color.FromRgb(71, 85, 105)),
                 Margin = new Thickness(0, 2, 0, 0)
@@ -345,7 +345,7 @@ namespace Welfarego.Zip
             };
             txtStatus = new TextBlock
             {
-                Text = "준비 완료 · 7-Zip 26.06 x64 엔진 · 광고 없음 · 개인·기업·기관 상업적 무료 (6개월 정기 갱신)",
+                Text = "준비 완료 · 7-Zip 26.06 x64 엔진 · 개인·기업·기관 상업적 무료 (6개월 정기 갱신)",
                 FontSize = 11.5,
                 Foreground = new SolidColorBrush(Color.FromRgb(71, 85, 105))
             };

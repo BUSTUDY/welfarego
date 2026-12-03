@@ -1,8 +1,8 @@
 {% extends 'daycare/base.html' %}
-{% block title %}무료 오피스 다운로드 — 광고 없는 기업용·개인용 상업적 무료 오피스 (Welfarego OFFICE) | 웰페어고{% endblock %}
+{% block title %}무료 오피스 다운로드 — 기업용·개인용 상업적 무료 오피스 (Welfarego OFFICE) | 웰페어고{% endblock %}
 {% block description %}개인·일반 기업·소상공인·학교·사회복지시설 누구나 상용 오피스 구독 비용과 저작권 단속 걱정 없이 무료로 쓰는 오픈소스 오피스(Welfarego OFFICE, MPL-2.0). 워드·엑셀·파워포인트·PDF 호환, 한국어 모던 리본 UI, 6개월 정기 무료 갱신, 정품 라이선스 확인서 즉시 발급.{% endblock %}
 {% block og_title %}무료 오피스 다운로드 — 기업·개인 상업적 무료 오피스 (Welfarego OFFICE) | 웰페어고{% endblock %}
-{% block og_description %}MS 워드(.docx)·엑셀(.xlsx)·파워포인트(.pptx)·PDF 호환 무광고 무료 오피스. 기업·소상공인·개인·기관 누구나 PC 대수 제한 없이 무료 설치 및 정품 라이선스 확인서 발급.{% endblock %}
+{% block og_description %}MS 워드(.docx)·엑셀(.xlsx)·파워포인트(.pptx)·PDF 호환 무료 오피스. 기업·소상공인·개인·기관 누구나 PC 대수 제한 없이 무료 설치 및 정품 라이선스 확인서 발급.{% endblock %}
 {% block og_image %}{{ site_base }}/static/og/welfarego-office-2026.png{% endblock %}
 {% block og_image_alt %}Welfarego OFFICE — 기업·개인·기관 상업적 무료 오피스{% endblock %}
 
@@ -21,7 +21,7 @@
         <p>
           매년 수십만 원씩 드는 상용 오피스 구독·구매 비용이 부담스러운 일반 기업, 소상공인, 개인사업자, 학교, 비영리단체 및 사회복지시설까지 누구나 무료로 사용할 수 있습니다.
           <strong>Welfarego OFFICE {{ brand.package_version }}</strong>(LibreOffice {{ brand.upstream_engine_version }} 공식 오픈소스 · MPL-2.0/LGPLv3 기반)는
-          MS Word(<code>.docx</code>), Excel(<code>.xlsx</code>), PowerPoint(<code>.pptx</code>), PDF 문서를 광고·구독·저작권 단속 걱정 없이
+          MS Word(<code>.docx</code>), Excel(<code>.xlsx</code>), PowerPoint(<code>.pptx</code>), PDF 문서를 구독·저작권 단속 걱정 없이
           모든 업무·개인 PC에서 무료로 편집·인쇄할 수 있습니다.
         </p>
         <form id="officeDownloadForm" action="/office/download/setup" method="get" class="office-dl-form" novalidate style="margin-top:16px;background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.24);border-radius:8px;padding:12px;">
@@ -170,7 +170,7 @@
       <ol style="margin:0;padding-left:20px;font-size:0.8rem;color:var(--gov-slate-700);line-height:1.75;">
         <li><strong>모던 리본 탭 기본 내장:</strong> 설치 즉시 MS 오피스와 같은 상단 탭형 리본 메뉴(<code>Tabbed</code>)와 깔끔한 벡터 아이콘이 자동 적용됩니다.</li>
         <li><strong>기본 저장을 DOCX·XLSX로 고정:</strong> <code>도구 → 옵션 → 불러오기/저장 → 일반</code>에서 문서 기본 저장을 <code>Word 2010–365 (.docx)</code>, 스프레드시트를 <code>Excel 2010–365 (.xlsx)</code>로 설정하세요.</li>
-        <li><strong>함께 쓰면 좋은 무료 PC 유틸리티:</strong> 광고 없는 무료 압축 프로그램 <a href="/zip" style="color:var(--gov-navy);font-weight:700;text-decoration:underline;">Welfarego ZIP</a>과 초경량 동영상 플레이어 <a href="/player" style="color:var(--gov-navy);font-weight:700;text-decoration:underline;">Welfarego PLAYER</a>도 모두 무료로 설치할 수 있습니다.</li>
+        <li><strong>함께 쓰면 좋은 무료 PC 유틸리티:</strong> 초경량 무료 압축 프로그램 <a href="/zip" style="color:var(--gov-navy);font-weight:700;text-decoration:underline;">Welfarego ZIP</a>과 초경량 동영상 플레이어 <a href="/player" style="color:var(--gov-navy);font-weight:700;text-decoration:underline;">Welfarego PLAYER</a>도 모두 무료로 설치할 수 있습니다.</li>
       </ol>
     </div>
 
@@ -208,11 +208,11 @@
     </div>
   </section>
 
-  <!-- 웰페어고 광고 없는 무료 PC 프로그램 3종 세트 -->
+  <!-- 웰페어고 무료 PC 프로그램 3종 세트 -->
   <section class="gov-card">
     <div class="gov-card-head">
       <div>
-        <h2>웰페어고 광고 없는 무료 PC 프로그램 3종 세트</h2>
+        <h2>웰페어고 무료 PC 프로그램 3종 세트</h2>
         <p class="gov-card-sub">오피스·압축·동영상 플레이어까지 개인·기업·기관 누구나 상업적 무료로 설치할 수 있습니다. (6개월마다 최신 무료 버전 갱신)</p>
       </div>
     </div>
@@ -223,7 +223,7 @@
       </a>
       <a href="/zip" class="gov-card" style="text-decoration:none;">
         <strong style="display:block;color:#0f766e;margin-bottom:4px;">Welfarego ZIP · 무료 압축 프로그램</strong>
-        <span style="font-size:0.78rem;color:var(--gov-slate-600);">A사·B사 대체 · 알아서 풀기 · 한글 깨짐 복구 · 광고 0% (.exe)</span>
+        <span style="font-size:0.78rem;color:var(--gov-slate-600);">A사·B사 대체 · 알아서 풀기 · 한글 깨짐 복구 · 7-Zip 엔진 (.exe)</span>
       </a>
       <a href="/player" class="gov-card" style="text-decoration:none;">
         <strong style="display:block;color:#4f46e5;margin-bottom:4px;">Welfarego PLAYER · 무료 동영상 플레이어</strong>
