@@ -1,0 +1,98 @@
+{% extends 'childcenter/base.html' %}
+{% block title %}2026 지역아동센터 최신 표준 서식자료실 (20종 무료 다운로드) | 웰페어고{% endblock %}
+{% block description %}아동권리보장원 제5기 평가와 보건복지부 2026년 지역아동센터 지원 사업안내 필수 표준서식 20종을 센터명·시설신고번호 자동 기입 후 한글(HWPX), 워드(DOCX), 엑셀(XLSX), A4 인쇄, 전체 ZIP으로 무료 다운로드하세요.{% endblock %}
+{% block og_title %}2026 지역아동센터 최신 표준 서식자료실 (20종 무료) | 웰페어고{% endblock %}
+{% block og_description %}2026 지역아동센터 필수 운영·평가 표준서식 20종을 센터명 자동 기입 후 HWPX·DOCX·XLSX·ZIP으로 무료 다운로드하세요.{% endblock %}
+
+{% block content %}
+<div class="stack-md" id="ccFormsApp">
+  <div class="gov-breadcrumb"><a href="/">포털 메인</a><span>&rsaquo;</span><a href="/childcenter">지역아동센터 홈</a><span>&rsaquo;</span><strong>최신 서식자료실 (20종)</strong></div>
+
+  <section class="gov-page-banner">
+    <div>
+      <div class="tag-row" style="margin-bottom:5px;">
+        <span class="tag tag-solid">한컴오피스 한글(HWPX) 전 20종 지원</span>
+        <span class="tag tag-navy">DOCX · XLSX · 바로 인쇄 · 전체 ZIP</span>
+        <span class="tag tag-ok">회원가입 없이 100% 무료</span>
+      </div>
+      <h1>2026 지역아동센터 최신 표준 서식자료실 (20종)</h1>
+      <p>아동 입소·돌봄특례·개인정보·개별아동지원계획·프로그램 평가·학대금지서약서·석면/안전점검·비품관리·후원자 통보까지 <strong>20종 모든 서식을 센터명이 자동 기입된 한글(.hwpx)·워드(.docx)·엑셀(.xlsx)</strong>로 내려받을 수 있습니다.</p>
+    </div>
+    <a id="ccBundleZipBtn" class="btn btn-primary" href="/childcenter/forms/bundle.zip">20종 전체 한 번에 받기 (.ZIP / 60개 파일 포함)</a>
+  </section>
+
+  <!-- 센터명 자동 기입 바 -->
+  <section class="gov-card">
+    <div class="org-bar">
+      <div class="field">
+        <label for="ccFormsOrgName">우리 센터명 (입력하면 한글·워드·엑셀·인쇄 서식에 자동 기입됩니다)</label>
+        <input id="ccFormsOrgName" type="text" class="gov-input" maxlength="80" placeholder="예: 희망지역아동센터">
+      </div>
+      <div class="field">
+        <label for="ccFormsOrgCode">시설신고번호 (선택)</label>
+        <input id="ccFormsOrgCode" type="text" class="gov-input" maxlength="40" placeholder="예: 제2026-0012호">
+      </div>
+      <div style="display:flex;gap:6px;">
+        <button type="button" id="btnCcApplyOrg" class="btn btn-primary">서식에 반영</button>
+        <button type="button" id="btnCcClearOrg" class="btn">초기화</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 검색 및 카테고리 필터 -->
+  <section class="gov-card plain">
+    <div class="search-wrap">
+      <label for="ccFormsSearch" class="sr-only">서식 검색</label>
+      <input id="ccFormsSearch" type="search" class="gov-input" placeholder="서식명, 제5기 지표, 키워드 검색 (예: 학대금지, 돌봄특례, 개별아동지원계획, 석면, 보존식, 후원금, 비품)">
+    </div>
+    <div class="chip-bar" id="ccFormsCatTabs">
+      <span style="font-size:0.75rem;font-weight:700;color:var(--gov-slate-600);margin-right:4px;">분류:</span>
+      <button type="button" data-fcat="ALL" class="chip-btn active">전체 ({{ forms|length }})</button>
+      {% for cat in categories %}
+      <button type="button" data-fcat="{{ cat }}" class="chip-btn">{{ cat }}</button>
+      {% endfor %}
+      <span class="chip-count" id="ccFormsResultCount">표시 중 {{ forms|length }}종</span>
+    </div>
+  </section>
+
+  <!-- 서식 카드 그리드 -->
+  <section id="ccFormsGrid" class="grid-2">
+    {% for f in forms %}
+    <article class="form-card" data-fcat="{{ f.category }}" data-fsearch="{{ (f.no ~ ' ' ~ f.title ~ ' ' ~ f.summary ~ ' ' ~ f.code_badge ~ ' ' ~ f.eval_badge ~ ' ' ~ (f.checkpoints|join(' ')))|lower }}">
+      <div class="tag-row">
+        <span class="tag tag-solid">{{ f.code_badge }}</span>
+        <a class="tag tag-navy tag-link" href="{{ f.eval_url }}">{{ f.eval_badge }} &rsaquo;</a>
+        <span class="tag tag-slate">{{ f.category }}</span>
+      </div>
+      <h3>{{ f.no }}. {{ f.title }}</h3>
+      <p class="summary">{{ f.summary }}</p>
+      <ul class="form-checks">
+        {% for cp in f.checkpoints %}
+        <li>{{ cp }}</li>
+        {% endfor %}
+      </ul>
+      <div class="form-actions">
+        <a class="btn btn-sm btn-primary cc-form-dl" data-base="/childcenter/forms/{{ f.slug }}.hwpx" href="/childcenter/forms/{{ f.slug }}.hwpx">한글(HWPX) 다운</a>
+        <a class="btn btn-sm btn-soft cc-form-dl" data-base="/childcenter/forms/{{ f.slug }}.docx" href="/childcenter/forms/{{ f.slug }}.docx">워드(DOCX)</a>
+        <a class="btn btn-sm btn-soft cc-form-dl" data-base="/childcenter/forms/{{ f.slug }}.xlsx" href="/childcenter/forms/{{ f.slug }}.xlsx">엑셀(XLSX)</a>
+        <a class="btn btn-sm cc-form-dl" data-base="/childcenter/forms/{{ f.slug }}/print" href="/childcenter/forms/{{ f.slug }}/print" target="_blank" rel="noopener noreferrer">미리보기·인쇄</a>
+      </div>
+      <div class="form-ref-links">
+        <a class="btn btn-xs btn-soft" href="{{ f.eval_url }}">{{ f.eval_label }} &rsaquo;</a>
+        <a class="btn btn-xs" href="{{ f.gov_url }}" target="_blank" rel="noopener noreferrer">{{ f.gov_label }} &rsaquo;</a>
+      </div>
+    </article>
+    {% endfor %}
+  </section>
+
+  <!-- 무료 오피스 연계 안내 배너 -->
+  <section class="gov-banner-navy" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;">
+    <div>
+      <span class="tag" style="background:rgba(255,255,255,0.16);color:#fff;">한글(HWPX) · DOCX · XLSX 지원 · 상업적 무료</span>
+      <h2 style="font-size:1.1rem;color:#fff;margin-top:6px;">한컴오피스가 있는 PC는 한글(HWPX)로, 없는 PC는 무료 오피스(DOCX·XLSX)로 바로 편집하세요!</h2>
+      <p style="margin-top:4px;">지역아동센터가 소프트웨어 비용과 저작권 단속 걱정 없이 서식을 편집·인쇄할 수 있도록 무료 오피스(Welfarego OFFICE)도 함께 배포하고 있습니다.</p>
+    </div>
+    <a class="btn btn-white" href="/office">무료 오피스 다운받기 &rsaquo;</a>
+  </section>
+</div>
+{% endblock %}

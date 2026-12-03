@@ -2287,3 +2287,123 @@ html.bk-open { overflow: hidden; }
   .office-dl-grid { grid-template-columns: 1fr !important; }
 }
 
+/* =========================================================
+   지역아동센터 실무 포털 ([data-portal="childcenter"]) 에메랄드-틸 테마
+   ========================================================= */
+html[data-portal="childcenter"] {
+  --gov-navy: #0f766e;
+  --gov-navy-hover: #0b5c56;
+  --gov-blue: #14b8a6;
+  --gov-blue-mid: #0d9488;
+  --gov-tint: #ecfdf5;
+  --gov-tint-line: #a7f3d0;
+  --gov-tint-soft: #f0fdfa;
+  --bg-tint: #f0fdfa;
+  --bn-a: #d1fae5;
+  --bn-b: #fef3c7;
+  --bn-c: #e0f2fe;
+  --navy-banner: #0f5f59;
+}
+html[data-portal="childcenter"][data-theme="dark"] {
+  --gov-navy: #2dd4bf;
+  --gov-navy-hover: #5eead4;
+  --gov-blue: #2dd4bf;
+  --gov-tint: #132c29;
+  --gov-tint-line: #1f4d47;
+  --gov-tint-soft: #112422;
+  --bg-tint: #112422;
+  --bn-a: #122c28;
+  --bn-b: #2b2314;
+  --bn-c: #142536;
+  --navy-banner: #0f3d39;
+}
+html[data-portal="childcenter"][data-theme="dark"] .gov-page-banner {
+  background: #122826;
+}
+html[data-portal="childcenter"][data-theme="dark"] .drawer-main button.is-on {
+  background: #132c29;
+}
+@media print {
+  body.print-cc-ratio .print-only-header,
+  body.print-cc-meals .print-only-header,
+  body.print-cc-shuttle .print-only-header {
+    display: block !important;
+    border-bottom: 2px solid #111827;
+    padding-bottom: 10px;
+    margin-bottom: 14px;
+  }
+  body.print-cc-ratio .print-only-header h1,
+  body.print-cc-meals .print-only-header h1,
+  body.print-cc-shuttle .print-only-header h1 {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: #111827 !important;
+  }
+  body.print-cc-ratio .print-only-header p,
+  body.print-cc-meals .print-only-header p,
+  body.print-cc-shuttle .print-only-header p {
+    font-size: 0.82rem;
+    color: #374151 !important;
+    margin-top: 4px;
+  }
+  body.print-cc-shuttle .print-sign-box {
+    display: flex !important;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: 22px;
+    padding-top: 12px;
+    border-top: 1px solid #9ca3af;
+    font-size: 0.85rem;
+    font-weight: 700;
+  }
+  body.print-cc-shuttle .gov-table-wrap { overflow: visible !important; }
+  body.print-cc-shuttle .tbl-in,
+  body.print-cc-meals .gov-input {
+    border: 0 !important;
+    padding: 0 !important;
+    min-height: 0 !important;
+    background: transparent !important;
+    color: #111827 !important;
+  }
+  body.print-cc-meals .cal-split-layout {
+    grid-template-columns: 1.15fr 0.85fr !important;
+    gap: 14px !important;
+  }
+  body.print-cc-meals .cal-cell {
+    min-height: 56px !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  body.print-cc-record #tooltab-record > .gov-card { display: none !important; }
+  body.print-cc-record .rec-print-area { display: block !important; }
+  body.print-cc-record .rec-print-area .print-only-header {
+    display: block !important;
+    border-bottom: 2px solid #111827;
+    padding-bottom: 10px;
+    margin-bottom: 14px;
+  }
+  body.print-cc-record .rec-print-area .print-only-header h1 { font-size: 1.25rem; font-weight: 800; color: #111827 !important; }
+  body.print-cc-record .rec-print-area .print-only-header p { font-size: 0.82rem; color: #374151 !important; margin-top: 4px; }
+  body.print-cc-record .rec-print-area .rec-print-body {
+    min-height: 220px;
+    padding: 14px 16px;
+    border: 1px solid #9ca3af;
+    font-size: 0.95rem;
+    line-height: 1.9;
+    color: #111827 !important;
+    white-space: pre-wrap;
+    word-break: keep-all;
+  }
+  body.print-cc-record .rec-print-area .print-sign-box {
+    display: flex !important;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: 22px;
+    padding-top: 12px;
+    border-top: 1px solid #9ca3af;
+    font-size: 0.85rem;
+    font-weight: 700;
+  }
+}
+
+

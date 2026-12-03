@@ -19,13 +19,19 @@
 
   // 백업 대상. 글자 크기·화면 테마 같은 표시 설정은 제외한다.
   const ITEMS = [
-    { key: 'daycare_eval_2026_state_v1', label: '평가매뉴얼 자가진단·서류점검·일정·면담' },
-    { key: 'welfarego.daycare.org.v1', label: '기관명·기관기호' },
-    { key: 'welfarego.daycare.staffsim.v1', label: '인력배치·가산 시뮬레이터' },
-    { key: 'welfarego.daycare.worktime.v1', label: '월 기준시간·근무표' },
-    { key: 'welfarego.daycare.records.v1', label: '기록 문안 보관함' },
-    { key: 'welfarego.daycare.calendar.v1', label: '월간 이용달력' },
-    { key: 'welfarego.daycare.shuttle.v1', label: '차량 송영 운행일지' },
+    { key: 'daycare_eval_2026_state_v1', label: '주·야간보호 평가 자가진단·서류점검·일정·면담' },
+    { key: 'welfarego.daycare.org.v1', label: '주·야간보호 기관명·기관기호' },
+    { key: 'welfarego.daycare.staffsim.v1', label: '주·야간보호 인력배치·가산 시뮬레이터' },
+    { key: 'welfarego.daycare.worktime.v1', label: '주·야간보호 월 기준시간·근무표' },
+    { key: 'welfarego.daycare.records.v1', label: '주·야간보호 기록 문안 보관함' },
+    { key: 'welfarego.daycare.calendar.v1', label: '주·야간보호 월간 이용달력' },
+    { key: 'welfarego.daycare.shuttle.v1', label: '주·야간보호 차량 송영 운행일지' },
+    { key: 'childcenter_eval_2026_state_v1', label: '지역아동센터 제5기 평가 자가진단·서류점검·일정·면담' },
+    { key: 'welfarego.childcenter.org.v1', label: '지역아동센터 센터명·시설신고번호' },
+    { key: 'welfarego.childcenter.ratio.v1', label: '지역아동센터 우선돌봄·법정인력·면적 점검' },
+    { key: 'welfarego.childcenter.records.v1', label: '지역아동센터 아동 관찰·상담·프로그램 보관함' },
+    { key: 'welfarego.childcenter.meals.v1', label: '지역아동센터 월간 급식일정·급식비 정산' },
+    { key: 'welfarego.childcenter.shuttle.v1', label: '지역아동센터 안전한 귀가·통학버스 일지' },
   ];
   const ITEM_BY_KEY = new Map(ITEMS.map(it => [it.key, it]));
 

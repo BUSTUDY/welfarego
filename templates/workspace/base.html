@@ -14,7 +14,7 @@
   <meta property="og:title" content="{{ title }} | 웰페어고"><meta property="og:description" content="{{ description }}">
   <meta property="og:url" content="{{ site_base }}{{ request.path }}"><meta property="og:image" content="{{ site_base }}/static/og/welfarego-2026.png">
   <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
-  <link rel="icon" href="/static/portal/favicon.svg"><link rel="stylesheet" href="/static/workspace/workspace.css?v=3">
+  <link rel="icon" href="/static/portal/favicon.svg"><link rel="stylesheet" href="/static/workspace/workspace.css?v=4">
   {% block extra_head %}{% endblock %}
   <script type="application/ld+json" id="ld">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","name":"웰페어고","url":{{ (site_base + '/')|tojson }}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"웰페어고","item":{{ (site_base + '/')|tojson }}}{% if request.path != '/' %},{"@type":"ListItem","position":2,"name":{{ title|tojson }},"item":{{ (site_base + request.path)|tojson }}}{% endif %}]}]}</script>
 </head>
@@ -22,7 +22,7 @@
 <a class="skip" href="#main">본문 바로가기</a>
 <header class="top"><div class="wrap top-inner">
 <a class="brand" href="/" aria-label="웰페어고 홈"><img src="/static/portal/favicon.svg" width="38" height="38" alt="">웰페어고</a>
-<nav aria-label="서비스 메뉴">{% for path,label in [('/office','오피스'),('/zip','무료 압축'),('/player','동영상 플레이어'),('/photo','사진 편집'),('/video','영상 편집'),('/design','고급 디자인'),('/writer','한글 문서'),('/convert','파일 변환'),('/daycare','시설 매뉴얼')] %}
+<nav aria-label="서비스 메뉴">{% for path,label in [('/office','오피스'),('/zip','무료 압축'),('/player','동영상 플레이어'),('/photo','사진 편집'),('/video','영상 편집'),('/design','고급 디자인'),('/writer','한글 문서'),('/convert','파일 변환'),('/daycare','주·야간보호'),('/childcenter','지역아동센터')] %}
 <a href="{{ path }}"{% if request.path == path %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>
 </div></header>
 <main class="{% block main_class %}wrap stage{% endblock %}" id="main">{% block main %}{% endblock %}</main>
