@@ -300,6 +300,14 @@ p {
   background: #e6efff;
   color: #2455a2;
 }
+.zip .appicon {
+  background: #ccfbf1;
+  color: #0f766e;
+}
+.player .appicon {
+  background: #e0e7ff;
+  color: #4338ca;
+}
 .convert .appicon {
   background: #e0f2ed;
   color: #146750;

@@ -131,32 +131,32 @@ def allocate_certificate_no(year: int | None = None, sync_github: bool = True) -
 
 
 def validate_org_name(raw_org: str | None) -> tuple[bool, str]:
-    """기관명 유효성을 검사하여 (통과 여부, 정제된 기관명 또는 오류 메시지)를 반환한다."""
+    """회사·기관명 유효성을 검사하여 (통과 여부, 정제된 명칭 또는 오류 메시지)를 반환한다."""
     cleaned = re.sub(r"\s+", " ", (raw_org or "").strip())
     if not cleaned:
-        return False, "기관명을 입력해 주세요. (예: 행복주·야간보호센터)"
+        return False, "회사·기관명(또는 단체명)을 입력해 주세요. (예: ㈜한빛테크, 행복주·야간보호센터)"
 
     compact = cleaned.replace(" ", "")
     if len(compact) < 3:
-        return False, "기관명은 공백 제외 3글자 이상 정확히 입력해 주세요."
+        return False, "회사·기관명은 공백 제외 3글자 이상 정확히 입력해 주세요."
     if len(cleaned) > 60:
-        return False, "기관명은 60자 이내로 입력해 주세요."
+        return False, "회사·기관명은 60자 이내로 입력해 주세요."
     if _JAMO_RE.search(cleaned):
-        return False, "자음·모음 나열(예: ㅁㄴㅇㄹ, ㅋㅋㅋ)은 사용할 수 없습니다. 정확한 한글 기관명을 입력해 주세요."
+        return False, "자음·모음 나열(예: ㅁㄴㅇㄹ, ㅋㅋㅋ)은 사용할 수 없습니다. 정확한 한글 명칭을 입력해 주세요."
     if not _ALLOWED_CHARS_RE.match(cleaned):
-        return False, "기관명에 사용할 수 없는 특수문자가 포함되어 있습니다."
+        return False, "사용할 수 없는 특수문자가 포함되어 있습니다."
     if _REPEAT3_RE.search(compact):
-        return False, "같은 글자가 3회 이상 반복된 기관명은 사용할 수 없습니다."
+        return False, "같은 글자가 3회 이상 반복된 명칭은 사용할 수 없습니다."
 
     hangul_chars = _HANGUL_SYLLABLE_RE.findall(cleaned)
     if len(hangul_chars) < 2:
-        return False, "영문·숫자 나열 대신 실제 한글 기관명(완성형 한글 2글자 이상 포함)을 입력해 주세요."
+        return False, "영문·숫자 나열 대신 실제 한글 명칭(완성형 한글 2글자 이상 포함)을 입력해 주세요."
     if len(set(hangul_chars)) < 2:
-        return False, "의미 없는 반복 한글 대신 실제 기관명을 입력해 주세요."
+        return False, "의미 없는 반복 한글 대신 실제 회사·기관명을 입력해 주세요."
 
     lowered_compact = compact.lower()
     if lowered_compact in _DUMMY_ORG_WORDS or _ASCII_MASH_RE.search(lowered_compact):
-        return False, "테스트·임시 문구 대신 실제 사용하시는 기관명을 입력해 주세요."
+        return False, "테스트·임시 문구 대신 실제 사용하시는 회사·기관명을 입력해 주세요."
 
     return True, cleaned
 
@@ -299,3 +299,46 @@ def record_license_certificate(
         row,
         f"log(certificate): {cert_no} {org_name} ({user_count}명)",
     )
+
+
+SOFTWARE_DOWNLOAD_CSV_PATH = "logs/software_downloads.csv"
+SOFTWARE_DOWNLOAD_CSV_HEADER = ["일시(KST)", "프로그램", "구분", "회사·기관명", "사용인원(명)", "버전"]
+
+SOFTWARE_CERT_CSV_PATH = "logs/software_certificates.csv"
+SOFTWARE_CERT_CSV_HEADER = ["발급확인번호", "일시(KST)", "프로그램", "회사·기관명", "대표자", "설치인원(명)", "버전"]
+
+
+def record_software_download(
+    product: str,
+    org_name: str,
+    user_count: int,
+    version: str,
+    fmt: str = "exe",
+) -> None:
+    now_kst = datetime.now(KST).strftime("%Y-%m-%d %H:%M:%S")
+    row = [now_kst, product, fmt.upper(), org_name, user_count, version]
+    _dispatch_log(
+        SOFTWARE_DOWNLOAD_CSV_PATH,
+        SOFTWARE_DOWNLOAD_CSV_HEADER,
+        row,
+        f"log({product.lower()}-download): {org_name} ({user_count}명)",
+    )
+
+
+def record_software_certificate(
+    product: str,
+    cert_no: str,
+    org_name: str,
+    rep_name: str,
+    user_count: int,
+    version: str,
+) -> None:
+    now_kst = datetime.now(KST).strftime("%Y-%m-%d %H:%M:%S")
+    row = [cert_no, now_kst, product, org_name, rep_name, user_count, version]
+    _dispatch_log(
+        SOFTWARE_CERT_CSV_PATH,
+        SOFTWARE_CERT_CSV_HEADER,
+        row,
+        f"log({product.lower()}-cert): {cert_no} {org_name} ({user_count}명)",
+    )
+

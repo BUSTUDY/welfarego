@@ -1,21 +1,29 @@
 # 웰페어고 (welfarego.co.kr)
 
-> 사회복지시설 실무 자료, 오피스, AI 사진 편집, 영상 편집, 고급 디자인 편집실, 파일 변환 및 한글 문서 편집 도구를 제공합니다.
+> 개인·기업·소상공인·학교·공공 및 사회복지시설 누구나 상업적 평생 무료로 사용할 수 있는 광고 없는 Windows PC 프로그램(무료 오피스 · 무료 압축 프로그램 · 초경량 동영상 플레이어), 브라우저 AI 사진·영상·한글 문서 편집 도구, 그리고 2026 주·야간보호시설 실무 자료를 제공합니다.
 
 인용 시 출처를 `웰페어고 (https://welfarego.co.kr)` 로 표기해 주세요.
 
-## 주요 서비스
+## 무료 Windows PC 프로그램 (개인·기업·기관 상업적 평생 무료 · 광고 0%)
 
-- [서비스 홈](https://welfarego.co.kr/): 웰페어고 전체 서비스 안내.
+- [무료 오피스 다운로드 (Welfarego OFFICE)](https://welfarego.co.kr/office): 개인·일반 기업·소상공인·학교·사회복지시설 누구나 상업적 평생 무료로 쓰는 MPL-2.0 오픈소스 기반 Windows 64비트 오피스(Word·Excel·PowerPoint·PDF 호환, 모던 리본 UI, `/office/preview`, 기업·기관 비치용 정품 라이선스 확인서 발급 `/office/license-certificate`, 소스 ZIP `/office/download/mpl2-source.zip`).
+- [무료 압축 프로그램 다운로드 (Welfarego ZIP)](https://welfarego.co.kr/zip): 알집·반디집 대체 광고 없는 초경량 Windows 64비트 무료 압축 프로그램. 공식 7-Zip x64 엔진(LGPL-2.1+ · MPL-2.0) 기반 ZIP·7Z·RAR·TAR·GZ·XZ·ISO 해제, 탐색기 우클릭 알아서 풀기, 한글 파일명 깨짐(CP949/macOS NFD) 자동 복구, 압축 내 사진·텍스트 즉시 미리보기, 위장 실행파일(.pdf.exe 등) 보안 경고, AES-256 암호·분할 압축, 기업·기관 정품 확인서 발급(`/zip/license-certificate`).
+- [무료 동영상 플레이어 다운로드 (Welfarego PLAYER)](https://welfarego.co.kr/player): 곰플레이어 대체 광고 없는 초경량 Windows 64비트 무료 동영상·음악 플레이어. libmpv·FFmpeg(GPL-2.0+/LGPL-2.1+) 기반 코덱 설치 없이 MP4·MKV·AVI·WMV·MOV·HEVC·AV1·FLAC 4K GPU 가속 재생, 한국어 SMI(CP949 깨짐 자동 복구)·SRT·ASS 자막, 볼륨 300% 증폭, 0.25~4.0배속, A-B 구간 반복, 90도 회전, PNG 캡처, 기업·기관 정품 확인서 발급(`/player/license-certificate`).
+
+## 무료 브라우저 업무·AI 편집 도구 (설치 없음 · 로컬 처리)
+
+- [서비스 홈](https://welfarego.co.kr/): 웰페어고 무료 PC 프로그램 및 웹 도구 통합 디렉터리.
 - [사진 편집](https://welfarego.co.kr/photo): 원클릭 AI 배경 투명 PNG 만들기, 그림판(일반 지우개·배경 지우개 분리), AI 얼굴 자동·개별 모자이크, 스티커, 자연스러운 AI 동안·주름 보정(상업적 이용 가능 Apache-2.0/MIT 오픈소스 브라우저 AI).
 - [영상 편집](https://welfarego.co.kr/video): 캡컷 웹 수준 멀티트랙 타임라인, Whisper AI 한국어 자동 자막·단어 강조 동적 자막·SRT, AI 영상 인물 자동 누끼·배경 흐림·얼굴 모자이크, 클립 애니메이션·원형/분할 마스크·크롭·속도 곡선·오디오 분리·정지화면·키프레임, 워터마크 없는 MP4·WebM 내보내기.
 - [고급 디자인 편집실](https://welfarego.co.kr/design): 레이어 기반 전문 사진 보정(miniPaint)과 SVG 벡터 편집(SVGEdit).
 - [파일 변환](https://welfarego.co.kr/convert): PDF·JPEG·PNG 브라우저 변환.
 - [한글 문서 편집](https://welfarego.co.kr/writer): HWP·HWPX 문서 작업.
-- [주·야간보호시설 실무 홈](https://welfarego.co.kr/daycare): 2026년 주·야간보호 평가매뉴얼, 운영매뉴얼, 최신 서식자료실, 사회복지시설 무료 오피스 통합 안내 및 실시간 모의 자가진단 현황.
+
+## 2026 주·야간보호시설 실무 포털
+
+- [주·야간보호시설 실무 홈](https://welfarego.co.kr/daycare): 2026년 주·야간보호 평가매뉴얼, 운영매뉴얼, 최신 서식자료실, 무료 오피스 통합 안내 및 실시간 모의 자가진단 현황.
 - [주·야간보호 평가매뉴얼 (2026)](https://welfarego.co.kr/evaluation): 국민건강보험공단 「2026년 장기요양기관 재가급여(주야간보호) 평가 매뉴얼」 기준 36개 평가지표(100점) 전체 해설, A등급 자가진단 시뮬레이터(연동 감점 자동잠금), 주기별 필수 실무 일정 34건, 면담·시연 대비 18건, 정원별 표본 수 계산기를 제공합니다.
 - [주·야간보호 운영매뉴얼 (2026)](https://welfarego.co.kr/operations): 보건복지부 고시 제2025-247호(2026.1.1. 시행) 및 제2026-189호(2026.10.1. 시행) 기준 등급·시간별 급여수가표, 본인부담금·월 한도액 계산기, 법정 인력배치·추가배치 가산·48.6% 의무 인건비 지출비율 점검기, 장기근속장려금(12개월 이상 확대), 입소~30일 행정 SOP, 법정·평가 필수교육 10종, 현지조사 부당청구 예방 8선을 제공합니다.
 - [실무 자동화 도구](https://welfarego.co.kr/tools): 서버 저장 없이 브라우저(localStorage)만으로 작동하는 ① 2026년 월별 기준근무시간·근무표 인력인정 계산기(제헌절 공휴일 복원·고시 제51조 반영), ② 공단 평가 대비 상태변화·상담 육하원칙 문구 생성기(지표 17·27·34), ③ 2026 달력형 월간 이용일정·미이용일(50% 특례)·보호자 본인부담금 안내문 인쇄기, ④ 차량 송영(등·하원) 노선·일일 승하차 배차표 작성기를 제공합니다.
 - [최신 서식자료실 (20종)](https://welfarego.co.kr/forms): 노인장기요양보험법 시행규칙 별지서식 4종(법제처 정부원본 `.hwp` 포함) 및 2026년 평가 필수 표준서식 16종을 기관명·기관기호 자동 기입 후 한컴오피스 한글(`.hwpx`), `.docx`, `.xlsx`, 일괄 `.zip`(65개 파일), A4 인쇄/미리보기 형식으로 무료 제공합니다.
-- [무료 오피스 다운로드](https://welfarego.co.kr/office): 영세 사회복지시설·주야간보호센터가 비용 및 저작권 부담 없이 업무에 사용할 수 있는 MPL-2.0 오픈소스 기반 무료 오피스(Welfarego OFFICE) 설치 안내, 웹 리본 UI 체험(`/office/preview`), 기관 비치용 정품 라이선스 확인서 발급(`/office/license-certificate`), MPL-2.0 소스·패치 패키지 다운로드(`/office/download/mpl2-source.zip`)를 제공합니다.
-- [포털·출처·개인정보 안내](https://welfarego.co.kr/about): 본 포털은 공공 자료를 토대로 만든 민간 실무 지원 도구이며 정부·공단 공식 사이트가 아닙니다. 최종 평가 및 청구 적용 시 공단·보건복지부 공식 공고를 함께 확인하세요.
+- [포털·출처·개인정보 안내](https://welfarego.co.kr/about): 본 포털은 공공 자료 및 공개 오픈소스를 토대로 만든 민간 무료 소프트웨어·실무 지원 포털이며 정부·공단 공식 사이트가 아닙니다.

@@ -1,0 +1,35 @@
+========================================================================
+Welfarego PLAYER — 광고 없는 초경량 무료 동영상 플레이어 라이선스 안내
+========================================================================
+
+Welfarego PLAYER는 개인·기업·소상공인·공공기관·학교·비영리단체 누구나
+광고나 팝업, 유료 라이선스 걱정 없이 상업적·업무적으로 평생 무료 사용할 수
+있는 오픈소스 기반 Windows 64비트 동영상·음악 플레이어입니다.
+
+1. 적용 라이선스
+  - Welfarego PLAYER 본체·UI·자막 변환기·설치기:
+    GNU General Public License Version 2 이상 (GPL-2.0-or-later)
+  - 내장 미디어 재생 엔진 (libmpv-2.dll · FFmpeg · libass · dav1d):
+    GNU GPL v2+/v3+ 및 GNU LGPL v2.1+ (및 ISC·BSD·MIT 구성요소)
+
+2. 상업적·기업·기관 이용 100% 합법
+  - GPL/LGPL 오픈소스 라이선스는 영리 기업, 개인사업자, 학원, 학교,
+    공공기관, 사회복지시설 등 구분 없이 사내·업무 PC에 대수 제한 없이
+    무상 설치 및 상업적 활용을 공식 허용합니다.
+
+3. 무광고 · 개인정보 보호 · 오프라인 동작
+  - 배너 광고, 종료 팝업, 스폰서 제휴 프로그램 설치가 전혀 없습니다.
+  - 재생 기록·파일 목록 등 어떤 데이터도 외부 서버로 전송하지 않습니다.
+
+4. 소스코드 공개 안내 (GPL §3 준수)
+  - Welfarego PLAYER 전체 소스코드:
+    https://github.com/BUSTUDY/welfarego
+    https://welfarego.co.kr/player/download/source.zip
+  - 상위 mpv / FFmpeg / Windows 빌드 레시피:
+    https://github.com/mpv-player/mpv
+    https://github.com/FFmpeg/FFmpeg
+    https://github.com/shinchiro/mpv-winbuild-cmake/releases/tag/20261111
+
+5. 무보증 조항
+  본 소프트웨어는 GPL 라이선스에 따라 "있는 그대로(AS IS)" 제공됩니다.
+========================================================================

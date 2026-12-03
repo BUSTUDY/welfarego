@@ -1,0 +1,246 @@
+{% extends 'workspace/software_base.html' %}
+
+{% block main %}
+<nav class="sw-crumb" aria-label="현재 위치">
+  <a href="/">웰페어고 홈</a><span>&rsaquo;</span><strong>Welfarego ZIP (무료 압축 프로그램)</strong>
+</nav>
+
+<section class="sw-hero theme-zip">
+  <div>
+    <div class="sw-badges">
+      <span class="sw-badge accent">개인 · 기업 · 기관 상업적 평생 무료</span>
+      <span class="sw-badge">광고 · 제휴 프로그램 0%</span>
+      <span class="sw-badge">MPL-2.0 · 7-Zip LGPL-2.1+</span>
+    </div>
+    <h1>광고 없는 초경량 무료 압축 프로그램<br>Welfarego ZIP</h1>
+    <p class="sw-hero-lead">
+      알집의 기업 유료 라이선스나 반디집의 배너 광고가 불편하셨다면 지금 바꿔 보세요.
+      <strong>Welfarego ZIP {{ brand.package_version }}</strong>은 공식 <strong>7-Zip {{ brand.upstream_engine_version }} x64</strong> 엔진을 기반으로
+      개인, 중소기업, 소상공인, 학교, 공공·비영리기관까지 PC 대수 제한 없이 평생 무료로 사용할 수 있는 초경량 Windows 압축 프로그램입니다.
+    </p>
+    <div class="sw-cta-row">
+      <a class="sw-btn-dl" href="/zip/download/setup">
+        Windows 64비트 설치파일 (.exe) 무료 다운로드
+      </a>
+      <a class="sw-btn-ghost" href="#zipCertSection">기업·기관 정품 확인서 발급</a>
+      <a class="sw-btn-ghost" href="{{ brand.release_notes_url }}/tag/{{ release_tag }}" target="_blank" rel="noopener noreferrer">GitHub 릴리스 · SHA256</a>
+    </div>
+    <p class="sw-hero-meta">
+      Windows 10 / 11 (64-bit) · 버전 {{ brand.package_version }} · 100% 오프라인 로컬 처리 · 회원가입·구독·광고 없음
+    </p>
+  </div>
+
+  <aside class="sw-hero-card">
+    <div class="sw-hero-card-head">
+      <img src="/static/software/zip-icon.png" alt="Welfarego ZIP 아이콘" width="58" height="58">
+      <div>
+        <strong>Welfarego ZIP {{ brand.package_version }}</strong>
+        <span>7-Zip {{ brand.upstream_engine_version }} x64 오픈소스 엔진</span>
+      </div>
+    </div>
+    <ul class="sw-spec-list">
+      <li><span>사용 대상</span><strong>개인 · 영리기업 · 공공 · 단체</strong></li>
+      <li><span>상업적 이용</span><strong>100% 무료 (PC 대수 무제한)</strong></li>
+      <li><span>광고 · 제휴 설치</span><strong>없음 (0%)</strong></li>
+      <li><span>지원 해제 포맷</span><strong>ZIP · 7Z · RAR · TAR · GZ · XZ · ISO</strong></li>
+      <li><span>암호 · 분할 압축</span><strong>AES-256 · 10/20/100MB 분할</strong></li>
+      <li><span>한글 깨짐 복구</span><strong>CP949 · macOS NFD 자동 복구</strong></li>
+    </ul>
+  </aside>
+</section>
+
+<section class="sw-section">
+  <div class="sw-section-head">
+    <h2>알집·반디집 대신 Welfarego ZIP을 선택하는 이유</h2>
+    <p>한국 업무 환경에서 매일 쓰는 핵심 편의 기능만 가볍고 안전하게 담았습니다.</p>
+  </div>
+  <div class="sw-grid-3">
+    <article class="sw-feat">
+      <strong>1. 탐색기 우클릭 「알아서 풀기」</strong>
+      <p>압축 안에 폴더가 1개면 바로 풀고, 낱개 파일이 여러 개면 자동으로 새 폴더를 만들어 풀어 바탕화면·다운로드 폴더가 지저분해지지 않습니다.</p>
+    </article>
+    <article class="sw-feat">
+      <strong>2. 한글 파일명 깨짐 자동 복구</strong>
+      <p>구형 Windows(CP949/EUC-KR)나 맥북(macOS UTF-8 NFD 자모 분리)에서 받은 ZIP 파일의 한글이 깨지지 않도록 자동으로 감지·복구합니다.</p>
+    </article>
+    <article class="sw-feat">
+      <strong>3. 압축 안 풀고 즉시 미리보기</strong>
+      <p>ZIP 안의 사진(JPG·PNG·GIF)과 텍스트·CSV·JSON·로그 파일을 압축 해제 없이 오른쪽 미리보기 창에서 바로 확인하고 원하는 파일만 꺼낼 수 있습니다.</p>
+    </article>
+    <article class="sw-feat">
+      <strong>4. 위장 실행파일 보안 경고</strong>
+      <p>랜섬웨어나 악성코드가 자주 쓰는 실행파일(<code>.exe</code>, <code>.bat</code>, <code>.ps1</code>, <code>.scr</code>) 및 이중 확장자(<code>청구서.pdf.exe</code>)를 자동으로 찾아 빨간 경고 배너로 알려줍니다.</p>
+    </article>
+    <article class="sw-feat">
+      <strong>5. AES-256 암호 · 이메일 분할 압축</strong>
+      <p>민감한 업무 문서를 강력한 AES-256 암호(7Z 파일명 암호화 포함)로 잠그고, 메일 첨부 용량에 맞춰 10MB·20MB·100MB 단위로 손쉽게 분할 압축합니다.</p>
+    </article>
+    <article class="sw-feat">
+      <strong>6. 광고·제휴 0% · 초고속 7-Zip 엔진</strong>
+      <p>수 GB 대용량 파일도 멀티스레드 네이티브 7-Zip 엔진으로 빠르게 처리하며, 배너 광고·팝업·제휴 프로그램 설치가 전혀 없습니다.</p>
+    </article>
+  </div>
+</section>
+
+<section class="sw-section" id="zip-preview">
+  <div class="sw-section-head">
+    <h2>실제 작업 화면 미리보기</h2>
+    <p>복잡한 광고 배너 없이 파일 목록, 한글 인코딩 자동 복구, 보안 경고, 즉시 미리보기를 한 화면에 담았습니다.</p>
+  </div>
+  <img class="sw-preview-img"
+       src="/static/software/zip-preview-1.0.0.png"
+       alt="Welfarego ZIP 한국어 압축 프로그램 화면 — 알아서 풀기, 한글 인코딩 자동 복구, 위장 실행파일 보안 경고, 사진 즉시 미리보기"
+       width="1160" height="740" loading="lazy" decoding="async">
+</section>
+
+<section class="sw-section">
+  <div class="sw-section-head">
+    <h2>알집 · 반디집 · Welfarego ZIP 핵심 비교</h2>
+    <p>기업·개인 업무용 PC에 설치하기 전에 라이선스와 광고 유무를 한눈에 비교해 보세요.</p>
+  </div>
+  <div class="sw-table-wrap">
+    <table class="sw-table">
+      <thead>
+        <tr>
+          <th style="width:24%;">비교 항목</th>
+          <th style="width:28%;">Welfarego ZIP (무료)</th>
+          <th style="width:24%;">반디집 (스탠다드 무료판)</th>
+          <th style="width:24%;">알집 (공개용)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>기업 · 기관 상업적 무료</strong></td>
+          <td class="hl-zip">100% 무료 · PC 대수 무제한</td>
+          <td>광고 포함 무료 (프로 유료)</td>
+          <td>기업·관공서 유료 구매 필수</td>
+        </tr>
+        <tr>
+          <td><strong>광고 · 팝업 · 제휴 설치</strong></td>
+          <td class="hl-zip">전혀 없음 (0%)</td>
+          <td>배너 광고 표시</td>
+          <td>광고 및 제휴 안내 포함</td>
+        </tr>
+        <tr>
+          <td><strong>탐색기 우클릭 알아서 풀기</strong></td>
+          <td class="hl-zip">기본 지원</td>
+          <td>지원</td>
+          <td>지원</td>
+        </tr>
+        <tr>
+          <td><strong>한글 깨짐(CP949/NFD) 복구</strong></td>
+          <td class="hl-zip">자동 감지 + 수동 전환 지원</td>
+          <td>지원</td>
+          <td>일부 지원</td>
+        </tr>
+        <tr>
+          <td><strong>압축 내 즉시 미리보기</strong></td>
+          <td class="hl-zip">사진·텍스트 무료 지원</td>
+          <td>유료(프로) 일부 기능 제한</td>
+          <td>기본 뷰어 연동</td>
+        </tr>
+        <tr>
+          <td><strong>위장 실행파일 보안 경고</strong></td>
+          <td class="hl-zip">이중 확장자·실행파일 자동 경고</td>
+          <td>유료(프로) 악성코드 검사</td>
+          <td>별도 백신 연동</td>
+        </tr>
+        <tr>
+          <td><strong>정품 라이선스 확인서 발급</strong></td>
+          <td class="hl-zip">웹에서 즉시 A4 인쇄·PDF 발급</td>
+          <td>유료 구매 시 제공</td>
+          <td>유료 구매 시 제공</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="sw-section">
+  <div class="sw-section-head">
+    <h2>지원 압축 포맷 및 빠른 단축키</h2>
+    <p>윈도우 탐색기 우클릭 메뉴와 키보드 단축키로 더 빠르게 작업하세요.</p>
+  </div>
+  <div class="sw-grid-2">
+    <div class="sw-feat">
+      <strong>지원 파일 형식</strong>
+      <p style="margin-bottom:8px;"><strong>압축 해제:</strong> <code>ZIP</code>, <code>7Z</code>, <code>RAR</code>, <code>TAR</code>, <code>GZ</code>, <code>TGZ</code>, <code>BZ2</code>, <code>XZ</code>, <code>ISO</code>, <code>CAB</code>, <code>ZSTD</code>, <code>WIM</code>, <code>LZH</code>, <code>ARJ</code></p>
+      <p><strong>압축 생성:</strong> <code>ZIP</code>(AES-256 암호 · 분할 압축), <code>7Z</code>(초고압축 · 파일명 암호화), <code>TAR</code></p>
+    </div>
+    <div class="sw-kbd-grid">
+      <div class="sw-kbd-item"><span>압축 파일 열기</span><kbd>Ctrl + O</kbd></div>
+      <div class="sw-kbd-item"><span>새 압축 만들기</span><kbd>Ctrl + N</kbd></div>
+      <div class="sw-kbd-item"><span>알아서 풀기</span><kbd>Ctrl + E</kbd></div>
+      <div class="sw-kbd-item"><span>무결성 검사</span><kbd>Ctrl + T</kbd></div>
+      <div class="sw-kbd-item"><span>파일명 검색</span><kbd>Ctrl + F</kbd></div>
+      <div class="sw-kbd-item"><span>탐색기 바로 압축·해제</span><kbd>우클릭 메뉴</kbd></div>
+    </div>
+  </div>
+</section>
+
+<section class="sw-section" id="zipCertSection">
+  <div class="sw-section-head">
+    <h2>기업 · 기관 비치용 「무료 오픈소스 정품 라이선스 확인서」 즉시 발급</h2>
+    <p>사내 소프트웨어 자산관리나 저작권 점검에 대비해 MPL-2.0 · LGPL-2.1+ 합법 무료 사용 근거와 직인(福祉高印)이 담긴 A4 확인서를 발급받으세요.</p>
+  </div>
+  <form class="sw-cert-form" action="/zip/license-certificate" method="get" target="_blank" novalidate>
+    <div>
+      <label for="zipCertOrg">회사 · 기관 · 단체명</label>
+      <input id="zipCertOrg" name="org" type="text" maxlength="60" placeholder="예: ㈜한빛테크, 행복돌봄센터" required>
+    </div>
+    <div>
+      <label for="zipCertRep">대표자 (담당자)</label>
+      <input id="zipCertRep" name="rep" type="text" maxlength="40" placeholder="예: 홍길동">
+    </div>
+    <div>
+      <label for="zipCertUsers">설치 PC / 인원</label>
+      <input id="zipCertUsers" name="users" type="number" min="1" max="500" value="10" required>
+    </div>
+    <button type="submit" class="sw-cert-btn theme-zip">확인서 발급 · 인쇄</button>
+  </form>
+  {% if cert_err %}
+  <div class="sw-cert-err" role="alert">{{ cert_err }}</div>
+  {% endif %}
+  <div class="sw-links-row">
+    <a class="sw-link-chip" href="/zip/download/source.zip">Welfarego ZIP 전체 소스코드 (.ZIP)</a>
+    <a class="sw-link-chip" href="{{ brand.upstream_source_url }}" target="_blank" rel="noopener noreferrer">상위 7-Zip {{ brand.upstream_engine_version }} 공식 소스</a>
+    <a class="sw-link-chip" href="{{ brand.release_notes_url }}/tag/{{ release_tag }}" target="_blank" rel="noopener noreferrer">GitHub 릴리스 · SHA-256 검증</a>
+  </div>
+</section>
+
+<section class="sw-section">
+  <div class="sw-section-head">
+    <h2>자주 묻는 질문 (FAQ)</h2>
+    <p>상업적 이용, 저작권, 한글 깨짐, Windows 설치 안내 등 자주 묻는 내용을 정리했습니다.</p>
+  </div>
+  <div class="sw-faq">
+    {% for q, a in faqs %}
+    <details{% if loop.first %} open{% endif %}>
+      <summary>{{ q }}</summary>
+      <p>{{ a }}</p>
+    </details>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="sw-section">
+  <div class="sw-section-head">
+    <h2>웰페어고 광고 없는 무료 PC 프로그램 3종 세트</h2>
+    <p>오피스·압축·동영상 플레이어까지 회사·개인·기관 PC 필수 소프트웨어를 모두 무료로 설치하세요.</p>
+  </div>
+  <div class="sw-suite-grid">
+    <a class="sw-suite-card" href="/office">
+      <strong>Welfarego OFFICE</strong>
+      <span>MS 워드·엑셀·파워포인트·PDF 호환 기업·개인·기관 평생 무료 오피스 (.exe)</span>
+    </a>
+    <a class="sw-suite-card" href="/zip">
+      <strong>Welfarego ZIP (현재 페이지)</strong>
+      <span>알집·반디집 대체 광고 없는 초경량 무료 압축 프로그램 (.exe)</span>
+    </a>
+    <a class="sw-suite-card" href="/player">
+      <strong>Welfarego PLAYER</strong>
+      <span>곰플레이어 대체 광고 없는 4K 초경량 무료 동영상 플레이어 (.exe)</span>
+    </a>
+  </div>
+</section>
+{% endblock %}

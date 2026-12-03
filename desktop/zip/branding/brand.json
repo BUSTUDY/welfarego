@@ -1,0 +1,26 @@
+{
+  "product_name": "Welfarego ZIP",
+  "product_name_no_spaces": "WelfaregoZIP",
+  "short_name": "Welfarego ZIP",
+  "vendor": "Welfarego",
+  "package_version": "1.0.0",
+  "release_tag": "zip-v1.0.0",
+  "upstream_engine_name": "7-Zip",
+  "upstream_engine_version": "26.06",
+  "upstream_source_url": "https://github.com/ip7z/7zip/releases/tag/26.06",
+  "upstream_license": "GNU LGPL-2.1-or-later (+ BSD-3-Clause, unRAR decompression license)",
+  "app_license": "MPL-2.0",
+  "homepage_url": "https://welfarego.co.kr/zip",
+  "release_notes_url": "https://github.com/BUSTUDY/welfarego/releases",
+  "source_repo_url": "https://github.com/BUSTUDY/welfarego",
+  "privacy_policy_url": "https://welfarego.co.kr/about",
+  "colors": {
+    "primary": "#0F766E",
+    "primary_dark": "#115E59",
+    "primary_light": "#CCFBF1",
+    "accent": "#F59E0B",
+    "ink": "#0F172A",
+    "muted": "#475569",
+    "surface": "#F8FAFC"
+  }
+}

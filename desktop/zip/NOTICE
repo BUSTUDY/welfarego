@@ -1,0 +1,31 @@
+Welfarego ZIP — Open Source & Trademark Notice
+==============================================
+
+1. Independent Derivative Distribution
+   Welfarego ZIP is an independent Windows archive manager developed and
+   distributed by Welfarego (https://welfarego.co.kr/zip). It is NOT
+   affiliated with, endorsed by, or sponsored by Igor Pavlov or the 7-Zip
+   project. "7-Zip" is a registered trademark of Igor Pavlov.
+
+2. Welfarego ZIP Original Code (MPL-2.0)
+   The Welfarego ZIP user interface, Explorer integration scripts, branding
+   artwork, and installer scripts located in desktop/zip/ are licensed under
+   the Mozilla Public License Version 2.0 (MPL-2.0).
+
+3. Bundled 7-Zip Command-Line & Codec Engine (LGPL-2.1+ / BSD-3-Clause / unRAR)
+   Welfarego ZIP bundles unmodified official 7-Zip x64 binaries (7z.exe,
+   7z.dll, License.txt) from https://github.com/ip7z/7zip/releases.
+   - Core 7-Zip code: GNU Lesser General Public License v2.1 or later
+   - AES / selected modules: BSD 3-Clause License
+   - RAR decompression module: unRAR license restriction (free for personal
+     and commercial decompression; prohibits using the unRAR code to
+     re-create the RAR compression algorithm).
+
+4. Commercial & Enterprise Use
+   Welfarego ZIP is 100% free for personal, commercial, corporate,
+   government, educational, and non-profit use with no seat limits and no ads.
+
+5. Source Code Availability
+   - Welfarego ZIP source: https://github.com/BUSTUDY/welfarego
+     and https://welfarego.co.kr/zip/download/source.zip
+   - Upstream 7-Zip source: https://github.com/ip7z/7zip/releases/tag/26.06
