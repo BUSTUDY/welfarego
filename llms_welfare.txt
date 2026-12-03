@@ -9,8 +9,8 @@
 > 안내: 모든 설치형 PC 프로그램은 요금은 무료이며, 보안·오류 수정 반영을 위해 6개월마다 홈페이지에서 최신 무료 버전 재설치가 필요합니다.
 
 - [무료 오피스 다운로드 (Welfarego OFFICE)](https://welfarego.co.kr/office): 개인·일반 기업·소상공인·학교·사회복지시설 누구나 상업적 무료로 쓰는 MPL-2.0 오픈소스 기반 Windows 64비트 오피스(Word·Excel·PowerPoint·PDF 호환, 모던 리본 UI, `/office/preview`, 기업·기관 비치용 정품 라이선스 확인서 발급 `/office/license-certificate`, 소스 ZIP `/office/download/mpl2-source.zip`).
-- [무료 압축 프로그램 다운로드 (Welfarego ZIP)](https://welfarego.co.kr/zip): 알집·반디집 대체 광고 없는 초경량 Windows 64비트 무료 압축 프로그램. 공식 7-Zip x64 엔진(LGPL-2.1+ · MPL-2.0) 기반 ZIP·7Z·RAR·TAR·GZ·XZ·ISO 해제, 탐색기 우클릭 알아서 풀기, 한글 파일명 깨짐(CP949/macOS NFD) 자동 복구, 압축 내 사진·텍스트 즉시 미리보기, 위장 실행파일(.pdf.exe 등) 보안 경고, AES-256 암호·분할 압축, 기업·기관 정품 확인서 발급(`/zip/license-certificate`).
-- [무료 동영상 플레이어 다운로드 (Welfarego PLAYER)](https://welfarego.co.kr/player): 곰플레이어 대체 광고 없는 초경량 Windows 64비트 무료 동영상·음악 플레이어. libmpv·FFmpeg(GPL-2.0+/LGPL-2.1+) 기반 코덱 설치 없이 MP4·MKV·AVI·WMV·MOV·HEVC·AV1·FLAC 4K GPU 가속 재생, 한국어 SMI(CP949 깨짐 자동 복구)·SRT·ASS 자막, 볼륨 300% 증폭, 0.25~4.0배속, A-B 구간 반복, 90도 회전, PNG 캡처, 기업·기관 정품 확인서 발급(`/player/license-certificate`).
+- [무료 압축 프로그램 다운로드 (Welfarego ZIP)](https://welfarego.co.kr/zip): A사·B사 압축 프로그램 대체 광고 없는 초경량 Windows 64비트 무료 압축 프로그램. 공식 7-Zip x64 엔진(LGPL-2.1+ · MPL-2.0) 기반 ZIP·7Z·RAR·TAR·GZ·XZ·ISO 해제, 탐색기 우클릭 알아서 풀기, 한글 파일명 깨짐(CP949/macOS NFD) 자동 복구, 압축 내 사진·텍스트 즉시 미리보기, 위장 실행파일(.pdf.exe 등) 보안 경고, AES-256 암호·분할 압축, 기업·기관 정품 확인서 발급(`/zip/license-certificate`).
+- [무료 동영상 플레이어 다운로드 (Welfarego PLAYER)](https://welfarego.co.kr/player): G사 플레이어 대체 광고 없는 초경량 Windows 64비트 무료 동영상·음악 플레이어. libmpv·FFmpeg(GPL-2.0+/LGPL-2.1+) 기반 코덱 설치 없이 MP4·MKV·AVI·WMV·MOV·HEVC·AV1·FLAC 4K GPU 가속 재생, 한국어 SMI(CP949 깨짐 자동 복구)·SRT·ASS 자막, 볼륨 300% 증폭, 0.25~4.0배속, A-B 구간 반복, 90도 회전, PNG 캡처, 기업·기관 정품 확인서 발급(`/player/license-certificate`).
 
 ## 무료 브라우저 업무·AI 편집 도구 (설치 없음 · 로컬 처리)
 

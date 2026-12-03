@@ -583,6 +583,9 @@ class DaycareAndOfficeTests(unittest.TestCase):
         self.assertNotIn("영구 무료", off_html)
         self.assertNotIn("평생 무료", home)
         self.assertNotIn("영구 무료", home)
+        for page_html in (home, off_html, zip_html, pl_html):
+            for banned_brand in ("알집", "반디집", "곰플레이어", "팟플레이어"):
+                self.assertNotIn(banned_brand, page_html)
         off_ld = json.loads(re.search(r'<script type="application/ld\+json" id="ld">(.*?)</script>', off_html, re.S).group(1))
         off_types = [node.get("@type") for node in off_ld["@graph"]]
         self.assertEqual(off_types, ["WebSite", "SoftwareApplication", "FAQPage", "BreadcrumbList"])
