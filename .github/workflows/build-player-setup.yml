@@ -84,6 +84,30 @@ jobs:
           }
           Write-Host "[OK] libmpv-2.dll extracted ($([math]::Round((Get-Item $dllPath).Length / 1MB, 1)) MB)" -ForegroundColor Green
 
+      - name: Build official Khronos Vulkan-Loader vulkan-1.dll (Apache-2.0, static CRT)
+        shell: pwsh
+        run: |
+          $mpvOut = Join-Path $PWD "desktop\player\dist\mpv"
+          $vkWork = Join-Path $env:RUNNER_TEMP "vulkan-loader"
+          if (Test-Path $vkWork) { Remove-Item -Recurse -Force $vkWork }
+          git clone --depth 1 --branch vulkan-sdk-1.4.363.0 https://github.com/KhronosGroup/Vulkan-Loader.git $vkWork
+          if ($LASTEXITCODE -ne 0) { throw "Failed to clone Khronos Vulkan-Loader" }
+
+          cmake -S $vkWork -B "$vkWork\build" -G "Visual Studio 17 2022" -A x64 `
+            -DUPDATE_DEPS=ON -DBUILD_TESTS=OFF -DDYNAMIC_LINK_MSVC_RUNTIME_LIBRARY=OFF
+          if ($LASTEXITCODE -ne 0) { throw "CMake configure for Vulkan-Loader failed" }
+
+          cmake --build "$vkWork\build" --config Release --target vulkan --parallel
+          if ($LASTEXITCODE -ne 0) { throw "CMake build for Vulkan-Loader failed" }
+
+          $vkDll = Join-Path $vkWork "build\loader\Release\vulkan-1.dll"
+          if (-not (Test-Path -LiteralPath $vkDll -PathType Leaf)) {
+            throw "vulkan-1.dll not found at $vkDll"
+          }
+          Copy-Item -LiteralPath $vkDll -Destination (Join-Path $mpvOut "vulkan-1.dll") -Force
+          Copy-Item -LiteralPath (Join-Path $vkWork "LICENSE.txt") -Destination (Join-Path $mpvOut "Vulkan-Loader-LICENSE.txt") -Force
+          Write-Host "[OK] Built official Khronos vulkan-1.dll ($([math]::Round((Get-Item $vkDll).Length / 1KB, 1)) KB)" -ForegroundColor Green
+
       - name: Compile WelfaregoPlayer.exe & Inno Setup 6 Setup EXE
         shell: pwsh
         run: |
@@ -146,11 +170,11 @@ jobs:
           if ($proc.ExitCode -ne 0) { throw "Installer exited with code $($proc.ExitCode)" }
 
           $instDir = "C:\Program Files\Welfarego PLAYER"
-          foreach ($f in @("WelfaregoPlayer.exe", "libmpv-2.dll", "welfarego-player.ico", "media-file.ico")) {
+          foreach ($f in @("WelfaregoPlayer.exe", "libmpv-2.dll", "vulkan-1.dll", "welfarego-player.ico", "media-file.ico")) {
             $p = Join-Path $instDir $f
             if (-not (Test-Path -LiteralPath $p -PathType Leaf)) { throw "Missing installed file: $p" }
           }
-          foreach ($lf in @("LICENSE", "NOTICE", "LGPL-2.1.txt", "PRIVACY.md", "SOURCE-OFFER.md", "THIRD-PARTY-LICENSES.md", "INSTALLER-LICENSE-KO.txt")) {
+          foreach ($lf in @("LICENSE", "NOTICE", "LGPL-2.1.txt", "Vulkan-Loader-LICENSE.txt", "PRIVACY.md", "SOURCE-OFFER.md", "THIRD-PARTY-LICENSES.md", "INSTALLER-LICENSE-KO.txt")) {
             $lp = Join-Path $instDir "welfarego-legal\$lf"
             if (-not (Test-Path -LiteralPath $lp -PathType Leaf)) { throw "Missing legal file: $lp" }
           }

@@ -61,6 +61,8 @@ Source: "{#AppExe}"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\branding\icons\welfarego-player.ico"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\branding\icons\media-file.ico"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#MpvDir}\libmpv-2.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#MpvDir}\vulkan-1.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#MpvDir}\Vulkan-Loader-LICENSE.txt"; DestDir: "{app}\welfarego-legal"; Flags: ignoreversion
 Source: "..\LICENSE"; DestDir: "{app}\welfarego-legal"; Flags: ignoreversion
 Source: "..\NOTICE"; DestDir: "{app}\welfarego-legal"; Flags: ignoreversion
 Source: "..\legal\LGPL-2.1.txt"; DestDir: "{app}\welfarego-legal"; Flags: ignoreversion

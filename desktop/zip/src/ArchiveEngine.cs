@@ -463,7 +463,7 @@ namespace Welfarego.Zip
             bool isZip = string.Equals(Path.GetExtension(archivePath), ".zip", StringComparison.OrdinalIgnoreCase);
 
             var args = new StringBuilder();
-            args.Append("x -y -bsp1 -sccUTF-8");
+            args.Append("x -y -bsp1 -sccUTF-8 -scsUTF-8");
             if (isZip)
             {
                 if (codePageMode == "cp949") args.Append(" -mcp=949");
@@ -478,7 +478,6 @@ namespace Welfarego.Zip
                 args.Append(" -p\"\"");
             }
             args.Append(" -o").Append(QuoteArg(destinationDir));
-            args.Append(" -- ").Append(QuoteArg(archivePath));
 
             string listFile = null;
             try
@@ -487,8 +486,9 @@ namespace Welfarego.Zip
                 {
                     listFile = Path.Combine(Path.GetTempPath(), "wgzip_sel_" + Guid.NewGuid().ToString("N") + ".txt");
                     File.WriteAllLines(listFile, selectedRawPaths.ToArray(), new UTF8Encoding(false));
-                    args.Append(" @").Append(QuoteArg(listFile));
+                    args.Append(" -i@").Append(QuoteArg(listFile));
                 }
+                args.Append(" -- ").Append(QuoteArg(archivePath));
 
                 OperationResult res = RunSevenZipCommand(args.ToString(), onProgress, token);
                 res.OutputPath = destinationDir;
@@ -553,7 +553,7 @@ namespace Welfarego.Zip
 
             string fmt = string.IsNullOrEmpty(format) ? "zip" : format.ToLowerInvariant();
             var args = new StringBuilder();
-            args.Append("a -y -bsp1 -sccUTF-8 -t").Append(fmt);
+            args.Append("a -y -bsp1 -sccUTF-8 -scsUTF-8 -t").Append(fmt);
             args.Append(" -mx=").Append(Math.Max(0, Math.Min(9, level)));
             if (fmt == "zip")
             {
@@ -569,13 +569,13 @@ namespace Welfarego.Zip
             {
                 args.Append(" -v").Append(splitVolume.Trim());
             }
-            args.Append(" -- ").Append(QuoteArg(outputArchive));
 
             string listFile = Path.Combine(Path.GetTempPath(), "wgzip_add_" + Guid.NewGuid().ToString("N") + ".txt");
             try
             {
                 File.WriteAllLines(listFile, inputPaths.ToArray(), new UTF8Encoding(false));
-                args.Append(" @").Append(QuoteArg(listFile));
+                args.Append(" -i@").Append(QuoteArg(listFile));
+                args.Append(" -- ").Append(QuoteArg(outputArchive));
                 OperationResult res = RunSevenZipCommand(args.ToString(), onProgress, token);
                 res.OutputPath = outputArchive;
                 if (res.Success)
