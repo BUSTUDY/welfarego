@@ -1,14 +1,14 @@
 # welfarego
 
-[welfarego.co.kr](https://welfarego.co.kr) — **개인·기업·기관 누구나 상업적 평생 무료로 쓰는 광고 없는 Windows PC 프로그램(오피스·압축·동영상 플레이어), 브라우저 AI 편집 도구 및 2026 주·야간보호시설 실무 포털** 저장소입니다.
-파일 변환, 한글 문서 편집, 사진 편집(AI), 영상 편집은 자체 호스팅한 상업적 이용 가능 오픈소스 브라우저 도구로 처리하며, Windows 설치형 프로그램(`Welfarego OFFICE`, `Welfarego ZIP`, `Welfarego PLAYER`)은 GitHub Actions(`windows-2022`) + Inno Setup 6으로 자동 빌드·검증하여 GitHub Releases로 배포합니다.
+[welfarego.co.kr](https://welfarego.co.kr) — **개인·기업·기관 누구나 상업적 무료로 쓰는 광고 없는 Windows PC 프로그램(오피스·압축·동영상 플레이어), 브라우저 AI 편집 도구 및 2026 주·야간보호시설 실무 포털** 저장소입니다.
+파일 변환, 한글 문서 편집, 사진 편집(AI), 영상 편집은 자체 호스팅한 상업적 이용 가능 오픈소스 브라우저 도구로 처리하며, Windows 설치형 프로그램(`Welfarego OFFICE`, `Welfarego ZIP`, `Welfarego PLAYER`)은 GitHub Actions(`windows-2022`) + Inno Setup 6으로 자동 빌드·검증하여 GitHub Releases로 배포합니다. (요금은 무료이며, 보안·오류 수정 반영을 위해 6개월마다 홈페이지에서 최신 무료 버전 재설치가 필요합니다.)
 
 ## 주요 서비스 및 경로
 
 | 서비스 | 경로 | 제공 내용 |
 | --- | --- | --- |
 | 서비스 홈 | `/` | 무료 PC 프로그램·AI 편집·문서·시설 매뉴얼 통합 아이콘 디렉터리 |
-| 무료 오피스 다운로드 | `/office` | 개인·기업·기관 상업적 평생 무료 오피스(`Welfarego OFFICE`, MPL-2.0 · LibreOffice 기반) 설치 안내, 웹 리본 UI 체험(`/office/preview`), 정품 라이선스 확인서 발급(`/office/license-certificate`), 소스 ZIP |
+| 무료 오피스 다운로드 | `/office` | 개인·기업·기관 상업적 무료 오피스(`Welfarego OFFICE`, MPL-2.0 · LibreOffice 기반) 설치 안내, 웹 리본 UI 체험(`/office/preview`), 정품 라이선스 확인서 발급(`/office/license-certificate`), 소스 ZIP |
 | 무료 압축 프로그램 | `/zip` | 알집·반디집 대체 광고 없는 초경량 Windows x64 무료 압축 프로그램(`Welfarego ZIP`, MPL-2.0 + 공식 7-Zip LGPL-2.1+) 설치파일(`.exe`), 탐색기 우클릭 알아서 풀기, 한글 깨짐 복구, 정품 확인서 발급(`/zip/license-certificate`), 소스 ZIP |
 | 무료 동영상 플레이어 | `/player` | 곰플레이어 대체 광고 없는 초경량 Windows x64 무료 동영상 플레이어(`Welfarego PLAYER`, GPL-2.0+ · libmpv/FFmpeg) 설치파일(`.exe`), 4K GPU 가속, SMI·SRT 한글 자막 복구, 볼륨 300% 증폭, 정품 확인서 발급(`/player/license-certificate`), 소스 ZIP |
 | 사진 편집 | `/photo` | 원클릭 AI 투명 배경 PNG(MODNet·U²-Net·MediaPipe), 그림판 전체 기능, AI 얼굴 자동·개별 모자이크, 스티커, AI 동안·주름 보정 |

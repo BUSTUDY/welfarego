@@ -345,7 +345,7 @@ namespace Welfarego.Zip
             };
             txtStatus = new TextBlock
             {
-                Text = "준비 완료 · 7-Zip 26.06 x64 엔진 · 광고 없음 · 개인·기업·기관 상업적 평생 무료",
+                Text = "준비 완료 · 7-Zip 26.06 x64 엔진 · 광고 없음 · 개인·기업·기관 상업적 무료 (6개월 정기 갱신)",
                 FontSize = 11.5,
                 Foreground = new SolidColorBrush(Color.FromRgb(71, 85, 105))
             };

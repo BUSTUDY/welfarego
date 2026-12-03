@@ -6,11 +6,20 @@
       <prop oor:name="Service"><value>kr.co.welfarego.office.DocxCompatibilityJob</value></prop>
       <prop oor:name="Context"><value>com.sun.star.text.TextDocument</value></prop>
     </node>
+    <node oor:name="WelfaregoExpiryGuard" oor:op="fuse">
+      <prop oor:name="Service"><value>kr.co.welfarego.office.ExpiryGuardJob</value></prop>
+    </node>
   </node>
   <node oor:name="Events">
+    <node oor:name="OnStartApp" oor:op="fuse">
+      <node oor:name="JobList">
+        <node oor:name="WelfaregoExpiryGuard" oor:op="fuse"/>
+      </node>
+    </node>
     <node oor:name="OnViewCreated" oor:op="fuse">
       <node oor:name="JobList">
         <node oor:name="WelfaregoDocxCompatibility" oor:op="fuse"/>
+        <node oor:name="WelfaregoExpiryGuard" oor:op="fuse"/>
       </node>
     </node>
   </node>

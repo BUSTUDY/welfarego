@@ -179,7 +179,14 @@ jobs:
             if (-not (Test-Path -LiteralPath $lp -PathType Leaf)) { throw "Missing legal file: $lp" }
           }
 
-          # Run headless libmpv + 300% volume + speed + rotate + CP949 SMI->UTF8 SRT self-test
+          # Verify 6-month InstallDate registry value was written by installer
+          $instDateVal = (Get-ItemProperty -Path "HKLM:\Software\Welfarego\PLAYER" -Name "InstallDate" -ErrorAction Stop).InstallDate
+          if ($instDateVal -notmatch '^\d{4}-\d{2}-\d{2}$') {
+            throw "Invalid or missing InstallDate registry value: '$instDateVal'"
+          }
+          Write-Host "[OK] InstallDate recorded: $instDateVal" -ForegroundColor Green
+
+          # Run headless libmpv + 300% volume + speed + rotate + CP949 SMI->UTF8 SRT + 6-month ExpiryGuard self-test
           $exe = Join-Path $instDir "WelfaregoPlayer.exe"
           $testProc = Start-Process -FilePath $exe -ArgumentList "--self-test" -Wait -PassThru -NoNewWindow
           if ($testProc.ExitCode -ne 0) { throw "WelfaregoPlayer.exe --self-test failed with code $($testProc.ExitCode)" }
@@ -232,7 +239,7 @@ jobs:
 
             - **원클릭 설치파일**: `WelfaregoPLAYER_${{ inputs.app_version }}_Setup_x64.exe`
             - **전체 소스코드 아카이브**: `WelfaregoPLAYER_${{ inputs.app_version }}_Source.zip`
-            - **상업적·기업·개인 평생 무료**: 광고·팝업·제휴 프로그램 0% (GPL-2.0+ · `libmpv` / `FFmpeg` 공식 오픈소스 엔진)
+            - **상업적·기업·개인 무료**: 요금은 무료이며, 보안·오류 수정 반영을 위해 6개월마다 홈페이지에서 최신 무료 버전 재설치가 필요합니다. (광고·팝업·제휴 프로그램 0%, GPL-2.0+ · `libmpv` / `FFmpeg` 공식 오픈소스 엔진)
             - **주요 기능**:
               1. 코덱 설치 없이 `MP4`, `MKV`, `AVI`, `WMV`, `MOV`, `TS`, `FLV`, `WebM`, `HEVC`, `AV1`, `FLAC`, `MP3` 전부 재생
               2. GPU 하드웨어 가속(D3D11) 초경량 엔진 — 곰플레이어 대비 훨씬 가볍고 빠른 실행

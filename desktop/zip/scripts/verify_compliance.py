@@ -27,6 +27,7 @@ REQUIRED_FILES = [
     "installer/Korean.isl",
     "src/Program.cs",
     "src/ArchiveEngine.cs",
+    "src/ExpiryGuard.cs",
     "src/MainWindow.cs",
     "src/Dialogs.cs",
 ]

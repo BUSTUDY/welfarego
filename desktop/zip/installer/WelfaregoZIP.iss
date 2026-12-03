@@ -132,3 +132,12 @@ Root: HKLM; Subkey: "Software\Classes\Directory\shell\WelfaregoZipCompressAdv\co
 
 [Run]
 Filename: "{app}\WelfaregoZip.exe"; Description: "Welfarego ZIP 실행"; Flags: nowait postinstall skipifsilent
+
+[Code]
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if CurStep = ssPostInstall then
+  begin
+    RegWriteStringValue(HKLM, 'Software\Welfarego\ZIP', 'InstallDate', GetDateTimeString('yyyy-mm-dd', '-', ':'));
+  end;
+end;

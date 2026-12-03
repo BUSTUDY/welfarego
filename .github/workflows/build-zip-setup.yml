@@ -153,7 +153,14 @@ jobs:
             if (-not (Test-Path -LiteralPath $lp -PathType Leaf)) { throw "Missing legal file: $lp" }
           }
 
-          # Run full E2E self-test (ZIP, 7Z, Korean filenames, security scan, Smart Extract, AES-256)
+          # Verify 6-month InstallDate registry value was written by installer
+          $instDateVal = (Get-ItemProperty -Path "HKLM:\Software\Welfarego\ZIP" -Name "InstallDate" -ErrorAction Stop).InstallDate
+          if ($instDateVal -notmatch '^\d{4}-\d{2}-\d{2}$') {
+            throw "Invalid or missing InstallDate registry value: '$instDateVal'"
+          }
+          Write-Host "[OK] InstallDate recorded: $instDateVal" -ForegroundColor Green
+
+          # Run full E2E self-test (ZIP, 7Z, Korean filenames, security scan, Smart Extract, AES-256, 6-month ExpiryGuard)
           $exe = Join-Path $instDir "WelfaregoZip.exe"
           $testProc = Start-Process -FilePath $exe -ArgumentList "--self-test" -Wait -PassThru -NoNewWindow
           if ($testProc.ExitCode -ne 0) { throw "WelfaregoZip.exe --self-test failed with code $($testProc.ExitCode)" }
@@ -209,7 +216,7 @@ jobs:
 
             - **원클릭 설치파일**: `WelfaregoZIP_${{ inputs.app_version }}_Setup_x64.exe`
             - **전체 소스코드 아카이브**: `WelfaregoZIP_${{ inputs.app_version }}_Source.zip`
-            - **상업적·기업·개인 평생 무료**: 광고·제휴 프로그램·PC 대수 제한 0% (MPL-2.0 + 공식 7-Zip `${{ inputs.sevenzip_version }}` LGPL-2.1+ 엔진)
+            - **상업적·기업·개인 무료**: 요금은 무료이며, 보안·오류 수정 반영을 위해 6개월마다 홈페이지에서 최신 무료 버전 재설치가 필요합니다. (광고·제휴 프로그램·PC 대수 제한 0%, MPL-2.0 + 공식 7-Zip `${{ inputs.sevenzip_version }}` LGPL-2.1+ 엔진)
             - **주요 기능**:
               1. 윈도우 탐색기 우클릭 **알아서 풀기(자동 폴더)** · 여기에 풀기 · ZIP 바로 압축 · 암호/분할 압축
               2. `ZIP`, `7Z`, `RAR`, `TAR`, `GZ`, `BZ2`, `XZ`, `ISO`, `CAB`, `ZSTD` 초고속 멀티스레드 지원
