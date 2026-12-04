@@ -55,6 +55,8 @@ class DaycareAndOfficeTests(unittest.TestCase):
 
     def test_workspace_directory_and_tools(self):
         home = self.client.get("/").get_data(as_text=True)
+        self.assertIn('class="brand-mark" src="/static/portal/favicon.svg"', home)
+        self.assertNotIn("i-brand", home)
         for path in ("/photo", "/video", "/design", "/writer", "/convert", "/office", "/daycare"):
             self.assertIn(f'href="{path}"', home)
         self.assertIn("사진 편집", home)
