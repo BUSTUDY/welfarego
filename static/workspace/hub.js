@@ -13,7 +13,7 @@ const results = document.querySelector("#search-results");
 const resultsTitle = document.querySelector("#results-title");
 const searchStatus = document.querySelector("#search-status");
 const resultList = document.querySelector("#result-list");
-const menu = document.querySelector(".menu");
+const menus = [...document.querySelectorAll('.masthead details[name="home-menu"]')];
 
 const searchEntries = [...document.querySelectorAll("a[data-search-title]")].map((link) => ({
   title: link.dataset.searchTitle, href: link.href, keywords: link.dataset.keywords
@@ -70,15 +70,16 @@ document.querySelector("#close-results").addEventListener("click", () => {
   queryInput.focus();
 });
 
-menu.addEventListener("click", (event) => {
-  if (event.target.closest("a")) menu.open = false;
-});
 document.addEventListener("click", (event) => {
-  if (menu.open && !menu.contains(event.target)) menu.open = false;
+  for (const menu of menus) {
+    if (menu.open && (!menu.contains(event.target) || event.target.closest("a"))) menu.open = false;
+  }
 });
 document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && menu.open) {
+  if (event.key !== "Escape") return;
+  const menu = menus.find((menu) => menu.open);
+  if (menu) {
     menu.open = false;
-    menu.querySelector("summary").focus();
+    if (menu.contains(event.target)) menu.querySelector("summary").focus();
   }
 });
