@@ -10,7 +10,7 @@
 
 - [무료 오피스 다운로드 (Welfarego OFFICE)](https://welfarego.co.kr/office): 개인·일반 기업·소상공인·학교·사회복지시설 누구나 상업적 무료로 쓰는 MPL-2.0 오픈소스 기반 Windows 64비트 오피스(Word·Excel·PowerPoint·PDF 호환, 모던 리본 UI, `/office/preview`, 기업·기관 비치용 오픈소스 라이선스 안내서 발급 `/office/license-certificate`, 소스 ZIP `/office/download/mpl2-source.zip`).
 - [무료 압축 프로그램 다운로드 (Welfarego ZIP)](https://welfarego.co.kr/zip): A사·B사 압축 프로그램 대체 초경량 Windows 64비트 무료 압축 프로그램. 공식 7-Zip x64 엔진(LGPL-2.1+ · MPL-2.0) 기반 ZIP·7Z·RAR·TAR·GZ·XZ·ISO 해제, 탐색기 우클릭 알아서 풀기, 한글 파일명 깨짐(CP949/macOS NFD) 자동 복구, 압축 내 사진·텍스트 즉시 미리보기, 위장 실행파일(.pdf.exe 등) 보안 경고, AES-256 암호·분할 압축, 기업·기관 라이선스 안내서 발급(`/zip/license-certificate`).
-- [무료 동영상 플레이어 다운로드 (Welfarego PLAYER 2.0)](https://welfarego.co.kr/player): 외부 특허 코덱(FFmpeg·libmpv 등)을 일절 포함하지 않는 순수 MIT 오픈소스 Windows 64비트 초경량 플레이어. Windows OS 기본 내장 Media Foundation 기반 MP4·MOV·WMV·AVI·MP3·M4A·WAV 재생(및 Windows 공식 시스템 코덱 자동 연동), SMI(CP949 자동 복구)·SRT·VTT·ASS 한글 자막 오버레이·싱크 조절, 0.25~4.0배속, A-B 구간 반복, 90° 회전·좌우 반전·PNG 캡처, 기업·기관 오픈소스 라이선스 안내서 발급(`/player/license-certificate`).
+- [무료 동영상 플레이어 다운로드 (Welfarego PLAYER 2.0)](https://welfarego.co.kr/player): MIT 오픈소스 기반 Windows 64비트 초경량 무료 동영상 플레이어(약 2MB 단독 설치). Windows Media Foundation 기반 MP4·MOV·WMV·AVI·MP3·M4A·WAV 재생(및 Windows 공식 시스템 코덱 자동 연동), SMI(CP949 자동 복구)·SRT·VTT·ASS 한글 자막 오버레이·싱크 조절, 0.25~4.0배속, A-B 구간 반복, 90° 회전·좌우 반전·PNG 캡처, 기업·기관 오픈소스 라이선스 안내서 발급(`/player/license-certificate`).
 - [Welfarego Writer (한글 문서 편집기)](https://welfarego.co.kr/writer): rHWP 0.9.1(MIT) 기반 HWP·HWPX 웹 편집기 및 Windows 10·11 64비트 오프라인 설치판(`WelfaregoWRITER_1.0.0_Setup_x64.exe`, 대응 소스 ZIP 포함).
 
 ## 무료 브라우저 업무·AI 편집 도구 (설치 없음 · 로컬 처리)

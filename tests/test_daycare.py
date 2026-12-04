@@ -588,9 +588,8 @@ class DaycareAndOfficeTests(unittest.TestCase):
         pl_html = pl_resp.get_data(as_text=True)
         for needle in (
             "Welfarego PLAYER",
-            "순수 MIT",
+            "MIT 오픈소스",
             "Windows Media Foundation",
-            "외부 코덱 0개",
             "/static/software/player-preview-2.0.0.png",
             "/player/download/setup",
             "/player/download/source.zip",
@@ -599,6 +598,8 @@ class DaycareAndOfficeTests(unittest.TestCase):
             renewal_notice,
         ):
             self.assertIn(needle, pl_html)
+        self.assertNotIn("외부 코덱 0개", pl_html)
+        self.assertNotIn("특허 부담 없음", pl_html)
         self.assertNotIn("평생 무료", pl_html)
         self.assertNotIn("영구 무료", pl_html)
         pl_ld = json.loads(re.search(r'<script type="application/ld\+json" id="ld">(.*?)</script>', pl_html, re.S).group(1))

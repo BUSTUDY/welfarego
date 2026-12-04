@@ -101,7 +101,7 @@ ZIP_FAQS = [
 PLAYER_FAQS = [
     (
         "회사·기업·학원·학교·기관 PC에서 상업적으로 무료 사용해도 문제가 없나요?",
-        "네, 상업적·업무적으로 무료 사용할 수 있습니다. Welfarego PLAYER 2.0은 외부 특허 코덱(FFmpeg·libmpv 등)을 일절 포함하지 않는 순수 MIT 오픈소스 Windows 네이티브 플레이어로, 사용자 PC의 Windows 10/11 기본 내장 미디어 엔진(Windows Media Foundation)만 호출합니다. 따라서 코덱 특허나 GPL 대응 소스 부담 없이 기업·기관 PC에 대수 제한 없이 설치할 수 있습니다.",
+        "네, 상업적·업무적으로 무료 사용할 수 있습니다. Welfarego PLAYER 2.0은 MIT 오픈소스 라이선스로 배포되며 Windows 10/11 기본 내장 미디어 엔진(Windows Media Foundation)을 사용해 기업·기관 PC에 대수 제한 없이 안심하고 설치할 수 있습니다.",
     ),
     (
         "6개월마다 재설치가 필요한가요? 유료로 전환되는 건 아닌가요?",
@@ -302,8 +302,8 @@ def player_page():
         },
         "publisher": {"@type": "Organization", "name": "Welfarego", "url": f"{site}/"},
         "featureList": [
-            "개인·영리 기업·학교·기관 상업적 무료 · 순수 MIT 오픈소스",
-            "외부 특허 코덱 바이너리 0개 · Windows 10/11 기본 내장 Media Foundation 엔진 사용",
+            "개인·영리 기업·학교·기관 상업적 무료 · MIT 오픈소스",
+            "약 2MB 초경량 단독 설치 · 제휴 프로그램 없음",
             "MP4·MOV·M4V·WMV·AVI·MP3·M4A·WAV 즉시 재생 및 Windows 공식 시스템 코덱 자동 연동",
             "한국어 SMI(CP949/EUC-KR 자동 복구)·SRT·VTT·ASS 실시간 자막 오버레이 및 ±0.1초 싱크·크기 조절",
             "0.25x~4.0x 배속, A-B 구간 반복, 90도 회전, 좌우 반전, PNG 즉시 캡처, 항상 위 고정, 이어보기",
@@ -329,13 +329,13 @@ def player_page():
         title="무료 동영상 플레이어 다운로드 · Welfarego PLAYER (기업·개인 상업적 무료)",
         page_crumb_name="무료 동영상 플레이어 (Welfarego PLAYER)",
         description=(
-            "외부 코덱 0개 순수 MIT 무료 동영상 플레이어 Welfarego PLAYER 2.0. Windows 내장 엔진 기반 "
+            "초경량 무료 동영상 플레이어 Welfarego PLAYER 2.0 (MIT 오픈소스). "
             "MP4·MOV·WMV·AVI·MP3 재생, SMI·SRT 한글 자막 복구, A-B 반복, 배속·회전·PNG 캡처 무료 제공."
         ),
         og_title="무료 동영상 플레이어 다운로드 · Welfarego PLAYER 2.0 (기업·개인 상업적 무료)",
-        og_description="외부 특허 코덱 없는 순수 MIT 오픈소스 Windows 64비트 무료 동영상 플레이어. SMI·SRT 한글 자막 복구, 배속, A-B 구간 반복, 90° 회전, PNG 캡처 지원.",
+        og_description="개인·기업·기관 상업적 무료 Windows 64비트 초경량 동영상 플레이어. SMI·SRT 한글 자막 복구, 배속, A-B 구간 반복, 90° 회전, PNG 캡처 지원.",
         og_image=f"{site}/static/og/welfarego-player-2026.png",
-        og_image_alt="Welfarego PLAYER 2.0 — 순수 MIT 기업용·개인용 초경량 무료 동영상 플레이어",
+        og_image_alt="Welfarego PLAYER 2.0 — 기업용·개인용 초경량 무료 동영상 플레이어",
         extra_schemas=[app_schema, faq_schema],
     )
 

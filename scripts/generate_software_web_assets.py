@@ -110,8 +110,8 @@ def build_player_og(icon_path: Path) -> None:
     draw.text((844, 296), "Windows 10/11 64-bit", font=font(19, False), fill=(165, 180, 252))
     features = [
         "✓ 개인·기업·기관 상업적 무료",
-        "✓ 순수 MIT · 외부 코덱 0개",
-        "✓ Windows OS 내장 엔진 사용",
+        "✓ 약 2MB 초경량 · 번들 설치 없음",
+        "✓ MP4 · MOV · WMV · AVI · MP3",
         "✓ SMI·SRT 한글 자막 자동 복구",
         "✓ 0.25~4x 배속 · A-B 반복 · 캡처",
     ]
@@ -123,11 +123,11 @@ def build_player_og(icon_path: Path) -> None:
     # Left hero copy
     f_pill = font(20, True)
     w1 = draw_pill(draw, 72, 78, "기업 · 개인 · 기관 상업적 무료", (224, 231, 255), (49, 46, 129), f_pill)
-    draw_pill(draw, 72 + w1 + 14, 78, "순수 MIT · 코덱 0개", (56, 189, 248), (15, 23, 42), f_pill)
+    draw_pill(draw, 72 + w1 + 14, 78, "MIT 오픈소스", (56, 189, 248), (15, 23, 42), f_pill)
 
-    draw.text((72, 152), "초경량 네이티브", font=font(60, True), fill=(255, 255, 255))
+    draw.text((72, 152), "초경량 고속", font=font(60, True), fill=(255, 255, 255))
     draw.text((72, 228), "무료 동영상 플레이어", font=font(60, True), fill=(165, 180, 252))
-    draw.text((72, 326), "외부 특허 코덱 없이 Windows 내장 엔진으로 안전하게", font=font(24, False), fill=(226, 232, 240))
+    draw.text((72, 326), "G사·P사 대신 가볍고 빠르게 — 약 2MB 단독 설치", font=font(24, False), fill=(226, 232, 240))
     draw.text((72, 366), "MP4 · MOV · WMV · AVI · SMI 자막 복구 · A-B 반복 · 90° 회전", font=font(22, False), fill=(199, 210, 254))
 
     draw.rounded_rectangle([72, 466, 695, 546], radius=16, fill=(55, 48, 163))
@@ -280,7 +280,7 @@ def build_player_preview(icon_path: Path) -> None:
     cdraw.polygon([(590, 395), (745, 265), (844, 395)], fill=(23, 37, 84))
     cdraw.rectangle([0, 395, v_w, v_h], fill=(15, 23, 42))
     # Subtle OSD top-left badge
-    osd_text = "Windows 내장 엔진 · 순수 MIT · 외부 코덱 0개"
+    osd_text = "재생 배속 1.25x · 다크 시네마 모드"
     f_osd = font(14, True)
     osd_w = cdraw.textbbox((0, 0), osd_text, font=f_osd)[2]
     cdraw.rounded_rectangle([24, 22, 24 + osd_w + 28, 62], radius=10, fill=(15, 23, 42))
@@ -288,8 +288,8 @@ def build_player_preview(icon_path: Path) -> None:
     # Centered crisp Korean subtitle overlay (SMI auto-recovered!)
     cdraw.rounded_rectangle([96, 412, 748, 494], radius=12, fill=(9, 13, 24))
     f_sub = font(21, True)
-    line1 = "외부 코덱 없이 Windows 내장 엔진과 한글 자막(SMI·SRT)을"
-    line2 = "가장 가볍고 안전하게 재생합니다."
+    line1 = "번들 설치 없이 동영상과 한글 자막(SMI·SRT)을"
+    line2 = "가장 가볍고 선명하게 재생합니다."
     w1 = cdraw.textbbox((0, 0), line1, font=f_sub)[2]
     w2 = cdraw.textbbox((0, 0), line2, font=f_sub)[2]
     cdraw.text(((v_w - w1) // 2, 424), line1, font=f_sub, fill=(255, 255, 255))
