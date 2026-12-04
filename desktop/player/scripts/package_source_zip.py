@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Package corresponding source archive for Welfarego PLAYER (GPL-2.0+ / LGPL-2.1+ compliance)."""
+"""Package complete corresponding source archive for Welfarego PLAYER (MIT License)."""
 
 from __future__ import annotations
 

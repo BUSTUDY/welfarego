@@ -1,36 +1,29 @@
-Welfarego PLAYER — Open Source & Trademark Notice
-=================================================
+Welfarego PLAYER 2.0.0 — Open Source & Engine Notice
+====================================================
 
-1. Independent Open-Source Distribution
-   Welfarego PLAYER is an independent ultra-lightweight Windows media player
-   developed and distributed by Welfarego (https://welfarego.co.kr/player).
-   It is NOT affiliated with, endorsed by, or sponsored by the mpv project,
-   FFmpeg project, or shinchiro.
+1. Pure MIT Open-Source Windows Media Player
+   Welfarego PLAYER 2.0.0 is an independent lightweight Windows 10/11 (64-bit)
+   media player written in original C# / WPF code and distributed under the
+   MIT License by Welfarego (https://welfarego.co.kr/player).
 
-2. Welfarego PLAYER Application Code (GPL-2.0-or-later)
-   The Welfarego PLAYER C# WPF user interface, Korean SMI->SRT subtitle
-   converter, libmpv interop layer, branding artwork, and installer scripts
-   in desktop/player/ are licensed under the GNU General Public License
-   Version 2 or later (GPL-2.0-or-later).
+2. Zero Bundled Third-Party Codecs (Windows Native OS Engine)
+   Welfarego PLAYER 2.0.0 does NOT bundle FFmpeg, libmpv, VLC, or any
+   third-party audio/video codec DLLs. Playback uses the built-in Windows OS
+   media engine (Windows Media Foundation via WPF MediaElement) and any
+   official system codecs already installed on the user's Windows PC.
 
-3. Bundled Media Engine in Retired 1.0.0 Build (libmpv-2.dll / FFmpeg)
-   The retired 1.0.0 Windows installer bundled the x86_64 Windows libmpv-2.dll
-   release from shinchiro/mpv-winbuild-cmake (tag 20261111), whose FFmpeg build
-   was configured with --enable-gpl and --enable-version3 (GPLv3). Distribution
-   of the 1.0.0 Windows installer is currently paused pending full corresponding
-   source verification and patent/licensing review.
+3. Commercial, Corporate, and Institutional Use
+   Because Welfarego PLAYER 2.0.0 is licensed under the MIT License and
+   bundles no third-party patented codecs or copyleft engines, individuals,
+   commercial companies, schools, public agencies, and non-profits may freely
+   install and use it under the MIT License terms.
 
-4. License & Patent Notice
-   Open-source copyright licenses (GPLv3 / GPL-2.0+ / LGPL-2.1+) do NOT grant
-   third-party multimedia codec patent licenses (such as H.264/AVC, H.265/HEVC,
-   or AAC). No warranty or legal indemnification is provided ("AS IS").
+4. Complete Source Code
+   - GitHub repository: https://github.com/BUSTUDY/welfarego (desktop/player/)
+   - Matching release source archive: WelfaregoPLAYER_2.0.0_Source.zip
+   - Direct web link: https://welfarego.co.kr/player/download/source.zip
 
-5. Source Code Information (see legal/SOURCE-OFFER.md & legal/GPL-3.0.txt)
-   - Welfarego PLAYER 1.0.0 app source: https://github.com/BUSTUDY/welfarego
-     and https://welfarego.co.kr/player/download/source.zip
-   - Identified upstream mpv revision:
-     https://github.com/mpv-player/mpv/tree/bcde6b93cca4d128d84e1a60d1a6db2cd81c889e
-   - Identified upstream FFmpeg revision:
-     https://github.com/FFmpeg/FFmpeg/tree/cd4e96eb314630788b7ff2f9820c395788c023e2
-   - Windows build recipes:
-     https://github.com/shinchiro/mpv-winbuild-cmake/tree/bda10a2816ce9908d419b3f4b564227330457e76
+5. Trademark Notice
+   "Windows" and "Microsoft" are trademarks of Microsoft Corporation.
+   Welfarego PLAYER is an independent open-source project not affiliated with,
+   endorsed by, or sponsored by Microsoft Corporation.

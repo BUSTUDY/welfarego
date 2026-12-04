@@ -575,17 +575,29 @@ class DaycareAndOfficeTests(unittest.TestCase):
         zip_types = [node.get("@type") for node in zip_ld["@graph"]]
         self.assertEqual(zip_types, ["WebSite", "SoftwareApplication", "FAQPage", "BreadcrumbList"])
 
-        # 2) /player page + rich SEO SoftwareApplication & FAQPage JSON-LD
+        # 2) /player page + rich SEO SoftwareApplication & FAQPage JSON-LD (v2.0.0 pure MIT)
         pl_resp = self.client.get("/player")
         self.assertEqual(pl_resp.status_code, 200)
         pl_html = pl_resp.get_data(as_text=True)
         for needle in (
-            "Welfarego PLAYER", "libmpv", "GPLv3", "배포를 잠시 중단",
+            "Welfarego PLAYER",
+            "순수 MIT",
+            "Windows Media Foundation",
+            "외부 코덱 0개",
+            "/static/software/player-preview-2.0.0.png",
+            "/player/download/setup",
             "/player/download/source.zip",
+            "/player/download/legacy-1.0.0-source.zip",
+            "상업적 무료",
+            renewal_notice,
         ):
             self.assertIn(needle, pl_html)
-        self.assertNotIn("/player/download/setup", pl_html)
-        self.assertNotIn('"downloadUrl"', pl_html)
+        self.assertNotIn("평생 무료", pl_html)
+        self.assertNotIn("영구 무료", pl_html)
+        pl_ld = json.loads(re.search(r'<script type="application/ld\+json" id="ld">(.*?)</script>', pl_html, re.S).group(1))
+        pl_types = [node.get("@type") for node in pl_ld["@graph"]]
+        self.assertEqual(pl_types, ["WebSite", "SoftwareApplication", "FAQPage", "BreadcrumbList"])
+        self.assertEqual(pl_ld["@graph"][1]["license"], "https://spdx.org/licenses/MIT.html")
 
         # 3) /office and / also reflect 6-month renewal policy and omit 평생 무료
         off_html = self.client.get("/office").get_data(as_text=True)
@@ -608,14 +620,19 @@ class DaycareAndOfficeTests(unittest.TestCase):
         zip_src = self.client.get("/zip/download/source.zip")
         self.assertEqual(zip_src.status_code, 302)
         self.assertTrue(zip_src.location.endswith("/zip-v1.0.0/WelfaregoZIP_1.0.0_Source.zip"))
+
         for method in ("GET", "HEAD"):
             pl_dl = self.client.open("/player/download/setup", method=method)
-            self.assertEqual(pl_dl.status_code, 503)
-            self.assertIsNone(pl_dl.location)
+            self.assertEqual(pl_dl.status_code, 302)
+            self.assertTrue(pl_dl.location.endswith("/player-v2.0.0/WelfaregoPLAYER_2.0.0_Setup_x64.exe"))
+        pl_src = self.client.get("/player/download/source.zip")
+        self.assertEqual(pl_src.status_code, 302)
+        self.assertTrue(pl_src.location.endswith("/player-v2.0.0/WelfaregoPLAYER_2.0.0_Source.zip"))
 
-        with self.client.get("/player/download/source.zip") as src:
-            self.assertEqual(src.status_code, 200)
-            with zipfile.ZipFile(io.BytesIO(src.data)) as zf:
+        # Legacy 1.0.0 app source archive remains preserved for compliance continuity
+        with self.client.get("/player/download/legacy-1.0.0-source.zip") as legacy_src:
+            self.assertEqual(legacy_src.status_code, 200)
+            with zipfile.ZipFile(io.BytesIO(legacy_src.data)) as zf:
                 self.assertTrue(any(n.endswith("/src/MpvInterop.cs") for n in zf.namelist()))
 
         # 5b) Welfarego OFFICE OXT extension bundles expiry_guard_job.py
@@ -627,9 +644,9 @@ class DaycareAndOfficeTests(unittest.TestCase):
             self.assertIn("expiry_guard_job.py", oxt_names)
             self.assertIn("Jobs.xcu", oxt_names)
 
-        # 6) License certificates validate org name & render stamped A4 confirmation
+        # 6) License statements validate org name & render stamped A4 statement
         self.assertEqual(self.client.get("/zip/license-certificate?org=ㅁㄴㅇㄹ&users=5").status_code, 302)
-        self.assertEqual(self.client.get("/player/license-certificate?org=test&users=5").status_code, 302)
+        self.assertEqual(self.client.get("/player/license-certificate?org=ㅁㄴㅇㄹ&users=5").status_code, 302)
 
         zip_cert = self.client.get("/zip/license-certificate?org=주식회사한빛테크&rep=김대표&users=25")
         self.assertEqual(zip_cert.status_code, 200)
@@ -639,8 +656,15 @@ class DaycareAndOfficeTests(unittest.TestCase):
         self.assertIn("福祉高印", zc_html)
         self.assertIn("LGPL", zc_html)
 
-        pl_notice = self.client.get("/player/license-certificate")
-        self.assertEqual(pl_notice.location, "/player#player-source")
+        pl_cert = self.client.get("/player/license-certificate?org=주식회사한빛테크&rep=김대표&users=15")
+        self.assertEqual(pl_cert.status_code, 200)
+        pc_html = pl_cert.get_data(as_text=True)
+        self.assertIn("주식회사한빛테크", pc_html)
+        self.assertIn("Welfarego PLAYER 2.0.0", pc_html)
+        self.assertIn("MIT License", pc_html)
+        self.assertIn("외부 코덱 미포함", pc_html)
+        self.assertIn("福祉高印", pc_html)
+        self.assertIn("/player/download/source.zip", pc_html)
 
         # 7) Static preview and icon assets served cleanly
         for asset in (
@@ -648,7 +672,7 @@ class DaycareAndOfficeTests(unittest.TestCase):
             "/static/software/zip-icon.png",
             "/static/software/player-icon.png",
             "/static/software/zip-preview-1.0.0.png",
-            "/static/software/player-preview-1.0.0.png",
+            "/static/software/player-preview-2.0.0.png",
         ):
             with self.client.get(asset) as r:
                 self.assertEqual(r.status_code, 200, asset)

@@ -1,17 +1,17 @@
 # 웰페어고 (welfarego.co.kr)
 
-> 개인·기업·소상공인·학교·공공 및 사회복지시설 누구나 상업적 무료로 사용할 수 있는 Windows PC 프로그램(Welfarego OFFICE 무료 오피스 · Welfarego ZIP 무료 압축 프로그램 · Welfarego Writer 한글 문서 편집기), 브라우저 AI 사진·영상·문서 편집 도구, 그리고 2026 주·야간보호시설·지역아동센터 실무 자료를 제공합니다.
+> 개인·기업·소상공인·학교·공공 및 사회복지시설 누구나 상업적 무료로 사용할 수 있는 Windows PC 프로그램(Welfarego OFFICE 무료 오피스 · Welfarego ZIP 무료 압축 프로그램 · Welfarego PLAYER 2.0 무료 동영상 플레이어 · Welfarego Writer 한글 문서 편집기), 브라우저 AI 사진·영상·문서 편집 도구, 그리고 2026 주·야간보호시설·지역아동센터 실무 자료를 제공합니다.
 
 인용 시 출처를 `웰페어고 (https://welfarego.co.kr)` 로 표기해 주세요.
 
 ## 무료 Windows PC 프로그램 (개인·기업·기관 상업적 무료)
 
-> 안내: `Welfarego OFFICE`와 `Welfarego ZIP` 설치형 배포본은 요금은 무료이며, 설치 후 6개월이 지나면 앱 실행이 종료되고 무료 재설치로 계속 사용할 수 있습니다. (`Welfarego Writer`는 6개월 제한 없이 오프라인 사용 가능)
+> 안내: `Welfarego OFFICE`·`Welfarego ZIP`·`Welfarego PLAYER` 설치형 배포본은 요금은 무료이며, 설치 후 6개월이 지나면 앱 실행이 종료되고 무료 재설치로 계속 사용할 수 있습니다. (`Welfarego Writer`는 6개월 제한 없이 오프라인 사용 가능)
 
 - [무료 오피스 다운로드 (Welfarego OFFICE)](https://welfarego.co.kr/office): 개인·일반 기업·소상공인·학교·사회복지시설 누구나 상업적 무료로 쓰는 MPL-2.0 오픈소스 기반 Windows 64비트 오피스(Word·Excel·PowerPoint·PDF 호환, 모던 리본 UI, `/office/preview`, 기업·기관 비치용 오픈소스 라이선스 안내서 발급 `/office/license-certificate`, 소스 ZIP `/office/download/mpl2-source.zip`).
 - [무료 압축 프로그램 다운로드 (Welfarego ZIP)](https://welfarego.co.kr/zip): A사·B사 압축 프로그램 대체 초경량 Windows 64비트 무료 압축 프로그램. 공식 7-Zip x64 엔진(LGPL-2.1+ · MPL-2.0) 기반 ZIP·7Z·RAR·TAR·GZ·XZ·ISO 해제, 탐색기 우클릭 알아서 풀기, 한글 파일명 깨짐(CP949/macOS NFD) 자동 복구, 압축 내 사진·텍스트 즉시 미리보기, 위장 실행파일(.pdf.exe 등) 보안 경고, AES-256 암호·분할 압축, 기업·기관 라이선스 안내서 발급(`/zip/license-certificate`).
+- [무료 동영상 플레이어 다운로드 (Welfarego PLAYER 2.0)](https://welfarego.co.kr/player): 외부 특허 코덱(FFmpeg·libmpv 등)을 일절 포함하지 않는 순수 MIT 오픈소스 Windows 64비트 초경량 플레이어. Windows OS 기본 내장 Media Foundation 기반 MP4·MOV·WMV·AVI·MP3·M4A·WAV 재생(및 Windows 공식 시스템 코덱 자동 연동), SMI(CP949 자동 복구)·SRT·VTT·ASS 한글 자막 오버레이·싱크 조절, 0.25~4.0배속, A-B 구간 반복, 90° 회전·좌우 반전·PNG 캡처, 기업·기관 오픈소스 라이선스 안내서 발급(`/player/license-certificate`).
 - [Welfarego Writer (한글 문서 편집기)](https://welfarego.co.kr/writer): rHWP 0.9.1(MIT) 기반 HWP·HWPX 웹 편집기 및 Windows 10·11 64비트 오프라인 설치판(`WelfaregoWRITER_1.0.0_Setup_x64.exe`, 대응 소스 ZIP 포함).
-- [Welfarego PLAYER 배포 안내](https://welfarego.co.kr/player): Windows 설치본 신규 배포를 일시 중단했습니다. 기존판 앱 소스와 대응 소스 정비 상태를 제공합니다.
 
 ## 무료 브라우저 업무·AI 편집 도구 (설치 없음 · 로컬 처리)
 

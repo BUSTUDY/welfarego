@@ -96,42 +96,42 @@ def build_zip_og(icon_path: Path) -> None:
 
 
 def build_player_og(icon_path: Path) -> None:
-    img = draw_gradient(1200, 630, (15, 23, 42), (51, 65, 85))
+    img = draw_gradient(1200, 630, (11, 17, 32), (49, 46, 129))
     draw = ImageDraw.Draw(img)
 
-    draw.ellipse([850, -80, 1340, 410], outline=(148, 163, 184), width=2)
-    draw.ellipse([930, 310, 1290, 670], outline=(100, 116, 139), width=2)
+    draw.ellipse([850, -80, 1340, 410], outline=(99, 102, 241), width=2)
+    draw.ellipse([930, 310, 1290, 670], outline=(56, 189, 248), width=2)
 
     # Right dark-glass card
-    draw.rounded_rectangle([770, 74, 1136, 556], radius=28, fill=(17, 24, 39), outline=(100, 116, 139), width=2)
+    draw.rounded_rectangle([770, 74, 1136, 556], radius=28, fill=(17, 24, 39), outline=(99, 102, 241), width=2)
     icon = Image.open(icon_path).convert("RGBA").resize((124, 124), Image.Resampling.LANCZOS)
     img.paste(icon, (892, 112), icon)
-    draw.text((818, 256), "Welfarego PLAYER", font=font(26, True), fill=(255, 255, 255))
-    draw.text((844, 296), "배포 상태 · 소스 안내", font=font(19, False), fill=(203, 213, 225))
+    draw.text((806, 256), "Welfarego PLAYER 2.0", font=font(24, True), fill=(255, 255, 255))
+    draw.text((844, 296), "Windows 10/11 64-bit", font=font(19, False), fill=(165, 180, 252))
     features = [
-        "• Windows 설치본 신규 배포 중단",
-        "• 내장 미디어 엔진 소스 정비 중",
-        "• 1.0.0 웰페어고 앱 소스 제공",
-        "• GPLv3 · 상위 원본 리비전 고지",
-        "• 오피스·ZIP·Writer는 정상 배포",
+        "✓ 개인·기업·기관 상업적 무료",
+        "✓ 순수 MIT · 외부 코덱 0개",
+        "✓ Windows OS 내장 엔진 사용",
+        "✓ SMI·SRT 한글 자막 자동 복구",
+        "✓ 0.25~4x 배속 · A-B 반복 · 캡처",
     ]
     fy = 348
     for feat in features:
-        draw.text((802, fy), feat, font=font(18, True), fill=(226, 232, 240))
+        draw.text((800, fy), feat, font=font(18, True), fill=(199, 210, 254))
         fy += 36
 
     # Left hero copy
     f_pill = font(20, True)
-    w1 = draw_pill(draw, 72, 78, "신규 배포 일시 중단", (254, 243, 199), (146, 64, 14), f_pill)
-    draw_pill(draw, 72 + w1 + 14, 78, "오픈소스 고지 정비", (226, 232, 240), (15, 23, 42), f_pill)
+    w1 = draw_pill(draw, 72, 78, "기업 · 개인 · 기관 상업적 무료", (224, 231, 255), (49, 46, 129), f_pill)
+    draw_pill(draw, 72 + w1 + 14, 78, "순수 MIT · 코덱 0개", (56, 189, 248), (15, 23, 42), f_pill)
 
-    draw.text((72, 152), "Welfarego PLAYER", font=font(58, True), fill=(255, 255, 255))
-    draw.text((72, 228), "배포 상태 및 소스 안내", font=font(54, True), fill=(203, 213, 225))
-    draw.text((72, 326), "포함된 미디어 엔진의 대응 소스와 라이선스 고지를", font=font(24, False), fill=(226, 232, 240))
-    draw.text((72, 366), "정비하는 동안 Windows 설치파일 신규 배포를 중단합니다.", font=font(24, False), fill=(203, 213, 225))
+    draw.text((72, 152), "초경량 네이티브", font=font(60, True), fill=(255, 255, 255))
+    draw.text((72, 228), "무료 동영상 플레이어", font=font(60, True), fill=(165, 180, 252))
+    draw.text((72, 326), "외부 특허 코덱 없이 Windows 내장 엔진으로 안전하게", font=font(24, False), fill=(226, 232, 240))
+    draw.text((72, 366), "MP4 · MOV · WMV · AVI · SMI 자막 복구 · A-B 반복 · 90° 회전", font=font(22, False), fill=(199, 210, 254))
 
-    draw.rounded_rectangle([72, 466, 695, 546], radius=16, fill=(30, 41, 59))
-    draw.text((98, 490), "welfarego.co.kr/player  ·  1.0.0 오픈소스 안내", font=font(22, True), fill=(255, 255, 255))
+    draw.rounded_rectangle([72, 466, 695, 546], radius=16, fill=(55, 48, 163))
+    draw.text((98, 490), "welfarego.co.kr/player  ·  Windows x64 원클릭 .exe", font=font(22, True), fill=(255, 255, 255))
 
     OG_DIR.mkdir(parents=True, exist_ok=True)
     img.save(OG_DIR / "welfarego-player-2026.png", format="PNG")
@@ -257,13 +257,13 @@ def build_player_preview(icon_path: Path) -> None:
     draw.line([26, 72, w - 26, 72], fill=(30, 41, 59), width=1)
     icon = Image.open(icon_path).convert("RGBA").resize((26, 26), Image.Resampling.LANCZOS)
     img.paste(icon, (42, 34), icon)
-    draw.text((78, 36), "2026_직무교육_4K_HDR.mkv — Welfarego PLAYER 1.0.0", font=font(15, True), fill=(226, 232, 240))
-    top_btns = ["열기", "자막 열기", "화면 보정", "항상 위", "재생목록"]
-    tbx = 695
-    for idx, label in enumerate(top_btns):
-        f_b = font(13, True)
-        tw = draw.textbbox((0, 0), label, font=f_b)[2]
-        bw = tw + 22
+    draw.text((78, 36), "2026_직무교육_안내영상.mp4 — Welfarego PLAYER 2.0.0", font=font(15, True), fill=(226, 232, 240))
+    top_btns = ["열기", "자막 열기", "좌우 반전", "화면: 맞춤", "항상 위", "재생목록"]
+    f_b = font(13, True)
+    btn_widths = [draw.textbbox((0, 0), label, font=f_b)[2] + 22 for label in top_btns]
+    total_bw = sum(btn_widths) + 8 * (len(top_btns) - 1)
+    tbx = (w - 40) - total_bw
+    for idx, (label, bw) in enumerate(zip(top_btns, btn_widths)):
         bg = (79, 70, 229) if idx == 0 else (30, 41, 59)
         draw.rounded_rectangle([tbx, 31, tbx + bw, 61], radius=7, fill=bg, outline=(71, 85, 105))
         draw.text((tbx + 11, 37), label, font=f_b, fill=(255, 255, 255))
@@ -280,13 +280,16 @@ def build_player_preview(icon_path: Path) -> None:
     cdraw.polygon([(590, 395), (745, 265), (844, 395)], fill=(23, 37, 84))
     cdraw.rectangle([0, 395, v_w, v_h], fill=(15, 23, 42))
     # Subtle OSD top-left badge
-    cdraw.rounded_rectangle([24, 22, 344, 62], radius=10, fill=(15, 23, 42))
-    cdraw.text((38, 32), "D3D11 GPU 가속 · 4K 60fps · CPU 4%", font=font(14, True), fill=(165, 180, 252))
+    osd_text = "Windows 내장 엔진 · 순수 MIT · 외부 코덱 0개"
+    f_osd = font(14, True)
+    osd_w = cdraw.textbbox((0, 0), osd_text, font=f_osd)[2]
+    cdraw.rounded_rectangle([24, 22, 24 + osd_w + 28, 62], radius=10, fill=(15, 23, 42))
+    cdraw.text((38, 32), osd_text, font=f_osd, fill=(165, 180, 252))
     # Centered crisp Korean subtitle overlay (SMI auto-recovered!)
-    cdraw.rounded_rectangle([108, 412, 736, 494], radius=12, fill=(9, 13, 24))
+    cdraw.rounded_rectangle([96, 412, 748, 494], radius=12, fill=(9, 13, 24))
     f_sub = font(21, True)
-    line1 = "별도 코덱 설치 없이 4K 영상과 한글 자막(SMI·SRT)을"
-    line2 = "가장 가볍고 선명하게 재생합니다."
+    line1 = "외부 코덱 없이 Windows 내장 엔진과 한글 자막(SMI·SRT)을"
+    line2 = "가장 가볍고 안전하게 재생합니다."
     w1 = cdraw.textbbox((0, 0), line1, font=f_sub)[2]
     w2 = cdraw.textbbox((0, 0), line2, font=f_sub)[2]
     cdraw.text(((v_w - w1) // 2, 424), line1, font=f_sub, fill=(255, 255, 255))
@@ -298,11 +301,11 @@ def build_player_preview(icon_path: Path) -> None:
     draw.line([871, 73, 871, 596], fill=(30, 41, 59), width=1)
     draw.text((888, 88), "재생목록 (5)", font=font(14, True), fill=(255, 255, 255))
     tracks = [
-        ("▶ 01. 2026_직무교육_4K_HDR.mkv", "18:42", True),
-        ("   02. 안전수칙_안내영상.mp4", "06:15", False),
-        ("   03. 행사_스케치_원본.mov", "12:08", False),
+        ("▶ 01. 2026_직무교육_안내영상.mp4", "18:42", True),
+        ("   02. 안전수칙_교육자료.mov", "06:15", False),
+        ("   03. 행사_스케치_원본.wmv", "12:08", False),
         ("   04. 어르신_건강체조.avi", "24:30", False),
-        ("   05. 힐링_배경음악.flac", "42:10", False),
+        ("   05. 힐링_배경음악.mp3", "42:10", False),
     ]
     ty = 122
     for title, dur, active in tracks:
@@ -314,8 +317,8 @@ def build_player_preview(icon_path: Path) -> None:
 
     draw.rounded_rectangle([886, 488, w - 40, 578], radius=10, fill=(15, 23, 42), outline=(51, 65, 85))
     draw.text((898, 500), "자막 자동 복구 (CP949 → UTF-8)", font=font(12.5, True), fill=(56, 189, 248))
-    draw.text((898, 526), "• 2026_직무교육_4K_HDR.smi", font=font(12, False), fill=(226, 232, 240))
-    draw.text((898, 548), "• 싱크: +0.0초 · 크기: 100%", font=font(12, False), fill=(148, 163, 184))
+    draw.text((898, 526), "• 2026_직무교육_안내영상.smi", font=font(12, False), fill=(226, 232, 240))
+    draw.text((898, 548), "• 싱크: +0.0초 · 크기: 26pt", font=font(12, False), fill=(148, 163, 184))
 
     # Bottom Control Deck (597..h-22)
     draw.rectangle([26, 597, w - 26, h - 22], fill=(15, 23, 42))
@@ -334,24 +337,24 @@ def build_player_preview(icon_path: Path) -> None:
     ]
     cx = 46
     for label, accent in ctrls:
-        f_b = font(13, True)
-        tw = draw.textbbox((0, 0), label, font=f_b)[2]
+        f_c = font(13, True)
+        tw = draw.textbbox((0, 0), label, font=f_c)[2]
         bw = tw + 22
         bg = (79, 70, 229) if accent else (30, 41, 59)
         draw.rounded_rectangle([cx, 650, cx + bw, 686], radius=8, fill=bg, outline=(71, 85, 105))
-        draw.text((cx + 11, 658), label, font=f_b, fill=(255, 255, 255))
+        draw.text((cx + 11, 658), label, font=f_c, fill=(255, 255, 255))
         cx += bw + 8
 
-    # Volume 300% boost gauge on right
+    # Volume 0~100% gauge on right
     draw.text((838, 658), "볼륨", font=font(13, True), fill=(203, 213, 225))
     draw.rounded_rectangle([880, 664, 992, 672], radius=4, fill=(51, 65, 85))
-    draw.rounded_rectangle([880, 664, 958, 672], radius=4, fill=(56, 189, 248))
-    draw.text((1002, 658), "210%", font=font(14, True), fill=(56, 189, 248))
+    draw.rounded_rectangle([880, 664, 975, 672], radius=4, fill=(56, 189, 248))
+    draw.text((1002, 658), "85%", font=font(14, True), fill=(56, 189, 248))
     draw.rounded_rectangle([1056, 650, w - 42, 686], radius=8, fill=(79, 70, 229))
     draw.text((1068, 658), "전체", font=font(13, True), fill=(255, 255, 255))
 
     SW_DIR.mkdir(parents=True, exist_ok=True)
-    img.save(SW_DIR / "player-preview-1.0.0.png", format="PNG")
+    img.save(SW_DIR / "player-preview-2.0.0.png", format="PNG")
 
 
 def build_office_og(icon_path: Path) -> None:

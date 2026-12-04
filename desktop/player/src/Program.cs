@@ -1,8 +1,11 @@
-// SPDX-License-Identifier: GPL-2.0-or-later
+// SPDX-License-Identifier: MIT
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
 
 namespace Welfarego.Player
 {
@@ -37,10 +40,10 @@ namespace Welfarego.Player
 
         /// <summary>
         /// Windows CI end-to-end automated self-test:
-        /// 1) Loads native x64 libmpv-2.dll and checks API version & headless initialization
-        /// 2) Verifies 300% volume boost, playback speed, and video rotation properties
-        /// 3) Verifies Korean CP949 SMI -> UTF-8 SRT subtitle conversion
-        /// 4) Verifies 6-month install expiry & 5-day warning guard
+        /// 1) Verifies zero bundled GPL/FFmpeg/libmpv/vulkan DLLs exist in the install directory
+        /// 2) Verifies native WPF MediaElement initialization, SpeedRatio, Volume, and RotateTransform
+        /// 3) Verifies Korean CP949 SMI, UTF-8 SRT, VTT, and ASS subtitle cue parsing and sync offset lookup
+        /// 4) Verifies 6-month install expiry and 5-day warning guard
         /// </summary>
         private static int RunSelfTest()
         {
@@ -49,47 +52,80 @@ namespace Welfarego.Player
             {
                 Directory.CreateDirectory(tempDir);
 
-                ulong apiVer = MpvController.GetApiVersion();
-                if (apiVer == 0) throw new Exception("libmpv-2.dll returned API version 0");
-
-                using (var mpv = new MpvController())
+                // 1) Confirm zero bundled third-party codec/GPL DLLs alongside executable
+                string appDir = AppDomain.CurrentDomain.BaseDirectory;
+                string[] forbiddenDlls = { "libmpv-2.dll", "mpv-2.dll", "vulkan-1.dll", "avcodec-60.dll", "avcodec-61.dll", "avformat-60.dll", "avformat-61.dll" };
+                for (int i = 0; i < forbiddenDlls.Length; i++)
                 {
-                    mpv.Initialize(IntPtr.Zero, true);
-                    mpv.SetVolume(240);
-                    double vol = mpv.GetPropertyDouble("volume", -1);
-                    if (Math.Abs(vol - 240) > 1.0) throw new Exception("300% volume boost check failed: got " + vol);
-
-                    mpv.SetSpeed(1.5);
-                    double spd = mpv.GetPropertyDouble("speed", -1);
-                    if (Math.Abs(spd - 1.5) > 0.05) throw new Exception("Speed property check failed: got " + spd);
-
-                    int rot = mpv.Rotate90();
-                    if (rot != 90) throw new Exception("Rotation check failed: got " + rot);
+                    string checkPath = Path.Combine(appDir, forbiddenDlls[i]);
+                    if (File.Exists(checkPath))
+                    {
+                        throw new Exception("Forbidden third-party codec/GPL DLL found: " + checkPath);
+                    }
                 }
 
-                // Test legacy Korean CP949 SMI -> UTF-8 SRT conversion
+                // 2) Native WPF MediaElement check (Windows Media Foundation)
+                var me = new MediaElement();
+                me.LoadedBehavior = MediaState.Manual;
+                me.UnloadedBehavior = MediaState.Manual;
+                me.Volume = 0.85;
+                me.SpeedRatio = 1.5;
+                var rot = new RotateTransform(90);
+                me.LayoutTransform = rot;
+                if (Math.Abs(me.Volume - 0.85) > 0.01) throw new Exception("MediaElement volume check failed");
+                if (Math.Abs(me.SpeedRatio - 1.5) > 0.01) throw new Exception("MediaElement speed check failed");
+                if (Math.Abs(rot.Angle - 90.0) > 0.01) throw new Exception("RotateTransform check failed");
+
+                // 3) Korean CP949 SMI -> cues + SRT conversion + sync lookup
                 string smiPath = Path.Combine(tempDir, "sample_ko.smi");
                 string srtPath = Path.Combine(tempDir, "sample_ko.srt");
                 string smiText =
                     "<SAMI><HEAD><TITLE>테스트</TITLE></HEAD><BODY>\r\n" +
                     "<SYNC Start=1000><P Class=KRCC>안녕하세요 웰페어고 플레이어입니다.<br>한글 자막이 선명하게 보입니다.\r\n" +
                     "<SYNC Start=4200><P Class=KRCC>&nbsp;\r\n" +
-                    "<SYNC Start=5000><P Class=KRCC>초경량 무료 동영상 플레이어!\r\n" +
+                    "<SYNC Start=5000><P Class=KRCC>순수 MIT 초경량 무료 플레이어!\r\n" +
                     "</BODY></SAMI>";
                 File.WriteAllBytes(smiPath, Encoding.GetEncoding(949).GetBytes(smiText));
 
-                bool ok = SubtitleHelper.ConvertSmiToSrt(smiPath, srtPath);
-                if (!ok || !File.Exists(srtPath)) throw new Exception("SMI -> SRT conversion failed!");
-                string srtOut = File.ReadAllText(srtPath, Encoding.UTF8);
-                if (srtOut.IndexOf("안녕하세요 웰페어고 플레이어입니다.", StringComparison.Ordinal) < 0 ||
-                    srtOut.IndexOf("00:00:01,000 --> 00:00:04,200", StringComparison.Ordinal) < 0)
+                List<SubtitleCue> smiCues = SubtitleHelper.LoadSubtitleCues(smiPath);
+                if (smiCues.Count != 2) throw new Exception("Expected 2 SMI cues, got " + smiCues.Count);
+                string activeAt2 = SubtitleHelper.FindActiveCueText(smiCues, 2.0, 0.0);
+                if (activeAt2.IndexOf("안녕하세요 웰페어고 플레이어입니다.", StringComparison.Ordinal) < 0)
                 {
-                    throw new Exception("Converted SRT content invalid:\n" + srtOut);
+                    throw new Exception("SMI cue text lookup failed: " + activeAt2);
+                }
+                string activeWithOffset = SubtitleHelper.FindActiveCueText(smiCues, 5.5, 0.2);
+                if (activeWithOffset.IndexOf("순수 MIT 초경량 무료 플레이어!", StringComparison.Ordinal) < 0)
+                {
+                    throw new Exception("SMI offset lookup failed: " + activeWithOffset);
                 }
 
+                bool ok = SubtitleHelper.ConvertSmiToSrt(smiPath, srtPath);
+                if (!ok || !File.Exists(srtPath)) throw new Exception("SMI -> SRT conversion failed");
+                List<SubtitleCue> srtCues = SubtitleHelper.LoadSubtitleCues(srtPath);
+                if (srtCues.Count != 2) throw new Exception("Expected 2 SRT cues, got " + srtCues.Count);
+
+                // VTT + ASS parsing check
+                string vttPath = Path.Combine(tempDir, "sample.vtt");
+                File.WriteAllText(vttPath, "WEBVTT\n\n00:01.000 --> 00:03.500\n웹 자막 테스트\n", new UTF8Encoding(false));
+                List<SubtitleCue> vttCues = SubtitleHelper.LoadSubtitleCues(vttPath);
+                if (vttCues.Count != 1 || vttCues[0].Text != "웹 자막 테스트")
+                {
+                    throw new Exception("VTT cue parsing failed");
+                }
+
+                string assPath = Path.Combine(tempDir, "sample.ass");
+                File.WriteAllText(assPath, "[Events]\nDialogue: 0,0:00:01.00,0:00:04.00,Default,,0,0,0,,{\\b1}ASS 자막\\N둘째 줄\n", new UTF8Encoding(false));
+                List<SubtitleCue> assCues = SubtitleHelper.LoadSubtitleCues(assPath);
+                if (assCues.Count != 1 || assCues[0].Text.IndexOf("ASS 자막", StringComparison.Ordinal) < 0)
+                {
+                    throw new Exception("ASS cue parsing failed");
+                }
+
+                // 4) 6-month install expiry & 5-day warning guard check
                 ExpiryGuard.RunSelfTest();
 
-                Console.WriteLine(string.Format("[OK] Welfarego PLAYER self-test passed (libmpv API=0x{0:X}, volume=240%, speed=1.5x, rot=90, CP949 SMI->UTF8 SRT, 6-month ExpiryGuard).", apiVer));
+                Console.WriteLine("[OK] Welfarego PLAYER 2.0.0 self-test passed (MIT pure WPF MediaElement, zero external codec DLLs, SMI/SRT/VTT/ASS CP949 parser, 6-month ExpiryGuard).");
                 return 0;
             }
             catch (Exception ex)
