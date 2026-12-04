@@ -1,26 +1,28 @@
 {% extends 'workspace/base.html' %}
 {% block body_class %}studio-page{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="/static/workspace/photo/photo.css?v=1">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="/static/workspace/photo/photo.css?v=2">{% endblock %}
 {% block main_class %}studio-main{% endblock %}
 {% block footer %}{% endblock %}
 {% block main %}
-<h1 class="sr-only">사진 편집 — AI 배경 투명 PNG, 그림판, 얼굴 모자이크, 스티커, 동안·주름 보정</h1>
+<h1 class="sr-only">사진 편집 — 여러 장 일괄 AI 얼굴 인식·모자이크·변경, AI 배경 투명 PNG, 그림판, 스티커, 동안·주름 보정</h1>
 <div class="ps-shell" id="photoStudio">
   <!-- 상단 액션 바 -->
   <div class="ps-topbar">
     <div class="ps-group">
-      <button type="button" class="ps-btn ps-btn-primary" id="btnOpenImage" title="컴퓨터에서 사진 열기">
+      <button type="button" class="ps-btn ps-btn-primary" id="btnOpenImage" title="컴퓨터에서 사진 1장 또는 여러 장 열기">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-        사진 열기
+        사진 열기 (여러 장)
       </button>
-      <input type="file" id="fileInputImage" accept="image/*" hidden>
+      <input type="file" id="fileInputImage" accept="image/*" multiple hidden>
+      <button type="button" class="ps-btn" id="btnAddPhotos" title="현재 작업 목록에 사진 여러 장 추가하기">+ 사진 추가</button>
+      <input type="file" id="fileInputAddPhotos" accept="image/*" multiple hidden>
       <button type="button" class="ps-btn" id="btnNewCanvas" title="빈 그림판 새로 만들기">새 그림판</button>
       <button type="button" class="ps-btn" id="btnLoadSample" title="얼굴·배경 체험용 샘플 이미지 열기">샘플 사진</button>
       <span class="ps-sep"></span>
       <button type="button" class="ps-btn" id="btnUndo" disabled title="실행 취소 (Ctrl+Z)">실행 취소</button>
       <button type="button" class="ps-btn" id="btnRedo" disabled title="다시 실행 (Ctrl+Y)">다시 실행</button>
       <button type="button" class="ps-btn" id="btnCompare" title="원본과 편집 결과 비교">원본 비교</button>
-      <button type="button" class="ps-btn" id="btnResetAll" title="모든 편집 초기화">초기화</button>
+      <button type="button" class="ps-btn" id="btnResetAll" title="현재 사진의 모든 편집 초기화">초기화</button>
     </div>
 
     <div class="ps-group">
@@ -29,6 +31,9 @@
       <button type="button" class="ps-btn ps-btn-sm" id="btnZoomFit" title="화면 맞춤"><span id="zoomLabel">100%</span></button>
       <button type="button" class="ps-btn ps-btn-sm" id="btnZoomIn" title="확대">+</button>
       <span class="ps-sep"></span>
+      <button type="button" class="ps-btn ps-btn-primary" id="btnTopBatchExport" hidden title="여러 장 편집 결과를 ZIP으로 한 번에 저장">
+        📦 ZIP 저장 (<span id="topBatchCount">0</span>장)
+      </button>
       <button type="button" class="ps-btn ps-btn-success" id="btnQuickPng" title="배경 투명도를 유지한 PNG 파일로 즉시 저장">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
         투명 PNG 저장
@@ -223,48 +228,83 @@
 
     <!-- 중앙 캔버스 작업 영역 -->
     <section class="ps-stage-wrap" id="stageDropZone" aria-label="사진 캔버스">
-      <div class="ps-canvas-scroll" id="canvasScroll">
-        <div class="ps-canvas-frame" id="canvasFrame">
-          <canvas id="psMainCanvas" width="1200" height="800"></canvas>
-          <canvas id="psOverlayCanvas" width="1200" height="800"></canvas>
-        </div>
-      </div>
-
-      <!-- 초기 안내 카드 -->
-      <div class="ps-empty" id="emptyState">
-        <div class="ps-empty-card">
-          <h2>사진을 올리거나 빈 그림판으로 시작하세요</h2>
-          <p>사진을 이곳에 끌어다 놓거나 <strong>Ctrl+V</strong>로 붙여넣을 수 있습니다.<br>모든 AI 분석과 편집은 <strong>내 브라우저 안에서만 처리</strong>되며 서버로 전송되지 않습니다.</p>
-          <div class="ps-empty-actions">
-            <button type="button" class="ps-btn ps-btn-primary" id="btnEmptyOpen">내 사진 불러오기</button>
-            <button type="button" class="ps-btn" id="btnEmptyBlank">빈 그림판 만들기</button>
-            <button type="button" class="ps-btn" id="btnEmptySample">샘플 사진으로 체험</button>
-          </div>
-          <div class="ps-feature-pills">
-            <span>원클릭 AI 투명 PNG</span>
-            <span>AI 얼굴 자동·개별 모자이크</span>
-            <span>AI 동안·주름 보정</span>
-            <span>그림판 전체 도구</span>
-            <span>상업적 이용 가능</span>
+      <div class="ps-stage-main">
+        <div class="ps-canvas-scroll" id="canvasScroll">
+          <div class="ps-canvas-frame" id="canvasFrame">
+            <canvas id="psMainCanvas" width="1200" height="800"></canvas>
+            <canvas id="psOverlayCanvas" width="1200" height="800"></canvas>
           </div>
         </div>
-      </div>
 
-      <!-- AI 작업 진행 오버레이 -->
-      <div class="ps-busy" id="busyOverlay" hidden>
-        <div class="ps-busy-box">
-          <span class="ps-spinner" aria-hidden="true"></span>
-          <strong id="busyText">AI 모델을 준비하는 중입니다...</strong>
+        <!-- 초기 안내 카드 -->
+        <div class="ps-empty" id="emptyState">
+          <div class="ps-empty-card">
+            <h2>사진 1장 또는 여러 장을 한꺼번에 불러오세요</h2>
+            <p>사진을 여러 장 끌어다 놓거나 <strong>Ctrl+V</strong>로 붙여넣을 수 있습니다.<br>여러 장 AI 얼굴 인식·일괄 모자이크·일괄 변경까지 <strong>내 브라우저 안에서만 처리</strong>되며 서버로 전송되지 않습니다.</p>
+            <div class="ps-empty-actions">
+              <button type="button" class="ps-btn ps-btn-primary" id="btnEmptyOpen">내 사진 불러오기 (여러 장 가능)</button>
+              <button type="button" class="ps-btn" id="btnEmptyBlank">빈 그림판 만들기</button>
+              <button type="button" class="ps-btn" id="btnEmptySample">샘플 사진으로 체험</button>
+              <button type="button" class="ps-btn" id="btnEmptyBatchSample">샘플 3장 일괄 체험</button>
+            </div>
+            <div class="ps-feature-pills">
+              <span>여러 장 일괄 얼굴 인식·모자이크</span>
+              <span>원클릭 AI 투명 PNG</span>
+              <span>필터·크기·워터마크 일괄 변경</span>
+              <span>AI 동안·주름 보정</span>
+              <span>그림판 전체 도구</span>
+              <span>상업적 이용 가능</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- AI 작업 진행 오버레이 (단일 + 일괄 진행률 & 중단 지원) -->
+        <div class="ps-busy" id="busyOverlay" hidden>
+          <div class="ps-busy-box">
+            <span class="ps-spinner" aria-hidden="true"></span>
+            <div class="ps-busy-content">
+              <strong id="busyText">AI 모델을 준비하는 중입니다...</strong>
+              <div class="ps-busy-progress-wrap" id="busyProgressWrap" hidden>
+                <div class="ps-busy-bar"><div class="ps-busy-bar-fill" id="busyProgressFill" style="width:0%"></div></div>
+                <div class="ps-busy-meta">
+                  <span id="busySubText">0 / 0장</span>
+                  <button type="button" class="ps-btn ps-btn-sm ps-btn-danger" id="btnBusyCancel">작업 중단</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 상태 알림 HUD -->
+        <div class="ps-stage-hud">
+          <div class="ps-toast" id="statusToast" role="status" aria-live="polite"></div>
         </div>
       </div>
 
-      <!-- 상태 알림 HUD -->
-      <div class="ps-stage-hud">
-        <div class="ps-toast" id="statusToast" role="status" aria-live="polite"></div>
+      <!-- 하단 여러 장 사진 필름스트립 (2장 이상일 때 자동 표시) -->
+      <div class="ps-batch-strip" id="batchStrip" hidden aria-label="불러온 여러 사진 목록">
+        <div class="ps-batch-bar">
+          <div class="ps-batch-bar-left">
+            <strong class="ps-batch-title">사진 목록 <span id="batchCountBadge">0장</span></strong>
+            <span class="ps-batch-sel-info" id="batchSelInfo">선택 0장</span>
+            <button type="button" class="ps-btn ps-btn-sm" id="btnBatchSelectAll" title="모든 사진 일괄 적용 대상으로 선택">전체</button>
+            <button type="button" class="ps-btn ps-btn-sm" id="btnBatchSelectNone" title="모든 사진 선택 해제">해제</button>
+            <button type="button" class="ps-btn ps-btn-sm" id="btnBatchPrev" title="이전 사진 (Alt+←)">◀</button>
+            <button type="button" class="ps-btn ps-btn-sm" id="btnBatchNext" title="다음 사진 (Alt+→)">▶</button>
+          </div>
+          <div class="ps-batch-bar-right">
+            <button type="button" class="ps-btn ps-btn-sm ps-btn-primary" id="btnStripDetectMosaic" title="선택된 모든 사진에서 AI로 얼굴을 찾고 일괄 모자이크">🔍 일괄 모자이크</button>
+            <button type="button" class="ps-btn ps-btn-sm" id="btnStripOpenBatchTab" title="일괄 필터·크기·회전·워터마크·누끼 패널 열기">⚙️ 일괄 변경</button>
+            <button type="button" class="ps-btn ps-btn-sm ps-btn-success" id="btnStripExportZip" title="편집된 여러 사진을 ZIP으로 한 번에 저장">📦 ZIP</button>
+            <button type="button" class="ps-btn ps-btn-sm" id="btnStripAddPhotos" title="사진 더 추가하기">+ 추가</button>
+            <button type="button" class="ps-btn ps-btn-sm ps-btn-danger" id="btnStripClearAll" title="목록에서 다른 사진 정리">비우기</button>
+          </div>
+        </div>
+        <div class="ps-batch-thumbs" id="batchThumbList"></div>
       </div>
     </section>
 
-    <!-- 우측 AI 및 편집 기능 패널 (6개 한글 탭) -->
+    <!-- 우측 AI 및 편집 기능 패널 (6개 편집 탭 + 여러 장 일괄 편집 탭) -->
     <aside class="ps-inspector" aria-label="AI 및 상세 편집 패널">
       <div class="ps-tabs" role="tablist">
         <button type="button" class="ps-tab is-active" data-tab="cutout" role="tab" aria-selected="true">AI 누끼</button>
@@ -273,6 +313,9 @@
         <button type="button" class="ps-tab" data-tab="sticker" role="tab" aria-selected="false">스티커</button>
         <button type="button" class="ps-tab" data-tab="filter" role="tab" aria-selected="false">색상·필터</button>
         <button type="button" class="ps-tab" data-tab="canvas" role="tab" aria-selected="false">캔버스·레이어</button>
+        <button type="button" class="ps-tab ps-tab-batch" data-tab="batch" role="tab" aria-selected="false">
+          📚 여러 장 일괄 편집 (모자이크·변경) <span class="ps-tab-badge" id="batchTabBadge">0장</span>
+        </button>
       </div>
 
       <div class="ps-tab-body">
@@ -352,6 +395,18 @@
             <p class="ps-hint">사진 위 얼굴 번호 박스를 <strong>직접 클릭</strong>하거나 아래 목록에서 <strong>한 명 한 명 개별적으로</strong> 모자이크를 켜고 끌 수 있습니다.</p>
           </div>
 
+          <div class="ps-sec ps-batch-callout" id="mosaicBatchBox">
+            <h3 class="ps-sec-title">여러 장 일괄 얼굴 인식 · 모자이크 <span class="ps-mini-badge" id="mosaicBatchCount">0장</span></h3>
+            <button type="button" class="ps-btn ps-btn-primary ps-btn-sm" id="btnMosaicTabBatchAll" style="width:100%;">
+              🔍 불러온 전체 사진 얼굴 인식 + 일괄 모자이크
+            </button>
+            <div class="ps-grid-2" style="margin-top:6px;">
+              <button type="button" class="ps-btn ps-btn-sm" id="btnMosaicTabBatchSyncStyle" title="각 사진의 개별 선택 상태는 유지하고 모자이크 방식·스티커·강도만 일괄 변경">스타일만 일괄 변경</button>
+              <button type="button" class="ps-btn ps-btn-sm" id="btnMosaicTabBatchClear">전체 사진 모자이크 해제</button>
+            </div>
+            <p class="ps-hint">여러 장을 불러온 뒤 한 번에 얼굴을 찾아 모자이크하거나, 픽셀↔블러↔스티커 방식을 일괄 변경할 수 있습니다. 특정 인물만 해제하려면 아래 필름스트립에서 해당 사진을 눌러 클릭하세요.</p>
+          </div>
+
           <div class="ps-sec">
             <h3 class="ps-sec-title">모자이크 스타일 설정</h3>
             <div class="ps-grid-2" style="margin-bottom:9px;">
@@ -376,13 +431,20 @@
                 <option value="smile">활짝 스마일</option>
                 <option value="sunglasses">선글라스</option>
                 <option value="heart-eyes">하트눈</option>
+                <option value="wink">윙크</option>
                 <option value="bear">귀여운 곰</option>
                 <option value="cat">고양이</option>
                 <option value="rabbit">토끼</option>
+                <option value="puppy">강아지</option>
                 <option value="sunflower">해바라기</option>
                 <option value="blossom">벚꽃</option>
+                <option value="gold-star">황금 별</option>
                 <option value="heart-mask">하트 마스크</option>
               </select>
+            </label>
+            <label class="ps-field" id="faceSolidColorWrap" hidden style="margin-bottom:9px;">
+              단색 가리기 색상
+              <input type="color" id="faceMosaicSolidColor" value="#1e293b" style="height:34px;padding:2px;">
             </label>
             <div class="ps-slider-row">
               <label for="faceMosaicStrength">모자이크 / 블러 강도</label>
@@ -572,8 +634,159 @@
               이 사진 편집기는 상업적 이용이 허용된 오픈소스 AI와 브라우저 엔진만 사용하며 모든 이미지는 사용자 기기 안에서만 처리됩니다.<br>
               · <a href="/static/workspace-vendor/mediapipe-vision/LICENSE" target="_blank">MediaPipe Vision (Apache-2.0)</a> — 얼굴 인식 · 478 랜드마크 · 초고속 인물 분리<br>
               · <a href="/static/workspace-vendor/onnxruntime-web/LICENSE" target="_blank">ONNX Runtime Web (MIT)</a> — 브라우저 AI 실행 엔진<br>
-              · <a href="/static/workspace-vendor/ai-models/LICENSE-MODNET" target="_blank">MODNet (Apache-2.0)</a> · <a href="/static/workspace-vendor/ai-models/LICENSE-U2NET" target="_blank">U²-Net (Apache-2.0)</a> — AI 배경 투명화
+              · <a href="/static/workspace-vendor/ai-models/LICENSE-MODNET" target="_blank">MODNet (Apache-2.0)</a> · <a href="/static/workspace-vendor/ai-models/LICENSE-U2NET" target="_blank">U²-Net (Apache-2.0)</a> — AI 배경 투명화<br>
+              · <a href="/static/workspace-vendor/fflate/LICENSE" target="_blank">fflate (MIT)</a> — 여러 장 사진 ZIP 일괄 압축 저장
             </div>
+          </div>
+        </div>
+
+        <!-- 7. 여러 장 일괄 편집 (얼굴 인식 · 모자이크 · 일괄 변경 · ZIP 저장) -->
+        <div class="ps-pane" data-pane="batch" hidden>
+          <div class="ps-sec">
+            <h2 class="ps-sec-title">여러 장 불러오기 · 관리 <span class="ps-mini-badge" id="batchPaneSummary">0장</span></h2>
+            <div class="ps-grid-2">
+              <button type="button" class="ps-btn ps-btn-primary ps-btn-sm" id="btnBatchPaneOpen">여러 사진 불러오기</button>
+              <button type="button" class="ps-btn ps-btn-sm" id="btnBatchPaneAdd">+ 사진 더 추가</button>
+            </div>
+            <button type="button" class="ps-btn ps-btn-sm" id="btnBatchPaneSample3" style="width:100%;margin-top:6px;">✨ 샘플 사진 3장으로 일괄 기능 체험</button>
+            <p class="ps-hint">하단 사진 목록에서 체크된 사진에만 일괄 작업이 적용됩니다. 일괄 적용 후에도 개별 사진을 클릭해 특정 얼굴만 모자이크 해제할 수 있습니다.</p>
+          </div>
+
+          <div class="ps-sec">
+            <h3 class="ps-sec-title">1. 일괄 AI 얼굴 인식 · 모자이크</h3>
+            <button type="button" class="ps-btn ps-btn-primary ps-btn-full" id="btnBatchDetectAndMosaic">
+              🔍 선택 사진 얼굴 일괄 인식 + 모자이크
+            </button>
+            <div class="ps-grid-2" style="margin-top:7px;">
+              <button type="button" class="ps-btn ps-btn-sm" id="btnBatchDetectOnly">얼굴만 일괄 인식</button>
+              <button type="button" class="ps-btn ps-btn-sm" id="btnBatchMaskAll">전체 얼굴 모자이크 켜기</button>
+              <button type="button" class="ps-btn ps-btn-sm" id="btnBatchMaskStyleSync">스타일·강도 일괄 변경</button>
+              <button type="button" class="ps-btn ps-btn-sm" id="btnBatchMaskClear">전체 모자이크 해제</button>
+            </div>
+            <div class="ps-grid-2" style="margin-top:9px;">
+              <label class="ps-field" style="margin:0;">일괄 가리기 방식
+                <select id="batchMosaicStyle" class="ps-select">
+                  <option value="pixel">픽셀 모자이크</option>
+                  <option value="blur">부드러운 블러</option>
+                  <option value="sticker">귀여운 스티커</option>
+                  <option value="solid">단색 가리기</option>
+                </select>
+              </label>
+              <label class="ps-field" style="margin:0;">영역 모양
+                <select id="batchMosaicShape" class="ps-select">
+                  <option value="ellipse">타원형</option>
+                  <option value="rect">사각형</option>
+                </select>
+              </label>
+            </div>
+            <label class="ps-field" id="batchStickerWrap" hidden style="margin-top:7px;margin-bottom:0;">
+              일괄 스티커 선택
+              <select id="batchMosaicStickerId" class="ps-select">
+                <option value="smile">활짝 스마일</option>
+                <option value="sunglasses">선글라스</option>
+                <option value="heart-eyes">하트눈</option>
+                <option value="wink">윙크</option>
+                <option value="bear">귀여운 곰</option>
+                <option value="cat">고양이</option>
+                <option value="rabbit">토끼</option>
+                <option value="puppy">강아지</option>
+                <option value="sunflower">해바라기</option>
+                <option value="blossom">벚꽃</option>
+                <option value="gold-star">황금 별</option>
+                <option value="heart-mask">하트 마스크</option>
+              </select>
+            </label>
+            <label class="ps-field" id="batchSolidWrap" hidden style="margin-top:7px;margin-bottom:0;">
+              단색 가리기 색상
+              <input type="color" id="batchMosaicSolidColor" value="#1e293b" style="height:32px;padding:2px;">
+            </label>
+            <div class="ps-slider-row" style="margin-top:9px;">
+              <label for="batchMosaicStrength">강도</label>
+              <output id="batchMosaicStrengthVal">18</output>
+              <input type="range" id="batchMosaicStrength" min="6" max="42" value="18">
+            </div>
+            <div class="ps-slider-row">
+              <label for="batchMosaicPadding">얼굴 여유 범위</label>
+              <output id="batchMosaicPaddingVal">+14%</output>
+              <input type="range" id="batchMosaicPadding" min="-15" max="45" value="14">
+            </div>
+          </div>
+
+          <div class="ps-sec">
+            <h3 class="ps-sec-title">2. 일괄 크기 변경 · 회전</h3>
+            <label class="ps-field" style="margin-bottom:7px;">리사이즈 방식
+              <select id="batchResizeMode" class="ps-select">
+                <option value="max">긴 변 기준 비율 유지 맞춤 (추천)</option>
+                <option value="exact">지정 가로 × 세로 크기로 맞춤</option>
+              </select>
+            </label>
+            <div id="batchResizeMaxWrap">
+              <div class="ps-grid-3" style="margin-bottom:7px;">
+                <button type="button" class="ps-preset-btn" data-batch-max="1920">1920px</button>
+                <button type="button" class="ps-preset-btn" data-batch-max="1200">1200px</button>
+                <button type="button" class="ps-preset-btn" data-batch-max="800">800px</button>
+              </div>
+              <label class="ps-field" style="margin-bottom:7px;">최대 긴 변 (px)
+                <input type="number" id="batchResizeMaxPx" min="64" max="4000" value="1200">
+              </label>
+            </div>
+            <div id="batchResizeExactWrap" hidden>
+              <div class="ps-grid-2" style="margin-bottom:7px;">
+                <label class="ps-field" style="margin:0;">가로 (px)<input type="number" id="batchResizeW" min="64" max="4000" value="1200"></label>
+                <label class="ps-field" style="margin:0;">세로 (px)<input type="number" id="batchResizeH" min="64" max="4000" value="900"></label>
+              </div>
+            </div>
+            <button type="button" class="ps-btn ps-btn-primary ps-btn-sm" id="btnBatchResizeApply" style="width:100%;margin-bottom:8px;">선택 사진 크기 일괄 변경</button>
+            <div class="ps-grid-2">
+              <button type="button" class="ps-btn ps-btn-sm" id="btnBatchRotL">↺ 전체 왼쪽 90°</button>
+              <button type="button" class="ps-btn ps-btn-sm" id="btnBatchRotR">↻ 전체 오른쪽 90°</button>
+              <button type="button" class="ps-btn ps-btn-sm" id="btnBatchFlipH">⇄ 전체 좌우 반전</button>
+              <button type="button" class="ps-btn ps-btn-sm" id="btnBatchFlipV">⇅ 전체 상하 반전</button>
+            </div>
+          </div>
+
+          <div class="ps-sec">
+            <h3 class="ps-sec-title">3. 일괄 필터 · AI 보정 · 배경 투명화</h3>
+            <div class="ps-grid-2">
+              <button type="button" class="ps-btn ps-btn-sm" id="btnBatchApplyFilter">현재 필터 일괄 적용</button>
+              <button type="button" class="ps-btn ps-btn-sm" id="btnBatchAutoTone">전체 자동 색감 보정</button>
+              <button type="button" class="ps-btn ps-btn-sm" id="btnBatchApplyRetouch">동안·주름 AI 일괄 적용</button>
+              <button type="button" class="ps-btn ps-btn-sm" id="btnBatchResetFilters">필터·보정 일괄 해제</button>
+            </div>
+            <button type="button" class="ps-btn ps-btn-sm" id="btnBatchRemoveBg" style="width:100%;margin-top:7px;">✨ 선택 사진 AI 배경 투명화 (누끼) 일괄 실행</button>
+          </div>
+
+          <div class="ps-sec">
+            <h3 class="ps-sec-title">4. 일괄 워터마크 · 스티커·텍스트 복사</h3>
+            <label class="ps-field" style="margin-bottom:7px;">워터마크 · 날짜 문구
+              <input type="text" id="batchWatermarkText" placeholder="예: 2026 행복센터 행사 · 웰페어고">
+            </label>
+            <div class="ps-grid-2" style="margin-bottom:7px;">
+              <label class="ps-field" style="margin:0;">위치
+                <select id="batchWatermarkPos" class="ps-select">
+                  <option value="br">우측 하단</option>
+                  <option value="bl">좌측 하단</option>
+                  <option value="bc">중앙 하단</option>
+                  <option value="tr">우측 상단</option>
+                  <option value="center">정중앙</option>
+                </select>
+              </label>
+              <label class="ps-field" style="margin:0;">글자색
+                <input type="color" id="batchWatermarkColor" value="#ffffff" style="height:34px;padding:2px;">
+              </label>
+            </div>
+            <div class="ps-grid-2">
+              <button type="button" class="ps-btn ps-btn-primary ps-btn-sm" id="btnBatchAddWatermark">문구 일괄 넣기</button>
+              <button type="button" class="ps-btn ps-btn-sm" id="btnBatchCopyObjects">현재 스티커·텍스트 복사</button>
+            </div>
+          </div>
+
+          <div class="ps-sec">
+            <h3 class="ps-sec-title">5. 여러 장 일괄 저장 (ZIP · 형식 변환)</h3>
+            <button type="button" class="ps-btn ps-btn-success ps-btn-full" id="btnBatchPaneExport">
+              📦 선택 사진 ZIP으로 한 번에 저장
+            </button>
+            <p class="ps-hint">JPEG·PNG·WebP 형식과 품질, 파일명 규칙을 선택해 ZIP 한 파일로 내려받을 수 있습니다.</p>
           </div>
         </div>
       </div>
@@ -604,7 +817,7 @@
   </div>
 </div>
 
-<!-- 내보내기 모달 -->
+<!-- 단일 이미지 내보내기 모달 -->
 <div class="ps-modal" id="exportModal" hidden role="dialog" aria-modal="true" aria-label="이미지 내보내기">
   <div class="ps-modal-card">
     <h3>이미지 저장 설정</h3>
@@ -625,5 +838,42 @@
     </div>
   </div>
 </div>
+
+<!-- 여러 장 일괄 내보내기 (ZIP / 개별) 모달 -->
+<div class="ps-modal" id="batchExportModal" hidden role="dialog" aria-modal="true" aria-label="여러 장 일괄 저장">
+  <div class="ps-modal-card">
+    <h3>여러 장 일괄 저장 (<span id="batchExpCount">0</span>장)</h3>
+    <label class="ps-field">저장 대상
+      <select id="batchExpScope">
+        <option value="selected">체크된 사진만 저장</option>
+        <option value="all">불러온 전체 사진 모두 저장</option>
+      </select>
+    </label>
+    <label class="ps-field">파일 형식 일괄 변환
+      <select id="batchExpFormat">
+        <option value="image/jpeg">JPEG (용량 작음 · 행사 사진 공유 추천)</option>
+        <option value="image/png">PNG (투명 배경 유지 · 무손실)</option>
+        <option value="image/webp">WebP (웹 최적화 · 고효율)</option>
+      </select>
+    </label>
+    <label class="ps-field" id="batchExpQualityWrap">품질 (<span id="batchExpQualityVal">92%</span>)
+      <input type="range" id="batchExpQuality" min="40" max="100" value="92">
+    </label>
+    <label class="ps-field">파일명 규칙
+      <select id="batchExpNaming">
+        <option value="keep">원본 파일명 유지 (+ _edited)</option>
+        <option value="seq">일련번호 부여 (접두사_001, 002...)</option>
+      </select>
+    </label>
+    <label class="ps-field" id="batchExpPrefixWrap" hidden>파일명 접두사
+      <input type="text" id="batchExpPrefix" value="welfarego-photo">
+    </label>
+    <div class="ps-modal-foot">
+      <button type="button" class="ps-btn" id="btnCancelBatchExport">취소</button>
+      <button type="button" class="ps-btn" id="btnConfirmBatchIndividual">개별 파일로 저장</button>
+      <button type="button" class="ps-btn ps-btn-success" id="btnConfirmBatchZip">📦 ZIP으로 한 번에 저장</button>
+    </div>
+  </div>
+</div>
 {% endblock %}
-{% block scripts %}<script type="module" src="/static/workspace/photo/photo-app.js?v=2"></script>{% endblock %}
+{% block scripts %}<script type="module" src="/static/workspace/photo/photo-app.js?v=3"></script>{% endblock %}

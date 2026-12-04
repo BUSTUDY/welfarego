@@ -16,7 +16,7 @@
 ## 무료 브라우저 업무·AI 편집 도구 (설치 없음 · 로컬 처리)
 
 - [서비스 홈](https://welfarego.co.kr/): 웰페어고 무료 PC 프로그램 및 웹 도구 통합 디렉터리.
-- [사진 편집](https://welfarego.co.kr/photo): 원클릭 AI 배경 투명 PNG 만들기, 그림판(일반 지우개·배경 지우개 분리), AI 얼굴 자동·개별 모자이크, 스티커, 자연스러운 AI 동안·주름 보정(상업적 이용 가능 Apache-2.0/MIT 오픈소스 브라우저 AI).
+- [사진 편집](https://welfarego.co.kr/photo): 여러 장 사진 불러오기·AI 얼굴 일괄 인식·일괄 모자이크/스티커 가리기·필터/크기/회전/워터마크/AI 누끼 일괄 변경·ZIP 저장, 원클릭 AI 배경 투명 PNG 만들기, 그림판(일반 지우개·배경 지우개 분리), AI 얼굴 개별 모자이크, 자연스러운 AI 동안·주름 보정(상업적 이용 가능 Apache-2.0/MIT 오픈소스 브라우저 AI).
 - [영상 편집](https://welfarego.co.kr/video): 멀티트랙 타임라인, Whisper AI 한국어 자동 자막·단어 강조 동적 자막·SRT, AI 영상 인물 자동 누끼·배경 흐림·얼굴 모자이크, 클립 애니메이션·원형/분할 마스크·크롭·속도 곡선·오디오 분리·정지화면·키프레임, 워터마크 없는 MP4·WebM 내보내기.
 - [고급 디자인 편집실](https://welfarego.co.kr/design): 레이어 기반 전문 사진 보정(miniPaint)과 SVG 벡터 편집(SVGEdit).
 - [파일 변환](https://welfarego.co.kr/convert): PDF·JPEG·PNG 브라우저 변환.

@@ -11,7 +11,7 @@
 | 무료 오피스 다운로드 | `/office` | 개인·기업·기관 상업적 무료 오피스(`Welfarego OFFICE`, MPL-2.0 · LibreOffice 26.8.3 기반) 설치 안내, 웹 리본 UI 체험(`/office/preview`), 오픈소스 라이선스 안내서 발급(`/office/license-certificate`), 버전별 소스 ZIP |
 | 무료 압축 프로그램 | `/zip` | A사·B사 압축 프로그램 대체 초경량 Windows x64 무료 압축 프로그램(`Welfarego ZIP`, MPL-2.0 + 공식 7-Zip 26.06 LGPL-2.1+) 설치파일(`.exe`), 탐색기 우클릭 알아서 풀기, 한글 깨짐 복구, 오픈소스 라이선스 안내서 발급(`/zip/license-certificate`), 소스 ZIP |
 | 무료 동영상 플레이어 | `/player` | 외부 코덱 0개 순수 MIT Windows x64 무료 동영상 플레이어(`Welfarego PLAYER 2.0`, Windows 내장 Media Foundation 엔진) 설치파일(`.exe`), SMI·SRT·VTT·ASS 한글 자막 복구·오버레이, 0.25~4.0배속, A-B 반복, 90° 회전·PNG 캡처, 오픈소스 라이선스 안내서 발급(`/player/license-certificate`), 전체 MIT 소스 ZIP |
-| 사진 편집 | `/photo` | 원클릭 AI 투명 배경 PNG(MODNet·U²-Net·MediaPipe Apache-2.0, ONNX Runtime Web MIT), 그림판 전체 기능, AI 얼굴 자동·개별 모자이크, 스티커, AI 동안·주름 보정 |
+| 사진 편집 | `/photo` | 여러 장 불러오기·AI 얼굴 일괄 인식·일괄 모자이크/스티커/필터/크기/회전/워터마크/누끼 변경·ZIP 저장(fflate MIT), 원클릭 AI 투명 배경 PNG(MODNet·U²-Net·MediaPipe Apache-2.0, ONNX Runtime Web MIT), 그림판 전체 기능, AI 동안·주름 보정 |
 | 영상 편집 | `/video` | 멀티트랙 타임라인, AI 한국어 자동 자막(Whisper MIT/Apache-2.0), AI 영상 인물 누끼·배경 흐림·얼굴 모자이크, 클립 애니메이션·마스크·크롭·속도 곡선·오디오 분리·정지화면·키프레임, 워터마크 없는 MP4·WebM 내보내기 |
 | 고급 디자인 편집실 | `/design` | miniPaint(MIT) 레이어 사진 편집, SVGEdit(MIT) 벡터 편집 |
 | 브라우저 파일 변환 | `/convert` | PDF.js(Apache-2.0)·pdf-lib(MIT)·fflate(MIT) 기반 PDF·JPEG·PNG 브라우저 변환 |

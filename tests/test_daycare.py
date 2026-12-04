@@ -104,6 +104,13 @@ class DaycareAndOfficeTests(unittest.TestCase):
             "투명 PNG 저장",
             "일반지우개",
             "배경지우개",
+            "사진 열기 (여러 장)",
+            "여러 장 일괄 편집",
+            "선택 사진 얼굴 일괄 인식 + 모자이크",
+            "스타일·강도 일괄 변경",
+            "선택 사진 크기 일괄 변경",
+            "ZIP으로 한 번에 저장",
+            "/static/workspace-vendor/fflate/LICENSE",
         ):
             self.assertIn(needle, photo_html)
 

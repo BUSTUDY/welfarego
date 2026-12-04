@@ -39,7 +39,7 @@ def hub():
         ("Welfarego OFFICE 무료 오피스", f"{site}/office", "MS Word·Excel·PowerPoint·PDF 호환 상업적 무료 PC 오피스 및 오픈소스 라이선스 안내서 발급"),
         ("Welfarego ZIP 무료 압축 프로그램", f"{site}/zip", "공식 7-Zip 26.06 엔진 기반 ZIP·7Z·RAR·TAR·GZ·XZ·ISO·CAB·ZSTD 포맷 지원 상업적 무료 PC 압축 프로그램"),
         ("Welfarego PLAYER 무료 동영상 플레이어", f"{site}/player", "외부 특허 코덱 0개 순수 MIT 오픈소스 · Windows 내장 엔진 기반 초경량 PC 동영상 플레이어 및 SMI·SRT 한글 자막 복구"),
-        ("브라우저 AI 사진 편집", f"{site}/photo", "원클릭 AI 배경 투명화(누끼)·얼굴 자동 모자이크·보정·그림판 도구"),
+        ("브라우저 AI 사진 편집", f"{site}/photo", "여러 장 AI 얼굴 일괄 인식·모자이크·크기/필터 일괄 변경·ZIP 저장, 원클릭 AI 배경 투명화(누끼), 동안·주름 보정, 그림판 도구"),
         ("브라우저 멀티트랙 영상 편집", f"{site}/video", "한글 자막·전환효과·크로마키·AI 얼굴 모자이크·워터마크 없는 MP4 내보내기"),
         ("고급 디자인·SVG 벡터 편집", f"{site}/design", "레이어·마스크 기반 이미지 편집(miniPaint) 및 SVG 벡터 일러스트(SVGEdit)"),
         ("한글 문서 편집 (Welfarego Writer)", f"{site}/writer", "rHWP(MIT) 기반 브라우저 HWP·HWPX 편집 및 Windows 64비트 설치판 제공"),
@@ -75,7 +75,7 @@ def photo():
     return render_template(
         "workspace/photo.html",
         title="사진 편집",
-        description="원클릭 AI 배경 투명 PNG 만들기, 그림판 그리기·도형·텍스트, AI 얼굴 자동·개별 모자이크, 스티커, AI 동안·주름 보정을 브라우저에서 무료로 이용하세요.",
+        description="여러 장 사진 불러오기·AI 얼굴 일괄 인식·모자이크/스티커/필터/크기 일괄 변경·ZIP 저장, 원클릭 AI 배경 투명 PNG, 그림판, AI 동안·주름 보정을 브라우저에서 무료로 이용하세요.",
     )
 
 
