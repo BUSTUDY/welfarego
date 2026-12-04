@@ -45,7 +45,7 @@
     </a>
   </li>
 {% endmacro %}
-{% block styles %}<link rel="stylesheet" href="{{ url_for('static', filename='workspace/hub.css', v=3) }}">{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{{ url_for('static', filename='workspace/hub.css', v=4) }}">{% endblock %}
 {% block header %}
   <header>
     <div class="utility">
@@ -60,7 +60,7 @@
     <div class="masthead">
       <div class="wrap">
         <a class="brand" href="{{ url_for('workspace.hub') }}" aria-label="웰페어고 홈">
-          <span class="brand-mark"><span class="ico i-brand" aria-hidden="true"></span></span>웰페어고
+          <img class="brand-mark" src="{{ url_for('static', filename='portal/favicon.svg') }}" width="38" height="38" alt="">웰페어고
         </a>
         <nav class="primary-nav" aria-label="주 메뉴">
           {{ service_menu('업무용 프로그램', programs) }}
