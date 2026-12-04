@@ -1,4 +1,5 @@
 import io
+import re
 import unittest
 import zipfile
 from unittest.mock import patch
@@ -61,6 +62,16 @@ class DaycareAndOfficeTests(unittest.TestCase):
         self.assertIn("고급 디자인 편집실", home)
         self.assertIn("<h3>주·야간보호시설</h3>", home)
         self.assertIn('id="service-search"', home)
+        primary_nav = home.split('<nav class="primary-nav"', 1)[1].split("</nav>", 1)[0]
+        menus = re.findall(r"<summary>([^<]+).*?</summary>(.*?)</details>", primary_nav, re.S)
+        self.assertEqual(
+            [(label, re.findall(r'<a href="([^"]+)"', links)) for label, links in menus],
+            [
+                ("업무용 프로그램", ["/office", "/zip", "/player", "/writer", "/convert"]),
+                ("시설 실무자료", ["/daycare", "/childcenter"]),
+                ("미디어 편집", ["/photo", "/video"]),
+            ],
+        )
         writer = self.client.get("/writer").get_data(as_text=True)
         for suffix in ("WelfaregoWRITER_1.0.0_Setup_x64.exe", "WelfaregoWRITER_1.0.0_Source.zip"):
             self.assertIn(f"/releases/download/writer-v1.0.0/{suffix}", writer)
@@ -533,7 +544,6 @@ class DaycareAndOfficeTests(unittest.TestCase):
 
     def test_welfarego_zip_and_player_pages_downloads_seo_and_certificates(self):
         import json
-        import re
 
         home = self.client.get("/").get_data(as_text=True)
         for path in ("/zip", "/player", "/office"):
