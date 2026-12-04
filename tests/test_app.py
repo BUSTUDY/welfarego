@@ -21,8 +21,15 @@ class WelfareAppTests(unittest.TestCase):
     def test_all_sitemap_pages_are_standalone_and_clean(self):
         sitemap = self.client.get("/sitemap.xml")
         self.assertEqual(sitemap.status_code, 200)
+        self.assertEqual(sitemap.mimetype, "application/xml")
         root = ET.fromstring(sitemap.data)
-        urls = [node.text for node in root.findall(".//{*}loc")]
+        ns = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
+        self.assertEqual(root.tag, ns + "urlset")
+        urls = []
+        for item in root:
+            self.assertEqual(item.tag, ns + "url")
+            self.assertEqual([node.tag for node in item], [ns + "loc"])
+            urls.append(item[0].text)
         self.assertEqual(
             urls,
             [
@@ -65,6 +72,8 @@ class WelfareAppTests(unittest.TestCase):
                 response = self.client.get(path)
                 self.assertEqual(response.status_code, 200)
                 html = response.get_data(as_text=True)
+                self.assertNotIn("noindex", response.headers.get("X-Robots-Tag", "").lower())
+                self.assertNotRegex(html, r'(?i)<meta[^>]*name="(?:robots|googlebot|yeti)"[^>]*content="[^"]*noindex')
                 self.assertIsNone(FORBIDDEN.search(html))
                 self.assertIn('rel="canonical" href="https://welfarego.co.kr' + unquote(path) + '"', html)
                 self.assertIn('rel="alternate" type="text/plain" title="LLMs.txt" href="https://welfarego.co.kr/llms.txt"', html)
@@ -114,6 +123,7 @@ class WelfareAppTests(unittest.TestCase):
             "Disallow: /childcenter/forms/*.docx",
             "Disallow: /childcenter/forms/*.xlsx",
             "Disallow: /childcenter/forms/*/print",
+            "Sitemap: https://welfarego.co.kr/sitemap.xml",
             "https://welfarego.co.kr/llms.txt",
         ):
             self.assertIn(rule, robots)

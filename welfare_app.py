@@ -8,7 +8,7 @@ welfarego.co.kr 주·야간보호시설 실무 안내 포털 웹 앱.
 
 import os
 import re
-from datetime import datetime, timedelta, timezone
+from xml.sax.saxutils import escape
 
 from flask import Flask, Response, current_app, jsonify, send_from_directory
 
@@ -16,7 +16,6 @@ from workspace_tools import workspace_bp
 from software_pages import software_bp
 from rate_limit import enforce_request_rate_limit
 
-KST = timezone(timedelta(hours=9))
 _PUB_ID_RE = re.compile(r"^(?:ca-)?pub-(\d{16})$")
 _SLOT_ID_RE = re.compile(r"^\d{6,20}$")
 
@@ -70,10 +69,6 @@ app.register_blueprint(workspace_bp)
 app.register_blueprint(software_bp)
 
 
-def korea_today():
-    return datetime.now(KST).date()
-
-
 @app.route("/robots.txt")
 def robots():
     return send_from_directory(app.root_path, "robots_welfare.txt", mimetype="text/plain")
@@ -105,42 +100,36 @@ def favicon():
 
 @app.route("/sitemap.xml")
 def sitemap():
-    from xml.sax.saxutils import escape as _xe
-
     site = app.config["SITE_BASE"]
-    today = korea_today().isoformat()
-    pages = [
-        ("/", "1.0", "weekly"),
-        ("/office", "0.9", "weekly"),
-        ("/zip", "0.9", "weekly"),
-        ("/player", "0.9", "weekly"),
-        ("/photo", "0.9", "weekly"),
-        ("/video", "0.9", "weekly"),
-        ("/design", "0.8", "monthly"),
-        ("/writer", "0.8", "monthly"),
-        ("/convert", "0.8", "monthly"),
-        ("/daycare", "0.9", "weekly"),
-        ("/evaluation", "0.9", "weekly"),
-        ("/operations", "0.9", "weekly"),
-        ("/tools", "0.9", "weekly"),
-        ("/forms", "0.9", "weekly"),
-        ("/childcenter", "0.9", "weekly"),
-        ("/childcenter/evaluation", "0.9", "weekly"),
-        ("/childcenter/operations", "0.9", "weekly"),
-        ("/childcenter/tools", "0.9", "weekly"),
-        ("/childcenter/forms", "0.9", "weekly"),
-        ("/about", "0.4", "monthly"),
-    ]
-    items = [
-        f"<url><loc>{site}{_xe(path)}</loc><lastmod>{today}</lastmod>"
-        f"<changefreq>{freq}</changefreq><priority>{pri}</priority></url>"
-        for path, pri, freq in pages
-    ]
+    # List public landing pages. The application does not track content modification dates.
+    pages = (
+        "/",
+        "/office",
+        "/zip",
+        "/player",
+        "/photo",
+        "/video",
+        "/design",
+        "/writer",
+        "/convert",
+        "/daycare",
+        "/evaluation",
+        "/operations",
+        "/tools",
+        "/forms",
+        "/childcenter",
+        "/childcenter/evaluation",
+        "/childcenter/operations",
+        "/childcenter/tools",
+        "/childcenter/forms",
+        "/about",
+    )
+    items = "\n".join(f"  <url><loc>{escape(site + path)}</loc></url>" for path in pages)
     xml = (
-        '<?xml version="1.0" encoding="UTF-8"?>'
-        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
-        + "".join(items)
-        + "</urlset>"
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        f"{items}\n"
+        "</urlset>\n"
     )
     return app.response_class(xml, mimetype="application/xml")
 
