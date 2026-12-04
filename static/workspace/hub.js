@@ -13,14 +13,11 @@ const results = document.querySelector("#search-results");
 const resultsTitle = document.querySelector("#results-title");
 const searchStatus = document.querySelector("#search-status");
 const resultList = document.querySelector("#result-list");
-const toolCards = [...document.querySelectorAll(".tool-card")];
-const filterButtons = [...document.querySelectorAll("[data-filter]")];
 const menu = document.querySelector(".menu");
 
-const searchEntries = toolCards.map((card) => {
-  const link = card.querySelector("a");
-  return { title: link.querySelector("strong").textContent, href: link.href, keywords: card.dataset.keywords };
-});
+const searchEntries = [...document.querySelectorAll("a[data-search-title]")].map((link) => ({
+  title: link.dataset.searchTitle, href: link.href, keywords: link.dataset.keywords
+}));
 for (const card of document.querySelectorAll(".facility-card")) {
   const facility = card.querySelector("h3").textContent;
   const home = card.querySelector(".facility-main");
@@ -73,23 +70,6 @@ document.querySelector("#close-results").addEventListener("click", () => {
   queryInput.focus();
 });
 
-function filterTools(kind) {
-  for (const button of filterButtons) {
-    button.setAttribute("aria-pressed", String(button.dataset.filter === kind));
-  }
-  let count = 0;
-  for (const card of toolCards) {
-    card.hidden = kind !== "all" && card.dataset.kind !== kind;
-    if (!card.hidden) count += 1;
-  }
-  document.querySelector("#filter-status").textContent = `업무 도구 ${count}개 표시`;
-}
-for (const button of filterButtons) {
-  button.addEventListener("click", () => filterTools(button.dataset.filter));
-}
-for (const link of document.querySelectorAll("[data-set-filter]")) {
-  link.addEventListener("click", () => filterTools(link.dataset.setFilter));
-}
 menu.addEventListener("click", (event) => {
   if (event.target.closest("a")) menu.open = false;
 });

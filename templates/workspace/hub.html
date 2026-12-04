@@ -1,5 +1,14 @@
 {% extends 'workspace/base.html' %}
-{% block styles %}<link rel="stylesheet" href="{{ url_for('static', filename='workspace/hub.css') }}">{% endblock %}
+{% macro shortcut(href, icon, label, detail, search_title='', keywords='') %}
+  <li>
+    <a href="{{ href }}"{% if search_title %} data-search-title="{{ search_title }}" data-keywords="{{ keywords }}"{% endif %}>
+      <svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use href="#{{ icon }}"/></svg>
+      <span class="quick-label">{{ label }}</span>
+      <span class="quick-detail">{{ detail }}</span>
+    </a>
+  </li>
+{% endmacro %}
+{% block styles %}<link rel="stylesheet" href="{{ url_for('static', filename='workspace/hub.css', v=2) }}">{% endblock %}
 {% block header %}
   <header>
     <div class="utility">
@@ -17,18 +26,18 @@
           <span class="brand-mark"><span class="ico i-brand" aria-hidden="true"></span></span>웰페어고
         </a>
         <nav class="primary-nav" aria-label="주 메뉴">
+          <a href="#tools">자주 찾는 서비스</a>
           <a href="#facility">시설 실무자료</a>
-          <a href="#tools" data-set-filter="pc">무료 프로그램</a>
-          <a href="#tools" data-set-filter="web">웹 편집 도구</a>
           <a href="#forms">서식자료</a>
         </nav>
         <details class="menu">
           <summary><span class="ico i-menu" aria-hidden="true"></span>전체 메뉴</summary>
           <nav class="menu-links" aria-label="전체 메뉴">
+            <a href="#tools">자주 찾는 서비스</a>
             <a href="{{ url_for('daycare.home') }}">주·야간보호시설</a>
             <a href="{{ url_for('childcenter.cc_home') }}">지역아동센터</a>
-            <a href="#tools" data-set-filter="pc">무료 프로그램</a>
-            <a href="#tools" data-set-filter="web">웹 편집 도구</a>
+            <a href="{{ url_for('workspace.design') }}" data-search-title="고급 디자인 편집실"
+               data-keywords="고급 디자인 사진 편집 벡터 레이어 일러스트 svg">고급 디자인 편집실</a>
             <a href="#forms">서식자료</a>
             <a href="{{ url_for('daycare.about') }}">포털 안내</a>
           </nav>
@@ -40,6 +49,8 @@
 {% block main_class %}{% endblock %}
 {% block main_attrs %} tabindex="-1"{% endblock %}
 {% block main %}
+    {% include 'daycare/_sprite.html' %}
+    {% include 'workspace/_shortcut_icons.html' %}
     <section class="hero" aria-labelledby="hero-title">
       <div class="wrap hero-inner">
         <div class="hero-copy">
@@ -70,17 +81,26 @@
       <ul id="result-list" class="result-list"></ul>
     </section>
 
-    <section class="wrap quick" aria-labelledby="quick-title">
+    <section class="wrap quick" id="tools" aria-labelledby="quick-title">
       <h2 id="quick-title">자주 찾는 서비스</h2>
       <ul class="quick-grid">
-        <li><a href="{{ url_for('daycare.home') }}"><span class="icon-tile"><span class="ico i-home" aria-hidden="true"></span></span>주·야간보호</a></li>
-        <li><a href="{{ url_for('childcenter.cc_home') }}"><span class="icon-tile tone-mint"><span class="ico i-people" aria-hidden="true"></span></span>지역아동센터</a></li>
-        <li><a href="{{ url_for('daycare.free_office') }}"><span class="icon-tile"><span class="ico i-office" aria-hidden="true"></span></span>무료 오피스</a></li>
-        <li><a href="{{ url_for('workspace.writer') }}"><span class="icon-tile tone-violet"><span class="ico i-writer" aria-hidden="true"></span></span>한글 편집</a></li>
-        <li><a href="{{ url_for('workspace.convert') }}"><span class="icon-tile tone-cyan"><span class="ico i-convert" aria-hidden="true"></span></span>파일 변환</a></li>
-        <li><a href="{{ url_for('workspace.photo') }}"><span class="icon-tile tone-peach"><span class="ico i-photo" aria-hidden="true"></span></span>사진 편집</a></li>
-        <li><a href="{{ url_for('workspace.video') }}"><span class="icon-tile tone-violet"><span class="ico i-video" aria-hidden="true"></span></span>영상 편집</a></li>
-        <li><a href="#forms"><span class="icon-tile tone-mint"><span class="ico i-form" aria-hidden="true"></span></span>서식자료</a></li>
+        {{ shortcut(url_for('daycare.home'), 'ic-hub-daycare', '주·야간보호', '장기요양 실무자료') }}
+        {{ shortcut(url_for('childcenter.cc_home'), 'ic-hub-childcenter', '지역아동<wbr>센터'|safe, '평가·사업안내') }}
+        {{ shortcut(url_for('daycare.free_office'), 'ic-office', '무료 오피스', '워드·엑셀·파워포인트',
+                    'Welfarego OFFICE', '무료 오피스 워드 엑셀 파워포인트 PDF 다운로드') }}
+        {{ shortcut(url_for('software.zip_page'), 'ic-hub-zip', '압축 프로그램', '압축·압축 풀기',
+                    'Welfarego ZIP', '압축 프로그램 압축 해제 7zip 설치 zip 다운로드') }}
+        {{ shortcut(url_for('software.player_page'), 'ic-hub-player', '동영상 플레이어', '배포 일시 중단',
+                    'Welfarego PLAYER', '동영상 플레이어 동영상 프로그램 영상 재생 자막 배포 안내') }}
+        {{ shortcut(url_for('workspace.writer'), 'ic-hub-writer', '한글 편집', 'HWP·HWPX 문서',
+                    '한글 문서 편집', '한글 문서 편집 hwp hwpx 작성') }}
+        {{ shortcut(url_for('workspace.convert'), 'ic-hub-convert', '파일 변환', 'PDF·JPG·PNG',
+                    '파일 변환', '파일 변환 이미지 사진 jpg jpeg png pdf') }}
+        {{ shortcut(url_for('workspace.photo'), 'ic-hub-photo', '사진 편집', '배경 제거·모자이크',
+                    '사진 편집', '사진 편집 이미지 투명 배경 누끼 모자이크 그림판') }}
+        {{ shortcut(url_for('workspace.video'), 'ic-hub-video', '영상 편집', '타임라인·자동 자막',
+                    '영상 편집', '영상 편집 동영상 mp4 자막 컷 편집') }}
+        {{ shortcut('#forms', 'ic-forms', '서식자료', '시설별 표준서식') }}
       </ul>
     </section>
 
@@ -116,46 +136,6 @@
       </div>
     </section>
 
-    <section class="section tools" id="tools" aria-labelledby="tools-title">
-      <div class="wrap">
-        <div class="section-heading">
-          <h2 id="tools-title">무료 프로그램·편집 도구</h2>
-          <div class="filters" role="group" aria-label="도구 유형">
-            <button type="button" data-filter="all" aria-pressed="true" aria-controls="tool-list">전체</button>
-            <button type="button" data-filter="pc" aria-pressed="false" aria-controls="tool-list">PC 설치</button>
-            <button type="button" data-filter="web" aria-pressed="false" aria-controls="tool-list">웹 도구</button>
-          </div>
-        </div>
-        <p class="sr-only" id="filter-status" role="status"></p>
-        <ul class="tool-grid" id="tool-list">
-          <li class="tool-card" data-kind="pc" data-keywords="무료 오피스 워드 엑셀 파워포인트 PDF 다운로드">
-            <a href="{{ url_for('daycare.free_office') }}"><span class="icon-tile"><span class="ico i-office" aria-hidden="true"></span></span><span><strong>Welfarego OFFICE</strong><small>워드·엑셀·파워포인트 문서</small></span><span class="ico i-chevron" aria-hidden="true"></span></a>
-          </li>
-          <li class="tool-card" data-kind="pc" data-keywords="압축 해제 7zip 설치 zip 다운로드">
-            <a href="{{ url_for('software.zip_page') }}"><span class="icon-tile tone-peach"><span class="ico i-zip" aria-hidden="true"></span></span><span><strong>Welfarego ZIP</strong><small>압축·압축 풀기</small></span><span class="ico i-chevron" aria-hidden="true"></span></a>
-          </li>
-          <li class="tool-card" data-kind="pc" data-keywords="동영상 플레이어 영상 재생 설치 자막 다운로드">
-            <a href="{{ url_for('software.player_page') }}"><span class="icon-tile tone-cyan"><span class="ico i-player" aria-hidden="true"></span></span><span><strong>Welfarego PLAYER</strong><small>4K 동영상 재생</small></span><span class="ico i-chevron" aria-hidden="true"></span></a>
-          </li>
-          <li class="tool-card" data-kind="web" data-keywords="한글 문서 편집 hwp hwpx 작성">
-            <a href="{{ url_for('workspace.writer') }}"><span class="icon-tile tone-violet"><span class="ico i-writer" aria-hidden="true"></span></span><span><strong>한글 문서 편집</strong><small>HWP·HWPX 작성과 편집</small></span><span class="ico i-chevron" aria-hidden="true"></span></a>
-          </li>
-          <li class="tool-card" data-kind="web" data-keywords="파일 변환 이미지 사진 jpg jpeg png pdf">
-            <a href="{{ url_for('workspace.convert') }}"><span class="icon-tile tone-cyan"><span class="ico i-convert" aria-hidden="true"></span></span><span><strong>파일 변환</strong><small>PDF·JPG·PNG 변환</small></span><span class="ico i-chevron" aria-hidden="true"></span></a>
-          </li>
-          <li class="tool-card" data-kind="web" data-keywords="사진 편집 이미지 투명 배경 누끼 모자이크 그림판">
-            <a href="{{ url_for('workspace.photo') }}"><span class="icon-tile tone-peach"><span class="ico i-photo" aria-hidden="true"></span></span><span><strong>사진 편집</strong><small>AI 배경 제거·얼굴 모자이크</small></span><span class="ico i-chevron" aria-hidden="true"></span></a>
-          </li>
-          <li class="tool-card" data-kind="web" data-keywords="영상 편집 동영상 mp4 자막 컷 편집">
-            <a href="{{ url_for('workspace.video') }}"><span class="icon-tile tone-violet"><span class="ico i-video" aria-hidden="true"></span></span><span><strong>영상 편집</strong><small>타임라인 편집과 자동 자막</small></span><span class="ico i-chevron" aria-hidden="true"></span></a>
-          </li>
-          <li class="tool-card" data-kind="web" data-keywords="고급 디자인 사진 편집 벡터 레이어 일러스트 svg">
-            <a href="{{ url_for('workspace.design') }}"><span class="icon-tile tone-mint"><span class="ico i-design" aria-hidden="true"></span></span><span><strong>고급 디자인 편집실</strong><small>레이어·벡터 편집</small></span><span class="ico i-chevron" aria-hidden="true"></span></a>
-          </li>
-        </ul>
-      </div>
-    </section>
-
     <section class="wrap section forms" id="forms" aria-labelledby="forms-title">
       <div class="section-heading"><h2 id="forms-title">서식자료 바로받기</h2></div>
       <div class="form-grid">
@@ -173,5 +153,5 @@
   </footer>
 {% endblock %}
 {% block scripts %}
-<script src="{{ url_for('static', filename='workspace/hub.js') }}" data-daycare-url="{{ url_for('daycare.home') }}" defer></script>
+<script src="{{ url_for('static', filename='workspace/hub.js', v=2) }}" data-daycare-url="{{ url_for('daycare.home') }}" defer></script>
 {% endblock %}

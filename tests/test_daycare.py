@@ -61,6 +61,13 @@ class DaycareAndOfficeTests(unittest.TestCase):
         self.assertIn("고급 디자인 편집실", home)
         self.assertIn("<h3>주·야간보호시설</h3>", home)
         self.assertIn('id="service-search"', home)
+        shortcuts = home.split('<ul class="quick-grid">', 1)[1].split("</ul>", 1)[0]
+        self.assertEqual(shortcuts.count("<li>"), 10)
+        for path, icon in (("/zip", "ic-hub-zip"), ("/player", "ic-hub-player"), ("/office", "ic-office")):
+            self.assertIn(f'href="{path}"', shortcuts)
+            self.assertIn(f'<use href="#{icon}"', shortcuts)
+            self.assertIn(f'<symbol id="{icon}"', home)
+        self.assertNotIn("무료 프로그램·편집 도구", home)
         for path in ("/evaluation", "/operations", "/forms", "/zip", "/player"):
             self.assertIn(f'href="{path}"', home)
         self.assertNotIn('class="feature"', home)
