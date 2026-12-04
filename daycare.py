@@ -2,12 +2,8 @@
 """웰페어고 주·야간보호시설 실무 포털 (메인·평가매뉴얼·운영매뉴얼·서식자료·무료 오피스)."""
 
 import hashlib
-import io
 import json
-import os
-import zipfile
 from datetime import datetime, timedelta, timezone
-from functools import lru_cache
 from pathlib import Path
 from urllib.parse import quote
 
@@ -52,6 +48,8 @@ from office_log import (
     validate_org_name,
     validate_user_count,
 )
+
+from release_downloads import release_downloads
 
 daycare_bp = Blueprint("daycare", __name__)
 
@@ -171,7 +169,7 @@ def home():
         ("2026 주·야간보호 운영매뉴얼", f"{site}/operations", "보건복지부 2026년 최신 고시 수가표·월한도액·48.6% 의무 인건비 비율·장기근속장려금·법정 의무교육"),
         ("주·야간보호 실무 자동화 도구", f"{site}/tools", "2026 월별 기준근무시간 계산기, 수급자별 상태변화기록지, 월간 프로그램 캘린더, 송영 운행일지 자동 생성"),
         ("2026 주·야간보호 최신 표준서식 20종", f"{site}/forms", "기관명·기관기호 자동 삽입 HWPX·DOCX·XLSX·인쇄·전체 ZIP 무료 다운로드 및 정부 원본 별지 HWP"),
-        ("Welfarego OFFICE 무료 오피스", f"{site}/office", "사회복지시설·기업·개인 상업적 무료 PC 오피스 및 정품 라이선스 확인서 즉시 발급"),
+        ("Welfarego OFFICE 무료 오피스", f"{site}/office", "사회복지시설·기업·개인 상업적 무료 PC 오피스 및 오픈소스 라이선스 안내서 즉시 발급"),
     ]
     item_list_schema = {
         "@type": "ItemList",
@@ -470,19 +468,15 @@ def download_forms_bundle():
 
 
 OFFICE_APP_VERSION = "26.8.3"
-DEFAULT_OFFICE_EXE_URL = (
-    "https://github.com/BUSTUDY/welfarego/releases/download/"
-    f"v{OFFICE_APP_VERSION}/WelfaregoOFFICE_{OFFICE_APP_VERSION}_Setup_x64.exe"
-)
 
 
 @daycare_bp.route("/office")
 def free_office():
     brand = _load_office_brand()
-    custom_exe_url = os.environ.get("WELFAREGO_OFFICE_EXE_URL", "").strip() or DEFAULT_OFFICE_EXE_URL
-    custom_msi_url = os.environ.get("WELFAREGO_OFFICE_MSI_URL", "").strip()
     site = current_app.config["SITE_BASE"].rstrip("/")
     ver = brand.get("package_version", OFFICE_APP_VERSION)
+    exe_url, _ = release_downloads("OFFICE", ver, f"v{ver}")
+    msi_url, _ = release_downloads("OFFICE", ver, f"v{ver}", "msi")
     office_schema = {
         "@type": "SoftwareApplication",
         "name": "Welfarego OFFICE",
@@ -507,7 +501,7 @@ def free_office():
             "개인·일반 기업·소상공인·학교·사회복지시설 상업적 무료",
             "MS Word(.docx), Excel(.xlsx), PowerPoint(.pptx), PDF 편집·저장 호환",
             "한국어 모던 리본 UI 기본 탑재 · 클라우드 강제 전송 없음",
-            "기업·기관 소프트웨어 저작권 점검 대비 정품 라이선스 확인서 즉시 발급",
+            "기업·기관 소프트웨어 저작권 점검 대비 오픈소스 라이선스 안내서 즉시 발급",
         ],
     }
     office_faq_schema = {
@@ -515,10 +509,10 @@ def free_office():
         "mainEntity": [
             {
                 "@type": "Question",
-                "name": "정말 무료인가요? 일반 영리 기업·소상공인·기관도 상업적 사용이 합법인가요?",
+                "name": "정말 무료인가요? 일반 영리 기업·소상공인·기관도 업무·상업 목적으로 사용할 수 있나요?",
                 "acceptedAnswer": {
                     "@type": "Answer",
-                    "text": "네, 100% 합법이며 무료입니다. MPL-2.0 및 LGPLv3 오픈소스 라이선스는 개인, 일반 영리 기업, 소상공인, 학교, 비영리단체, 사회복지시설 구분 없이 무료 설치와 업무·상업적 사용을 공식 허용합니다. 요금은 무료이며, 보안·오류 수정 반영을 위해 6개월마다 홈페이지에서 최신 무료 버전 재설치가 필요합니다.",
+                    "text": "네, 요금은 무료입니다. MPL-2.0 및 LGPLv3 오픈소스 라이선스는 개인, 일반 영리 기업, 소상공인, 학교, 비영리단체, 사회복지시설 구분 없이 무료 설치와 업무·상업적 사용을 공식 허용합니다. 요금은 무료이며, 설치 후 6개월이 지나면 앱 실행이 종료되며 무료 재설치로 계속 사용할 수 있습니다.",
                 },
             },
             {
@@ -526,7 +520,7 @@ def free_office():
                 "name": "6개월마다 재설치가 필요한가요? 유료로 전환되는 건 아닌가요?",
                 "acceptedAnswer": {
                     "@type": "Answer",
-                    "text": "요금은 무료이며, 보안·오류 수정 반영을 위해 6개월마다 홈페이지에서 최신 무료 버전 재설치가 필요합니다. 설치일로부터 최대 6개월간 사용할 수 있고 만료 5일 전부터 실행할 때마다 팝업으로 안내해 드립니다.",
+                    "text": "요금은 무료이며, 설치 후 6개월이 지나면 앱 실행이 종료되며 무료 재설치로 계속 사용할 수 있습니다. 설치일로부터 최대 6개월간 사용할 수 있고 만료 5일 전부터 실행할 때마다 팝업으로 안내해 드립니다.",
                 },
             },
             {
@@ -552,8 +546,8 @@ def free_office():
         active="office",
         page_crumb_name="무료 오피스 다운로드 (Welfarego OFFICE)",
         brand=brand,
-        has_custom_exe=bool(custom_exe_url),
-        has_custom_msi=bool(custom_msi_url),
+        has_custom_exe=bool(exe_url),
+        has_custom_msi=msi_url != exe_url,
         dl_err=(request.args.get("dl_err") or "").strip()[:120],
         cert_err=(request.args.get("cert_err") or "").strip()[:120],
         extra_schemas=[office_schema, office_faq_schema],
@@ -639,56 +633,17 @@ def download_office_setup():
             fmt=target_kind,
         )
 
-    if target_kind == "msi":
-        custom = os.environ.get("WELFAREGO_OFFICE_MSI_URL", "").strip()
-        if custom.startswith(("https://", "http://")):
-            return redirect(custom)
-        return redirect(DEFAULT_OFFICE_EXE_URL)
-
-    custom = os.environ.get("WELFAREGO_OFFICE_EXE_URL", "").strip()
-    if custom.startswith(("https://", "http://")):
-        return redirect(custom)
-    return redirect(DEFAULT_OFFICE_EXE_URL)
-
-
-@lru_cache(maxsize=2)
-def _build_mpl2_source_zip(ver):
-    buf = io.BytesIO()
-    include_roots = [
-        "LICENSE",
-        "NOTICE",
-        "README.md",
-        "legal",
-        "patches",
-        "config",
-        "installer",
-        "launcher",
-        "extensions",
-        "branding/icons/soffice.ico",
-        "scripts",
-    ]
-    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
-        for item in include_roots:
-            p = OFFICE_DIR / item
-            if p.is_file():
-                zf.write(p, arcname=f"WelfaregoOFFICE_{ver}_MPL2/{item}")
-            elif p.is_dir():
-                for sub in sorted(p.rglob("*")):
-                    if sub.is_file() and "__pycache__" not in sub.parts and sub.suffix != ".pyc":
-                        rel = sub.relative_to(OFFICE_DIR)
-                        zf.write(sub, arcname=f"WelfaregoOFFICE_{ver}_MPL2/{rel.as_posix()}")
-    return buf.getvalue()
+    ver = brand.get("package_version", OFFICE_APP_VERSION)
+    installer, _ = release_downloads("OFFICE", ver, f"v{ver}", target_kind)
+    return redirect(installer)
 
 
 @daycare_bp.route("/office/download/mpl2-source.zip")
 def download_office_mpl2_source():
-    brand = _load_office_brand()
-    ver = brand.get("package_version", OFFICE_APP_VERSION)
-    return _attachment_response(
-        _build_mpl2_source_zip(ver),
-        f"WelfaregoOFFICE_{ver}_MPL2_Source_Patches.zip",
-        "application/zip",
-    )
+    ver = _load_office_brand().get("package_version", OFFICE_APP_VERSION)
+    format = "msi" if request.args.get("format") == "msi" else "exe"
+    _, source = release_downloads("OFFICE", ver, f"v{ver}", format)
+    return redirect(source)
 
 
 @daycare_bp.route("/office/download/welfarego-links.oxt")

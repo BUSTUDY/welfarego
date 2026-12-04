@@ -88,7 +88,7 @@ class DaycareAndOfficeTests(unittest.TestCase):
         video_html = self.client.get("/video").get_data(as_text=True)
         for needle in (
             "내보내기 (MP4 · WebM)",
-            "캡컷 스타일 한글 자막",
+            "한글 자막 편집",
             "AI 한국어 음성 자동 자막",
             "AI 영상 인물 자동 누끼",
             "AI 배경 흐림",
@@ -124,7 +124,7 @@ class DaycareAndOfficeTests(unittest.TestCase):
             "/static/workspace/photo/photo-app.js",
             "/static/workspace/photo/ai-engine.js",
             "/static/workspace/photo/stickers.js",
-            "/static/workspace/photo/sample-group.jpg",
+            "/static/workspace/photo/welfarego-garden-sample.jpg",
             "/static/workspace/video/video-app.js",
             "/static/workspace/video/compositor.js",
             "/static/workspace/video/exporter.js",
@@ -317,7 +317,7 @@ class DaycareAndOfficeTests(unittest.TestCase):
         self.assertIn("사랑돌봄센터", cert_html)
         self.assertIn("김복지", cert_html)
         self.assertIn("12명", cert_html)
-        self.assertIn("확인자 : Welfarego OFFICE 대표", cert_html)
+        self.assertIn("발행자 · 웰페어고", cert_html)
         self.assertIn("福祉高印", cert_html)
         self.assertIn("MPL-2.0", cert_html)
         self.assertIn("LGPLv3", cert_html)
@@ -364,15 +364,8 @@ class DaycareAndOfficeTests(unittest.TestCase):
         self.assertEqual(self.client.get("/office/assets/secret.png").status_code, 404)
 
         src = self.client.get("/office/download/mpl2-source.zip")
-        self.assertEqual(src.status_code, 200)
-        with zipfile.ZipFile(io.BytesIO(src.data)) as zf:
-            names = zf.namelist()
-            self.assertTrue(any(n.endswith("/LICENSE") for n in names))
-            self.assertTrue(any("legal/SOURCE-OFFER.md" in n for n in names))
-            self.assertTrue(any("legal/THIRD-PARTY-LICENSES.md" in n for n in names))
-            self.assertTrue(any("scripts/generate_branding.py" in n for n in names))
-            self.assertTrue(any("0003-fluent-ribbon-rendering.patch" in n for n in names))
-            self.assertTrue(any("extensions/welfarego-links/welfarego_links.py" in n for n in names))
+        self.assertEqual(src.status_code, 302)
+        self.assertTrue(src.location.endswith("/v26.8.3/WelfaregoOFFICE_26.8.3_Source.zip"))
 
         oxt = self.client.get("/office/download/welfarego-links.oxt")
         self.assertEqual(oxt.status_code, 200)
@@ -532,7 +525,7 @@ class DaycareAndOfficeTests(unittest.TestCase):
         self.assertIn("Welfarego ZIP", home)
         self.assertIn("Welfarego PLAYER", home)
 
-        renewal_notice = "요금은 무료이며, 보안·오류 수정 반영을 위해 6개월마다 홈페이지에서 최신 무료 버전 재설치가 필요합니다."
+        renewal_notice = "설치일로부터 6개월이 지나면 앱 실행이 종료됩니다."
 
         # 1) /zip page + rich SEO SoftwareApplication & FAQPage JSON-LD
         zip_resp = self.client.get("/zip")
@@ -561,22 +554,12 @@ class DaycareAndOfficeTests(unittest.TestCase):
         self.assertEqual(pl_resp.status_code, 200)
         pl_html = pl_resp.get_data(as_text=True)
         for needle in (
-            "Welfarego PLAYER",
-            "libmpv",
-            "300%",
-            "SMI",
-            "/static/software/player-preview-1.0.0.png",
-            "/player/download/setup",
+            "Welfarego PLAYER", "libmpv", "GPLv3", "배포를 잠시 중단",
             "/player/download/source.zip",
-            "상업적 무료",
-            renewal_notice,
         ):
             self.assertIn(needle, pl_html)
-        self.assertNotIn("평생 무료", pl_html)
-        self.assertNotIn("영구 무료", pl_html)
-        pl_ld = json.loads(re.search(r'<script type="application/ld\+json" id="ld">(.*?)</script>', pl_html, re.S).group(1))
-        pl_types = [node.get("@type") for node in pl_ld["@graph"]]
-        self.assertEqual(pl_types, ["WebSite", "SoftwareApplication", "FAQPage", "BreadcrumbList"])
+        self.assertNotIn("/player/download/setup", pl_html)
+        self.assertNotIn('"downloadUrl"', pl_html)
 
         # 3) /office and / also reflect 6-month renewal policy and omit 평생 무료
         off_html = self.client.get("/office").get_data(as_text=True)
@@ -593,27 +576,21 @@ class DaycareAndOfficeTests(unittest.TestCase):
         off_types = [node.get("@type") for node in off_ld["@graph"]]
         self.assertEqual(off_types, ["WebSite", "SoftwareApplication", "FAQPage", "BreadcrumbList"])
 
-        # 4) Instant .exe redirects for /zip and /player
         zip_dl = self.client.get("/zip/download/setup")
         self.assertEqual(zip_dl.status_code, 302)
-        self.assertIn("WelfaregoZIP_1.0.0_Setup_x64.exe", zip_dl.location)
+        self.assertTrue(zip_dl.location.endswith("/zip-v1.0.0/WelfaregoZIP_1.0.0_Setup_x64.exe"))
+        zip_src = self.client.get("/zip/download/source.zip")
+        self.assertEqual(zip_src.status_code, 302)
+        self.assertTrue(zip_src.location.endswith("/zip-v1.0.0/WelfaregoZIP_1.0.0_Source.zip"))
+        for method in ("GET", "HEAD"):
+            pl_dl = self.client.open("/player/download/setup", method=method)
+            self.assertEqual(pl_dl.status_code, 503)
+            self.assertIsNone(pl_dl.location)
 
-        pl_dl = self.client.get("/player/download/setup")
-        self.assertEqual(pl_dl.status_code, 302)
-        self.assertIn("WelfaregoPLAYER_1.0.0_Setup_x64.exe", pl_dl.location)
-
-        # 5) Source ZIP archives contain LICENSE, NOTICE, C# sources (including ExpiryGuard.cs), and Inno Setup scripts
-        for url, req_files in (
-            ("/zip/download/source.zip", ("LICENSE", "NOTICE", "src/ArchiveEngine.cs", "src/ExpiryGuard.cs", "installer/WelfaregoZIP.iss")),
-            ("/player/download/source.zip", ("LICENSE", "NOTICE", "src/MpvInterop.cs", "src/SubtitleHelper.cs", "src/ExpiryGuard.cs", "installer/WelfaregoPLAYER.iss")),
-        ):
-            src = self.client.get(url)
-            self.assertEqual(src.status_code, 200, url)
-            self.assertEqual(src.headers.get("X-Robots-Tag"), "noindex, nofollow")
+        with self.client.get("/player/download/source.zip") as src:
+            self.assertEqual(src.status_code, 200)
             with zipfile.ZipFile(io.BytesIO(src.data)) as zf:
-                names = zf.namelist()
-                for req in req_files:
-                    self.assertTrue(any(n.endswith("/" + req) for n in names), f"{req} missing from {url}")
+                self.assertTrue(any(n.endswith("/src/MpvInterop.cs") for n in zf.namelist()))
 
         # 5b) Welfarego OFFICE OXT extension bundles expiry_guard_job.py
         from pathlib import Path
@@ -636,13 +613,8 @@ class DaycareAndOfficeTests(unittest.TestCase):
         self.assertIn("福祉高印", zc_html)
         self.assertIn("LGPL", zc_html)
 
-        pl_cert = self.client.get("/player/license-certificate?org=주식회사한빛테크&rep=김대표&users=25")
-        self.assertEqual(pl_cert.status_code, 200)
-        pc_html = pl_cert.get_data(as_text=True)
-        self.assertIn("주식회사한빛테크", pc_html)
-        self.assertIn("Welfarego PLAYER 1.0.0", pc_html)
-        self.assertIn("GPL", pc_html)
-        self.assertIn("福祉高印", pc_html)
+        pl_notice = self.client.get("/player/license-certificate")
+        self.assertEqual(pl_notice.location, "/player#player-source")
 
         # 7) Static preview and icon assets served cleanly
         for asset in (

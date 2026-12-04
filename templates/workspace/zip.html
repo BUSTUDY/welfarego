@@ -22,12 +22,13 @@
       <a class="sw-btn-dl" href="/zip/download/setup">
         Windows 64비트 설치파일 (.exe) 무료 다운로드
       </a>
-      <a class="sw-btn-ghost" href="#zipCertSection">기업·기관 정품 확인서 발급</a>
+      <a class="sw-btn-ghost" href="/zip/download/source.zip">설치본 대응 소스 (.ZIP)</a>
+      <a class="sw-btn-ghost" href="#zipCertSection">기업·기관 라이선스 안내서 발급</a>
       <a class="sw-btn-ghost" href="{{ brand.release_notes_url }}/tag/{{ release_tag }}" target="_blank" rel="noopener noreferrer">GitHub 릴리스 · SHA256</a>
     </div>
     <p class="sw-hero-meta">
       Windows 10 / 11 (64-bit) · 버전 {{ brand.package_version }} · 100% 오프라인 로컬 처리 · 회원가입·구독 없음<br>
-      ※ 요금은 무료이며, 보안·오류 수정 반영을 위해 6개월마다 홈페이지에서 최신 무료 버전 재설치가 필요합니다. (만료 5일 전부터 실행 시 안내 팝업 표시)
+      설치일로부터 6개월이 지나면 앱 실행이 종료됩니다. 계속 사용하려면 무료로 재설치하세요. 만료 5일 전부터 알림이 표시됩니다.
     </p>
   </div>
 
@@ -148,7 +149,7 @@
           <td>별도 백신 연동</td>
         </tr>
         <tr>
-          <td><strong>정품 라이선스 확인서 발급</strong></td>
+          <td><strong>오픈소스 라이선스 안내서 발급</strong></td>
           <td class="hl-zip">웹에서 즉시 A4 인쇄·PDF 발급</td>
           <td>유료 구매 시 제공</td>
           <td>유료 구매 시 제공</td>
@@ -182,8 +183,8 @@
 
 <section class="sw-section" id="zipCertSection">
   <div class="sw-section-head">
-    <h2>기업 · 기관 비치용 「무료 오픈소스 정품 라이선스 확인서」 즉시 발급</h2>
-    <p>사내 소프트웨어 자산관리나 저작권 점검에 대비해 MPL-2.0 · LGPL-2.1+ 합법 무료 사용 근거와 직인(福祉高印)이 담긴 A4 확인서를 발급받으세요.</p>
+    <h2>기업 · 기관 비치용 「무료 오픈소스 라이선스 안내서」 즉시 발급</h2>
+    <p>배포 버전, 적용 라이선스, 대응 소스 주소를 담은 웰페어고 발행 안내서입니다.</p>
   </div>
   <form class="sw-cert-form" action="/zip/license-certificate" method="get" target="_blank" novalidate>
     <div>
@@ -198,13 +199,13 @@
       <label for="zipCertUsers">설치 PC / 인원</label>
       <input id="zipCertUsers" name="users" type="number" min="1" max="500" value="10" required>
     </div>
-    <button type="submit" class="sw-cert-btn theme-zip">확인서 발급 · 인쇄</button>
+    <button type="submit" class="sw-cert-btn theme-zip">안내서 발급 · 인쇄</button>
   </form>
   {% if cert_err %}
   <div class="sw-cert-err" role="alert">{{ cert_err }}</div>
   {% endif %}
   <div class="sw-links-row">
-    <a class="sw-link-chip" href="/zip/download/source.zip">Welfarego ZIP 전체 소스코드 (.ZIP)</a>
+    <a class="sw-link-chip" href="/zip/download/source.zip">이 설치본에 대응하는 웰페어고 소스 (.ZIP)</a>
     <a class="sw-link-chip" href="{{ brand.upstream_source_url }}" target="_blank" rel="noopener noreferrer">상위 7-Zip {{ brand.upstream_engine_version }} 공식 소스</a>
     <a class="sw-link-chip" href="{{ brand.release_notes_url }}/tag/{{ release_tag }}" target="_blank" rel="noopener noreferrer">GitHub 릴리스 · SHA-256 검증</a>
   </div>
@@ -241,7 +242,7 @@
     </a>
     <a class="sw-suite-card" href="/player">
       <strong>Welfarego PLAYER</strong>
-      <span>G사 플레이어 대체 4K 초경량 무료 동영상 플레이어 (.exe)</span>
+      <span>동영상 플레이어 배포 상태와 오픈소스 안내</span>
     </a>
   </div>
 </section>

@@ -377,7 +377,7 @@ function loadSamplePhoto() {
   img.crossOrigin = "anonymous";
   img.onload = () => loadImageElement(img, "샘플 단체 사진");
   img.onerror = () => showToast("샘플 사진을 불러오지 못했습니다.");
-  img.src = "/static/workspace/photo/sample-group.jpg";
+  img.src = "/static/workspace/photo/welfarego-garden-sample.jpg";
 }
 
 // === Compositing Pipeline ===

@@ -1,0 +1,25 @@
+name: Unpublish the retired PLAYER installer
+on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/hold-legacy-player.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unpublish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Move PLAYER 1.0.0 release to draft
+        shell: bash
+        run: |
+          set -euo pipefail
+          release_id="$(gh api "repos/$GH_REPO/releases/tags/player-v1.0.0" --jq '.id')"
+          result="$(gh api --method PATCH "repos/$GH_REPO/releases/$release_id" -F draft=true --jq '.draft')"
+          test "$result" = "true"

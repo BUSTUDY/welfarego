@@ -106,7 +106,7 @@
 <body>
   <div class="bar">
     <a class="btn" href="{{ back_url }}">&larr; {{ back_label }}</a>
-    <button type="button" class="btn primary" onclick="window.print()">확인서 인쇄 / PDF 저장</button>
+    <button type="button" class="btn primary" onclick="window.print()">안내서 인쇄 / PDF 저장</button>
   </div>
 
   <article class="cert">
@@ -115,30 +115,30 @@
 
     <table>
       <tbody>
-        <tr><th>발급 확인 번호</th><td><strong>제 {{ cert_no }} 호</strong></td></tr>
-        <tr><th>사용 회사 · 기관명</th><td><strong>{{ org_name }}</strong></td></tr>
+        <tr><th>발급 번호</th><td><strong>제 {{ cert_no }} 호</strong></td></tr>
+        <tr><th>신청 회사 · 기관명</th><td><strong>{{ org_name }}</strong></td></tr>
         <tr><th>대표자 (담당자)</th><td>{{ rep_name }}</td></tr>
         <tr><th>사용 소프트웨어</th><td>{{ software_display }}</td></tr>
         <tr><th>적용 라이선스</th><td><strong>{{ license_summary }}</strong></td></tr>
-        <tr><th>설치 인원 / PC</th><td><strong>{{ user_count }}명</strong> (사내·기관 업무용 PC 자유 설치 · 무료 · 6개월 주기 최신 무료 버전 갱신)</td></tr>
-        <tr><th>발급(확인)일자</th><td>{{ today.strftime('%Y년 %m월 %d일') }}</td></tr>
+        <tr><th>설치 인원 / PC</th><td><strong>{{ user_count }}명</strong> (신청자 입력)</td></tr>
+        <tr><th>발급일자</th><td>{{ today.strftime('%Y년 %m월 %d일') }}</td></tr>
       </tbody>
     </table>
 
     <div class="box">
-      <strong>1. 상업적 · 기업 · 기관 합법 무료 사용 근거</strong><br>
-      {{ legal_basis }}<br><br>
-      <strong>2. 저작권 준수 · 오픈소스 출처 · 6개월 정기 갱신 안내</strong><br>
-      요금은 무료이며, 보안·오류 수정 반영을 위해 6개월마다 홈페이지에서 최신 무료 버전 재설치가 필요합니다. {{ source_notice }}
+      <strong>웰페어고 배포본 안내</strong><br>
+      {{ legal_basis }} 설치형 배포본은 설치 후 6개월이 지나면 실행이 종료되며 무료 재설치로 계속 쓸 수 있습니다.
+      <a href="{{ site_base }}/zip/download/source.zip">이 버전의 웰페어고 소스</a> ·
+      <a href="https://github.com/ip7z/7zip/releases/tag/26.06">7-Zip 26.06 원본 소스</a>
     </div>
 
     <div class="sign">
-      위 회사·기관이 정품 오픈소스 무료 소프트웨어를 적법하게 설치·운영하고 있음을 확인합니다.
+      기관명과 인원은 신청자가 기재했으며, 이 문서는 웰페어고 배포본의 라이선스와 소스 위치를 안내합니다.
 
       <div class="issuer-seal-wrap">
         <div class="issuer-text">
-          <small>배포 · 정품 라이선스 확인</small>
-          확인자 : {{ issuer_name }}
+          <small>웰페어고 발행</small>
+          발행자 · 웰페어고
         </div>
         <svg class="hanja-seal" viewBox="0 0 100 100" role="img" aria-label="{{ issuer_name }} 직인 (福祉高印)">
           <rect x="4" y="4" width="92" height="92" rx="6" fill="rgba(197,31,26,0.05)" stroke="#C51F1A" stroke-width="5"/>

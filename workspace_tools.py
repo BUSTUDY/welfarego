@@ -34,9 +34,9 @@ def hub():
         "description": "개인·기업·소상공인·기관 누구나 상업적 무료로 사용하는 PC 프로그램(오피스·압축·동영상 플레이어), 브라우저 AI 편집 도구, 2026 주·야간보호 및 지역아동센터 실무 포털.",
     }
     services_list = [
-        ("Welfarego OFFICE 무료 오피스", f"{site}/office", "MS Word·Excel·PowerPoint·PDF 호환 상업적 무료 PC 오피스 및 정품 라이선스 확인서 발급"),
+        ("Welfarego OFFICE 무료 오피스", f"{site}/office", "MS Word·Excel·PowerPoint·PDF 호환 상업적 무료 PC 오피스 및 오픈소스 라이선스 안내서 발급"),
         ("Welfarego ZIP 무료 압축 프로그램", f"{site}/zip", "ZIP·7Z·RAR·ALZ·EGG·TAR·ISO 40여 종 포맷 지원 상업적 무료 PC 압축 프로그램"),
-        ("Welfarego PLAYER 무료 동영상 플레이어", f"{site}/player", "4K UHD·HEVC·AV1·MKV·MP4 하드웨어 가속 및 자막 지원 상업적 무료 PC 동영상 플레이어"),
+        ("Welfarego PLAYER 배포 안내", f"{site}/player", "설치파일 신규 배포 일시 중단 및 기존판의 오픈소스 안내"),
         ("브라우저 AI 사진 편집", f"{site}/photo", "원클릭 AI 배경 투명화(누끼)·얼굴 자동 모자이크·보정·그림판 도구"),
         ("브라우저 멀티트랙 영상 편집", f"{site}/video", "한글 자막·전환효과·크로마키·AI 얼굴 모자이크·워터마크 없는 MP4 내보내기"),
         ("고급 디자인·SVG 벡터 편집", f"{site}/design", "레이어·마스크 기반 이미지 편집(miniPaint) 및 SVG 벡터 일러스트(SVGEdit)"),
@@ -82,7 +82,7 @@ def video():
     return render_template(
         "workspace/video.html",
         title="영상 편집",
-        description="캡컷 스타일 멀티트랙 타임라인, 한글 자막·애니메이션, 전환 효과, 색보정, 크로마키, AI 얼굴 자동 모자이크, 키프레임, 워터마크 없는 MP4·WebM 내보내기를 브라우저에서 무료로 이용하세요.",
+        description="멀티트랙 타임라인, 한글 자막·애니메이션, 전환 효과, 색보정, 크로마키, AI 얼굴 자동 모자이크, 키프레임, 워터마크 없는 MP4·WebM 내보내기를 브라우저에서 무료로 이용하세요.",
     )
 
 

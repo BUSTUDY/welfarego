@@ -1,9 +1,9 @@
 /**
- * 웰페어고 영상 편집기 2.0 — 캡컷 웹 수준 멀티트랙 컴포지터
+ * 웰페어고 영상 편집기 2.0 — 멀티트랙 컴포지터
  * - 키프레임 보간 · 클립 인/아웃/콤보 애니메이션 · 7종 마스크 & 4방향 크롭
  * - 속도 곡선(스피드 램핑) · 전환 10종 · 색보정/필터 12종(노출·선명도·페이드)
  * - AI 인물 자동 누끼 & AI 배경 흐림(MediaPipe Apache-2.0) · AI 얼굴 자동 모자이크 · 크로마키
- * - 캡컷 스타일 한글 자막 + 단어별 하이라이트(노래방형 동적 자막)
+ * - 한글 자막 편집 + 단어별 하이라이트(노래방형 동적 자막)
  */
 
 import { detectFacesFast, segmentPersonFast } from "../photo/ai-engine.js";
@@ -1102,7 +1102,7 @@ function compositeTransition(mainCtx, canvasOut, canvasIn, type, t, w, h) {
 /**
  * 전체 프로젝트 타임라인의 특정 시각(projectTime) 프레임을 렌더링한다.
  * 트랙 순서(아래 트랙 → 위 트랙) 그대로 합성하여,
- * V1 배경 → T1 인물 뒤 제목 → V2 AI 인물 누끼 같은 캡컷 고급 레이어 배치도 그대로 동작한다!
+ * V1 배경 → T1 인물 뒤 제목 → V2 AI 인물 누끼 같은 고급 레이어 배치도 그대로 동작한다!
  */
 export async function renderFrame({
   ctx,
