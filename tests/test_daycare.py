@@ -61,6 +61,10 @@ class DaycareAndOfficeTests(unittest.TestCase):
         self.assertIn("고급 디자인 편집실", home)
         self.assertIn("<h3>주·야간보호시설</h3>", home)
         self.assertIn('id="service-search"', home)
+        writer = self.client.get("/writer").get_data(as_text=True)
+        for suffix in ("WelfaregoWRITER_1.0.0_Setup_x64.exe", "WelfaregoWRITER_1.0.0_Source.zip"):
+            self.assertIn(f"/releases/download/writer-v1.0.0/{suffix}", writer)
+
         shortcuts = home.split('<ul class="quick-grid">', 1)[1].split("</ul>", 1)[0]
         self.assertEqual(shortcuts.count("<li>"), 10)
         for path, icon in (("/zip", "ic-hub-zip"), ("/player", "ic-hub-player"), ("/office", "ic-office")):
@@ -373,6 +377,11 @@ class DaycareAndOfficeTests(unittest.TestCase):
         src = self.client.get("/office/download/mpl2-source.zip")
         self.assertEqual(src.status_code, 302)
         self.assertTrue(src.location.endswith("/v26.8.3/WelfaregoOFFICE_26.8.3_Source.zip"))
+        for ver in ("26.2.7", "26.2.8", "26.2.9"):
+            legacy_src = self.client.get(f"/office/download/mpl2-source.zip?version={ver}")
+            self.assertEqual(legacy_src.status_code, 302)
+            self.assertIn(f"v{ver}", legacy_src.location)
+
 
         oxt = self.client.get("/office/download/welfarego-links.oxt")
         self.assertEqual(oxt.status_code, 200)

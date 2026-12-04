@@ -2,6 +2,8 @@
 
 from flask import Blueprint, current_app, render_template, request
 
+from release_downloads import release_downloads
+
 workspace_bp = Blueprint("workspace", __name__)
 
 DESIGN_EDITORS = {
@@ -110,8 +112,15 @@ def design():
 
 @workspace_bp.get("/writer")
 def writer():
+    version = "1.0.0"
+    tag = f"writer-v{version}"
+    installer, source = release_downloads("WRITER", version, tag)
     return render_template(
         "workspace/writer.html",
+        writer_version=version,
+        writer_installer=installer,
+        writer_source=source,
+        writer_release_url=f"https://github.com/BUSTUDY/welfarego/releases/tag/{tag}",
         title="한글 문서 편집",
         description="한국어 업무 문서를 작성하고 한글 문서 형식으로 저장하세요.",
     )
