@@ -1,5 +1,5 @@
 /**
- * 웰페어고 캡컷 웹 2.0 영상 편집 스튜디오 — 메인 NLE 컨트롤러
+ * 웰페어고 영상 편집 스튜디오 — 메인 NLE 컨트롤러
  * 100% 브라우저 로컬 처리 · 워터마크 없음 · 상업적 이용 가능 (MIT · Apache-2.0)
  */
 
@@ -904,11 +904,11 @@ function applyStyleToAllSubtitles(sourceClip) {
 // === Sample Multi-Track CapCut 2.0 Demo Project ===
 async function loadDemoProject() {
   stopPlayback();
-  showToast("캡컷 2.0 데모 프로젝트를 구성하는 중...");
+  showToast("웰페어고 영상 편집 데모를 구성하는 중...");
   state.project = createEmptyProject();
   state.currentTime = 0;
 
-  const sampleImg = await importImageFromUrl("/static/workspace/photo/sample-group.jpg", "커뮤니티 단체사진.jpg");
+  const sampleImg = await importImageFromUrl("/static/workspace/photo/welfarego-garden-sample.jpg", "웰페어고 정원 일러스트.jpg");
   const vidTrack = findDefaultTrack("video");
   const ovTrack = findDefaultTrack("overlay");
   const audTrack = findDefaultTrack("audio");
@@ -989,7 +989,7 @@ async function loadDemoProject() {
   renderTimeline();
   renderInspector();
   await requestPreviewRender();
-  showToast("캡컷 2.0 데모 프로젝트가 준비되었습니다! ▶ 재생 또는 MP4 내보내기를 체험해 보세요.", 4200);
+  showToast("웰페어고 영상 편집 데모가 준비되었습니다! ▶ 재생 또는 MP4 내보내기를 체험해 보세요.", 4200);
 }
 
 // === Preview Canvas Rendering & Direct Move / Resize / Rotate ===
@@ -2673,7 +2673,7 @@ async function init() {
 
   $("btnAddTitleCard").addEventListener("click", () => addColorCardClip());
   $("btnAddSamplePhotoClip").addEventListener("click", async () => {
-    const asset = await importImageFromUrl("/static/workspace/photo/sample-group.jpg", "샘플 단체사진.jpg");
+    const asset = await importImageFromUrl("/static/workspace/photo/welfarego-garden-sample.jpg", "웰페어고 정원 일러스트.jpg");
     addMediaClipToTimeline(asset);
   });
 

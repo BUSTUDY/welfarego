@@ -68,7 +68,7 @@ export async function resampleTo16kMono(audioBuffer) {
 }
 
 /**
- * 긴 문장 자막을 캡컷 스타일의 읽기 편한 한국어 1~2줄 단위(최대 약 20자)로 자동 분할한다.
+ * 긴 문장 자막을 읽기 편한 한국어 1~2줄 단위(최대 약 20자)로 자동 분할한다.
  */
 function splitLongCaptionChunk(text, start, end) {
   const clean = text.replace(/\s+/g, " ").trim();

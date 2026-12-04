@@ -8,15 +8,15 @@
 
 > 안내: 모든 설치형 PC 프로그램은 요금은 무료이며, 보안·오류 수정 반영을 위해 6개월마다 홈페이지에서 최신 무료 버전 재설치가 필요합니다.
 
-- [무료 오피스 다운로드 (Welfarego OFFICE)](https://welfarego.co.kr/office): 개인·일반 기업·소상공인·학교·사회복지시설 누구나 상업적 무료로 쓰는 MPL-2.0 오픈소스 기반 Windows 64비트 오피스(Word·Excel·PowerPoint·PDF 호환, 모던 리본 UI, `/office/preview`, 기업·기관 비치용 정품 라이선스 확인서 발급 `/office/license-certificate`, 소스 ZIP `/office/download/mpl2-source.zip`).
-- [무료 압축 프로그램 다운로드 (Welfarego ZIP)](https://welfarego.co.kr/zip): A사·B사 압축 프로그램 대체 초경량 Windows 64비트 무료 압축 프로그램. 공식 7-Zip x64 엔진(LGPL-2.1+ · MPL-2.0) 기반 ZIP·7Z·RAR·TAR·GZ·XZ·ISO 해제, 탐색기 우클릭 알아서 풀기, 한글 파일명 깨짐(CP949/macOS NFD) 자동 복구, 압축 내 사진·텍스트 즉시 미리보기, 위장 실행파일(.pdf.exe 등) 보안 경고, AES-256 암호·분할 압축, 기업·기관 정품 확인서 발급(`/zip/license-certificate`).
-- [무료 동영상 플레이어 다운로드 (Welfarego PLAYER)](https://welfarego.co.kr/player): G사 플레이어 대체 초경량 Windows 64비트 무료 동영상·음악 플레이어. libmpv·FFmpeg(GPL-2.0+/LGPL-2.1+) 기반 코덱 설치 없이 MP4·MKV·AVI·WMV·MOV·HEVC·AV1·FLAC 4K GPU 가속 재생, 한국어 SMI(CP949 깨짐 자동 복구)·SRT·ASS 자막, 볼륨 300% 증폭, 0.25~4.0배속, A-B 구간 반복, 90도 회전, PNG 캡처, 기업·기관 정품 확인서 발급(`/player/license-certificate`).
+- [무료 오피스 다운로드 (Welfarego OFFICE)](https://welfarego.co.kr/office): 개인·일반 기업·소상공인·학교·사회복지시설 누구나 상업적 무료로 쓰는 MPL-2.0 오픈소스 기반 Windows 64비트 오피스(Word·Excel·PowerPoint·PDF 호환, 모던 리본 UI, `/office/preview`, 기업·기관 비치용 오픈소스 라이선스 안내서 발급 `/office/license-certificate`, 소스 ZIP `/office/download/mpl2-source.zip`).
+- [무료 압축 프로그램 다운로드 (Welfarego ZIP)](https://welfarego.co.kr/zip): A사·B사 압축 프로그램 대체 초경량 Windows 64비트 무료 압축 프로그램. 공식 7-Zip x64 엔진(LGPL-2.1+ · MPL-2.0) 기반 ZIP·7Z·RAR·TAR·GZ·XZ·ISO 해제, 탐색기 우클릭 알아서 풀기, 한글 파일명 깨짐(CP949/macOS NFD) 자동 복구, 압축 내 사진·텍스트 즉시 미리보기, 위장 실행파일(.pdf.exe 등) 보안 경고, AES-256 암호·분할 압축, 기업·기관 라이선스 안내서 발급(`/zip/license-certificate`).
+- [Welfarego PLAYER 배포 안내](https://welfarego.co.kr/player): Windows 설치본 신규 배포를 일시 중단했습니다. 기존판 앱 소스와 대응 소스 정비 상태를 제공합니다.
 
 ## 무료 브라우저 업무·AI 편집 도구 (설치 없음 · 로컬 처리)
 
 - [서비스 홈](https://welfarego.co.kr/): 웰페어고 무료 PC 프로그램 및 웹 도구 통합 디렉터리.
 - [사진 편집](https://welfarego.co.kr/photo): 원클릭 AI 배경 투명 PNG 만들기, 그림판(일반 지우개·배경 지우개 분리), AI 얼굴 자동·개별 모자이크, 스티커, 자연스러운 AI 동안·주름 보정(상업적 이용 가능 Apache-2.0/MIT 오픈소스 브라우저 AI).
-- [영상 편집](https://welfarego.co.kr/video): 캡컷 웹 수준 멀티트랙 타임라인, Whisper AI 한국어 자동 자막·단어 강조 동적 자막·SRT, AI 영상 인물 자동 누끼·배경 흐림·얼굴 모자이크, 클립 애니메이션·원형/분할 마스크·크롭·속도 곡선·오디오 분리·정지화면·키프레임, 워터마크 없는 MP4·WebM 내보내기.
+- [영상 편집](https://welfarego.co.kr/video): 멀티트랙 타임라인, Whisper AI 한국어 자동 자막·단어 강조 동적 자막·SRT, AI 영상 인물 자동 누끼·배경 흐림·얼굴 모자이크, 클립 애니메이션·원형/분할 마스크·크롭·속도 곡선·오디오 분리·정지화면·키프레임, 워터마크 없는 MP4·WebM 내보내기.
 - [고급 디자인 편집실](https://welfarego.co.kr/design): 레이어 기반 전문 사진 보정(miniPaint)과 SVG 벡터 편집(SVGEdit).
 - [파일 변환](https://welfarego.co.kr/convert): PDF·JPEG·PNG 브라우저 변환.
 - [한글 문서 편집](https://welfarego.co.kr/writer): HWP·HWPX 문서 작업.

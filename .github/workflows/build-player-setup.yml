@@ -37,6 +37,8 @@ permissions:
 
 jobs:
   build-player-exe:
+    # Retired engine lacks a verified complete corresponding-source archive.
+    if: ${{ false }}
     runs-on: windows-2022
     timeout-minutes: 25
     steps:

@@ -1,13 +1,10 @@
-# Welfarego PLAYER 오픈소스 소스코드 제공 안내 (GPL-2.0+ · LGPL-2.1+)
+# Welfarego PLAYER 1.0.0 배포 및 소스 안내
 
-Welfarego PLAYER는 GNU GPL v2+ 및 LGPL v2.1+ 라이선스 규정에 따라 모든 소스코드를 상시 무료로 공개합니다.
+Windows 설치본은 미디어 엔진의 대응 소스를 확인하는 동안 신규 배포를 중단했습니다.
 
-1. **Welfarego PLAYER 전체 소스코드 (C# WPF UI · libmpv 래퍼 · 한국어 SMI 자막 변환기 · 설치기 · 스크립트)**
-   - GitHub 저장소: https://github.com/BUSTUDY/welfarego (경로: `desktop/player/`)
-   - GitHub 릴리스 소스 아카이브: `WelfaregoPLAYER_1.0.0_Source.zip`
-   - 웹 직접 다운로드: https://welfarego.co.kr/player/download/source.zip
+- 1.0.0 설치본과 함께 게시한 웰페어고 앱 소스: https://welfarego.co.kr/player/download/source.zip
+- 앱 소스의 Git 태그: https://github.com/BUSTUDY/welfarego/tree/player-v1.0.0/desktop/player
+- libmpv 빌드 레시피: https://github.com/shinchiro/mpv-winbuild-cmake/tree/bda10a2816ce9908d419b3f4b564227330457e76
+- 문의: sllwe7@gmail.com
 
-2. **상위 libmpv / FFmpeg / Windows 빌드 소스코드**
-   - mpv: https://github.com/mpv-player/mpv
-   - FFmpeg: https://github.com/FFmpeg/FFmpeg
-   - Windows libmpv 빌드 스크립트 및 릴리스 (20261111): https://github.com/shinchiro/mpv-winbuild-cmake/releases/tag/20261111
+기존 설치본의 `libmpv-2.dll`은 위 레시피의 20261111 x86_64 공개 빌드와 SHA-256이 일치합니다. 이 레시피는 FFmpeg를 `--enable-gpl`과 `--enable-version3`으로 설정합니다. 웰페어고 앱 소스 ZIP은 출시 때 게시한 파일이며, 이 DLL의 빌드에 사용된 전체 대응 소스를 포함하지 않습니다.
