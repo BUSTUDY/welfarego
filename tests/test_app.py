@@ -137,6 +137,28 @@ class WelfareAppTests(unittest.TestCase):
         cc_eval_no_noscript = re.sub(r"<noscript>.*?</noscript>", "", cc_eval_html, flags=re.S)
         self.assertEqual(cc_eval_no_noscript.count('class="ind-card"'), 17)
 
+    def test_commercial_compliance_disclosures_and_clean_copy(self):
+        sitemap = self.client.get("/sitemap.xml")
+        root = ET.fromstring(sitemap.data)
+        urls = [node.text for node in root.findall(".//{*}loc")]
+        banned_phrases = ("정품 확인서", "정품 라이선스", "100% 합법", "캡컷", "CapCut", "ALZ·EGG")
+        for url in urls:
+            path = urlsplit(url).path
+            html = self.client.get(path).get_data(as_text=True)
+            for phrase in banned_phrases:
+                self.assertNotIn(phrase, html, f"Disallowed phrase {phrase!r} found on {path}")
+
+        about_html = self.client.get("/about").get_data(as_text=True)
+        for required in (
+            "Welfarego Writer",
+            "/static/vendor/xlsx.LICENSE.txt",
+            "Whisper",
+            "Hugging Face",
+            "miniPaint",
+            "SVGEdit",
+        ):
+            self.assertIn(required, about_html)
+
     def test_removed_legacy_welfare_routes_return_404(self):
         for path in ("/welfare", "/jobs", "/care", "/benefits", "/grants", "/saved", "/calculator", "/s/national-1"):
             with self.subTest(path=path):

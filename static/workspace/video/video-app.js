@@ -901,7 +901,7 @@ function applyStyleToAllSubtitles(sourceClip) {
   showToast(`타임라인의 모든 자막(${count}개)에 동일한 스타일을 일괄 적용했습니다!`);
 }
 
-// === Sample Multi-Track CapCut 2.0 Demo Project ===
+// === Sample Multi-Track Demo Project ===
 async function loadDemoProject() {
   stopPlayback();
   showToast("웰페어고 영상 편집 데모를 구성하는 중...");
@@ -1784,7 +1784,7 @@ function deleteSelectedClip(ripple = false) {
   showToast(ripple ? "리플 삭제했습니다." : "클립을 삭제했습니다.");
 }
 
-// === Tabbed Right Inspector (CapCut 2.0) ===
+// === Tabbed Right Inspector ===
 function renderInspector() {
   const body = $("inspBody");
   const tabsEl = $("inspTabs");

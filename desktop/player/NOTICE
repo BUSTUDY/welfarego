@@ -13,21 +13,24 @@ Welfarego PLAYER — Open Source & Trademark Notice
    in desktop/player/ are licensed under the GNU General Public License
    Version 2 or later (GPL-2.0-or-later).
 
-3. Bundled Media Engine (libmpv-2.dll / FFmpeg / libass / dav1d)
-   Welfarego PLAYER bundles the official x86_64 Windows libmpv-2.dll release
-   from shinchiro/mpv-winbuild-cmake (tag 20261111, built from upstream mpv,
-   FFmpeg, libass, dav1d, and related open-source libraries under GPL-2.0+ /
-   LGPL-2.1+ / ISC / BSD / MIT licenses).
+3. Bundled Media Engine in Retired 1.0.0 Build (libmpv-2.dll / FFmpeg)
+   The retired 1.0.0 Windows installer bundled the x86_64 Windows libmpv-2.dll
+   release from shinchiro/mpv-winbuild-cmake (tag 20261111), whose FFmpeg build
+   was configured with --enable-gpl and --enable-version3 (GPLv3). Distribution
+   of the 1.0.0 Windows installer is currently paused pending full corresponding
+   source verification and patent/licensing review.
 
-4. Commercial & Enterprise Use
-   Under GPL-2.0+ and LGPL-2.1+, Welfarego PLAYER is 100% free for personal,
-   commercial, corporate, educational, government, and non-profit use with
-   unlimited PCs, zero ads, and zero subscription fees.
+4. License & Patent Notice
+   Open-source copyright licenses (GPLv3 / GPL-2.0+ / LGPL-2.1+) do NOT grant
+   third-party multimedia codec patent licenses (such as H.264/AVC, H.265/HEVC,
+   or AAC). No warranty or legal indemnification is provided ("AS IS").
 
-5. Complete Corresponding Source Code
-   - Welfarego PLAYER source: https://github.com/BUSTUDY/welfarego
+5. Source Code Information (see legal/SOURCE-OFFER.md & legal/GPL-3.0.txt)
+   - Welfarego PLAYER 1.0.0 app source: https://github.com/BUSTUDY/welfarego
      and https://welfarego.co.kr/player/download/source.zip
-   - Upstream mpv source: https://github.com/mpv-player/mpv
-   - Upstream FFmpeg source: https://github.com/FFmpeg/FFmpeg
-   - Windows build recipes & release:
-     https://github.com/shinchiro/mpv-winbuild-cmake/releases/tag/20261111
+   - Identified upstream mpv revision:
+     https://github.com/mpv-player/mpv/tree/bcde6b93cca4d128d84e1a60d1a6db2cd81c889e
+   - Identified upstream FFmpeg revision:
+     https://github.com/FFmpeg/FFmpeg/tree/cd4e96eb314630788b7ff2f9820c395788c023e2
+   - Windows build recipes:
+     https://github.com/shinchiro/mpv-winbuild-cmake/tree/bda10a2816ce9908d419b3f4b564227330457e76

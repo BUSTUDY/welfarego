@@ -85,7 +85,7 @@ def build_zip_og(icon_path: Path) -> None:
     draw.text((72, 152), "초경량 고속", font=font(60, True), fill=(255, 255, 255))
     draw.text((72, 228), "무료 압축 프로그램", font=font(60, True), fill=(153, 246, 228))
     draw.text((72, 326), "A사·B사 대신 가볍고 안전하게 — 7-Zip 엔진 기반", font=font(25, False), fill=(224, 242, 254))
-    draw.text((72, 366), "탐색기 우클릭 알아서 풀기 · 압축 미리보기 · 정품 확인서 발급", font=font(23, False), fill=(204, 251, 241))
+    draw.text((72, 366), "탐색기 우클릭 알아서 풀기 · 압축 미리보기 · 오픈소스 라이선스 안내", font=font(22, False), fill=(204, 251, 241))
 
     # Bottom bar
     draw.rounded_rectangle([72, 466, 680, 546], radius=16, fill=(17, 94, 89))
@@ -96,42 +96,42 @@ def build_zip_og(icon_path: Path) -> None:
 
 
 def build_player_og(icon_path: Path) -> None:
-    img = draw_gradient(1200, 630, (11, 17, 32), (49, 46, 129))
+    img = draw_gradient(1200, 630, (15, 23, 42), (51, 65, 85))
     draw = ImageDraw.Draw(img)
 
-    draw.ellipse([850, -80, 1340, 410], outline=(99, 102, 241), width=2)
-    draw.ellipse([930, 310, 1290, 670], outline=(56, 189, 248), width=2)
+    draw.ellipse([850, -80, 1340, 410], outline=(148, 163, 184), width=2)
+    draw.ellipse([930, 310, 1290, 670], outline=(100, 116, 139), width=2)
 
     # Right dark-glass card
-    draw.rounded_rectangle([770, 74, 1136, 556], radius=28, fill=(17, 24, 39), outline=(99, 102, 241), width=2)
+    draw.rounded_rectangle([770, 74, 1136, 556], radius=28, fill=(17, 24, 39), outline=(100, 116, 139), width=2)
     icon = Image.open(icon_path).convert("RGBA").resize((124, 124), Image.Resampling.LANCZOS)
     img.paste(icon, (892, 112), icon)
     draw.text((818, 256), "Welfarego PLAYER", font=font(26, True), fill=(255, 255, 255))
-    draw.text((844, 296), "Windows 10/11 64-bit", font=font(19, False), fill=(165, 180, 252))
+    draw.text((844, 296), "배포 상태 · 소스 안내", font=font(19, False), fill=(203, 213, 225))
     features = [
-        "✓ 개인·기업·기관 상업적 무료",
-        "✓ 4K GPU 가속 초경량 재생",
-        "✓ SMI·SRT 한글 자막 자동 복구",
-        "✓ 볼륨 300% 증폭 · A-B 반복",
-        "✓ 코덱 설치 없이 모든 파일 재생",
+        "• Windows 설치본 신규 배포 중단",
+        "• 내장 미디어 엔진 소스 정비 중",
+        "• 1.0.0 웰페어고 앱 소스 제공",
+        "• GPLv3 · 상위 원본 리비전 고지",
+        "• 오피스·ZIP·Writer는 정상 배포",
     ]
     fy = 348
     for feat in features:
-        draw.text((802, fy), feat, font=font(18, True), fill=(199, 210, 254))
+        draw.text((802, fy), feat, font=font(18, True), fill=(226, 232, 240))
         fy += 36
 
     # Left hero copy
     f_pill = font(20, True)
-    w1 = draw_pill(draw, 72, 78, "기업 · 개인 · 기관 상업적 무료", (224, 231, 255), (49, 46, 129), f_pill)
-    draw_pill(draw, 72 + w1 + 14, 78, "4K GPU 초경량", (56, 189, 248), (15, 23, 42), f_pill)
+    w1 = draw_pill(draw, 72, 78, "신규 배포 일시 중단", (254, 243, 199), (146, 64, 14), f_pill)
+    draw_pill(draw, 72 + w1 + 14, 78, "오픈소스 고지 정비", (226, 232, 240), (15, 23, 42), f_pill)
 
-    draw.text((72, 152), "초경량 4K 고속", font=font(60, True), fill=(255, 255, 255))
-    draw.text((72, 228), "무료 동영상 플레이어", font=font(60, True), fill=(165, 180, 252))
-    draw.text((72, 326), "G사 플레이어 대신 빠르고 가볍게 — libmpv · FFmpeg 엔진", font=font(24, False), fill=(226, 232, 240))
-    draw.text((72, 366), "MP4 · MKV · AVI · HEVC · AV1 · SMI 자막 · 300% 소리 증폭", font=font(22, False), fill=(199, 210, 254))
+    draw.text((72, 152), "Welfarego PLAYER", font=font(58, True), fill=(255, 255, 255))
+    draw.text((72, 228), "배포 상태 및 소스 안내", font=font(54, True), fill=(203, 213, 225))
+    draw.text((72, 326), "포함된 미디어 엔진의 대응 소스와 라이선스 고지를", font=font(24, False), fill=(226, 232, 240))
+    draw.text((72, 366), "정비하는 동안 Windows 설치파일 신규 배포를 중단합니다.", font=font(24, False), fill=(203, 213, 225))
 
-    draw.rounded_rectangle([72, 466, 695, 546], radius=16, fill=(55, 48, 163))
-    draw.text((98, 490), "welfarego.co.kr/player  ·  Windows x64 원클릭 .exe", font=font(22, True), fill=(255, 255, 255))
+    draw.rounded_rectangle([72, 466, 695, 546], radius=16, fill=(30, 41, 59))
+    draw.text((98, 490), "welfarego.co.kr/player  ·  1.0.0 오픈소스 안내", font=font(22, True), fill=(255, 255, 255))
 
     OG_DIR.mkdir(parents=True, exist_ok=True)
     img.save(OG_DIR / "welfarego-player-2026.png", format="PNG")
@@ -372,7 +372,7 @@ def build_office_og(icon_path: Path) -> None:
         "✓ 100% 한국어 모던 리본 UI",
         "✓ 상업적 무료 · PC 대수 무제한",
         "✓ 오프라인 로컬 문서 보관",
-        "✓ 정품 라이선스 확인서 발급",
+        "✓ 오픈소스 라이선스 안내서 발급",
     ]
     fy = 340
     for feat in features:
@@ -387,7 +387,7 @@ def build_office_og(icon_path: Path) -> None:
     draw.text((72, 152), "비용·저작권 걱정 없는", font=font(58, True), fill=(255, 255, 255))
     draw.text((72, 228), "무료 오피스 프로그램", font=font(58, True), fill=(191, 219, 254))
     draw.text((72, 326), "MS 워드(.docx)·엑셀(.xlsx)·파워포인트(.pptx) 호환", font=font(24, False), fill=(224, 242, 254))
-    draw.text((72, 366), "100% 한국어 모던 리본 UI · 정품 라이선스 확인서 무료 발급", font=font(22, False), fill=(191, 219, 254))
+    draw.text((72, 366), "100% 한국어 모던 리본 UI · 오픈소스 라이선스 안내서 발급", font=font(22, False), fill=(191, 219, 254))
 
     draw.rounded_rectangle([72, 466, 695, 546], radius=16, fill=(30, 58, 138))
     draw.text((98, 490), "welfarego.co.kr/office  ·  Windows x64 원클릭 .exe", font=font(22, True), fill=(255, 255, 255))

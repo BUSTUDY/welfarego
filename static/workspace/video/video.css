@@ -1,4 +1,4 @@
-/* 웰페어고 캡컷 스타일 영상 편집 스튜디오 — 프로 다크 NLE 인터페이스 */
+/* 웰페어고 멀티트랙 영상 편집 스튜디오 — 프로 다크 NLE 인터페이스 */
 
 :root {
   --ve-bg: #0c1017;
@@ -960,7 +960,7 @@ body.video-studio-page .top nav [aria-current] {
   text-decoration: underline;
 }
 
-/* === CapCut Web 2.0 Upgrades === */
+/* === Multi-Track Studio Upgrades === */
 .ve-autosave-pill {
   font-size: 0.72rem;
   font-weight: 700;

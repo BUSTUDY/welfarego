@@ -945,7 +945,7 @@ function drawAnimatedTextClip(ctx, clip, w, h, projectTime) {
   const startY = -((lines.length - 1) * lineH) / 2;
 
   if (clip.karaoke) {
-    // CapCut dynamic word-by-word highlight!
+    // Dynamic word-by-word subtitle highlight!
     const allWords = textStr.split(/(\s+)/);
     const nonSpaceIdx = [];
     allWords.forEach((tok, idx) => {
