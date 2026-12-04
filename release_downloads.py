@@ -13,12 +13,12 @@ def _https_url(value):
         return False
 
 
-def release_downloads(product, version, tag, format="exe"):
+def release_downloads(product, version, tag, format="exe", *, allow_override=True):
     """Resolve the installer and source together, including paired overrides."""
     installer = os.getenv(f"WELFAREGO_{product}_{format.upper()}_URL", "").strip()
     source_key = "SOURCE_URL" if format == "exe" else f"{format.upper()}_SOURCE_URL"
     source = os.getenv(f"WELFAREGO_{product}_{source_key}", "").strip()
-    if _https_url(installer) and _https_url(source):
+    if allow_override and _https_url(installer) and _https_url(source):
         return installer, source
 
     base = f"{RELEASES}/{tag}/Welfarego{product}_{version}"

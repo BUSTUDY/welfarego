@@ -1,0 +1,37 @@
+name: Link source on historical Office releases
+on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/office-source-release-notes.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-legacy-notes:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Add version-specific source routes
+        shell: bash
+        run: |
+          set -euo pipefail
+          marker='<!-- welfarego-versioned-source-2026 -->'
+          for version in 26.2.7 26.2.8 26.2.9; do
+            tag="v$version"
+            release="$(gh api "repos/$GH_REPO/releases/tags/$tag")"
+            release_id="$(jq -r '.id' <<<"$release")"
+            body="$(jq -r '.body // ""' <<<"$release")"
+            if [[ "$body" == *"$marker"* ]]; then
+              continue
+            fi
+            correct_url="https://welfarego.co.kr/office/download/mpl2-source.zip?version=$version"
+            body="${body//https:\/\/welfarego.co.kr\/office\/download\/mpl2-source.zip/$correct_url}"
+            printf '%s\n\n%s\n### 이 버전의 소스\n\n- 웰페어고 구성 및 빌드 소스: %s\n- LibreOffice 26.2.7 원본 소스: https://download.documentfoundation.org/libreoffice/src/26.2.7/\n' \
+              "$body" "$marker" "$correct_url" > "$RUNNER_TEMP/welfarego-office-notes.md"
+            gh api --method PATCH "repos/$GH_REPO/releases/$release_id" -F "body=@$RUNNER_TEMP/welfarego-office-notes.md" --jq '.tag_name'
+          done

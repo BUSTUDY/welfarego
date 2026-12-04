@@ -640,9 +640,17 @@ def download_office_setup():
 
 @daycare_bp.route("/office/download/mpl2-source.zip")
 def download_office_mpl2_source():
-    ver = _load_office_brand().get("package_version", OFFICE_APP_VERSION)
-    format = "msi" if request.args.get("format") == "msi" else "exe"
-    _, source = release_downloads("OFFICE", ver, f"v{ver}", format)
+    current = _load_office_brand().get("package_version", OFFICE_APP_VERSION)
+    version = request.args.get("version") or current
+    if version in ("26.2.7", "26.2.8"):
+        return redirect(f"https://github.com/BUSTUDY/welfarego/archive/refs/tags/v{version}.zip")
+    if version == "26.2.9":
+        _, source = release_downloads("OFFICE", version, f"v{version}", allow_override=False)
+        return redirect(source)
+    if version != current:
+        abort(404)
+    installer_format = "msi" if request.args.get("format") == "msi" else "exe"
+    _, source = release_downloads("OFFICE", current, f"v{current}", installer_format)
     return redirect(source)
 
 
