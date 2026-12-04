@@ -36,6 +36,7 @@ const FILTER_PRESETS = [
 
 const state = {
   hasImage: false,
+  filename: "welfarego-photo",
   width: 1200,
   height: 800,
   zoom: 1,
@@ -46,6 +47,7 @@ const state = {
   sourceCanvas: makeCanvas(1200, 800),
   retouchedCanvas: null,
   paintCanvas: makeCanvas(1200, 800),
+  paintDirty: false,
   maskCanvas: null, // offscreen alpha mask when AI cutout is active
 
   // AI Cutout
@@ -56,9 +58,11 @@ const state = {
 
   // Faces & Mosaic
   faces: [],
+  facesDetected: false,
   mosaicStyle: "pixel",
   mosaicShape: "ellipse",
   mosaicStickerId: "smile",
+  mosaicSolidColor: "#1e293b",
   mosaicStrength: 18,
   mosaicPadding: 14,
   showFaceBoxes: true,
@@ -126,9 +130,14 @@ const state = {
   // Pointer drag state
   pointer: null,
 
-  // History
+  // History (for active photo)
   history: [],
   historyIndex: -1,
+
+  // Multi-Photo Batch Queue
+  batchDocs: [],
+  activeDocIndex: -1,
+  batchCancelRequested: false,
 };
 
 const mainCanvas = $("psMainCanvas");
@@ -138,6 +147,7 @@ const overlayCtx = overlayCanvas.getContext("2d");
 
 let toastTimer = null;
 let retouchTimer = null;
+let batchThumbSyncTimer = null;
 
 function makeCanvas(w, h) {
   const c = document.createElement("canvas");
@@ -153,6 +163,16 @@ function cloneCanvas(src) {
   return c;
 }
 
+const yieldFrame = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+function sanitizeBaseFilename(name) {
+  const cleaned = String(name || "welfarego-photo")
+    .replace(/\.(png|jpe?g|webp|gif|bmp|avif)$/i, "")
+    .replace(/[\\/:*?"<>|]+/g, "_")
+    .trim();
+  return cleaned || "welfarego-photo";
+}
+
 function showToast(msg, duration = 2600) {
   const el = $("statusToast");
   el.textContent = msg;
@@ -164,9 +184,25 @@ function showToast(msg, duration = 2600) {
   }
 }
 
-function setBusy(busy, text = "AI 처리 중...") {
+function setBusy(busy, text = "AI 처리 중...", progress = null) {
   $("busyOverlay").hidden = !busy;
   $("busyText").textContent = text;
+  const progWrap = $("busyProgressWrap");
+  if (!busy) {
+    state.batchCancelRequested = false;
+    progWrap.hidden = true;
+    $("busyProgressFill").style.width = "0%";
+    $("busySubText").textContent = "";
+    return;
+  }
+  if (progress && progress.total > 0) {
+    progWrap.hidden = false;
+    const pct = Math.max(0, Math.min(100, Math.round((progress.current / progress.total) * 100)));
+    $("busyProgressFill").style.width = `${pct}%`;
+    $("busySubText").textContent = progress.subText || `${progress.current} / ${progress.total}장`;
+  } else {
+    progWrap.hidden = true;
+  }
 }
 
 // === History (Undo / Redo) ===
@@ -176,7 +212,8 @@ function pushHistory(label = "") {
     width: state.width,
     height: state.height,
     sourceCanvas: cloneCanvas(state.sourceCanvas),
-    paintCanvas: cloneCanvas(state.paintCanvas),
+    paintCanvas: state.paintDirty ? cloneCanvas(state.paintCanvas) : null,
+    paintDirty: state.paintDirty,
     maskCanvas: cloneCanvas(state.maskCanvas),
     rawAlpha: state.rawAlpha ? new Uint8ClampedArray(state.rawAlpha) : null,
     cutoutFeather: state.cutoutFeather,
@@ -186,6 +223,13 @@ function pushHistory(label = "") {
       ...f,
       box: { ...f.box },
     })),
+    facesDetected: state.facesDetected,
+    mosaicStyle: state.mosaicStyle,
+    mosaicShape: state.mosaicShape,
+    mosaicStickerId: state.mosaicStickerId,
+    mosaicSolidColor: state.mosaicSolidColor,
+    mosaicStrength: state.mosaicStrength,
+    mosaicPadding: state.mosaicPadding,
     retouch: { ...state.retouch },
     filters: { ...state.filters },
     objects: state.objects.map((o) => ({ ...o })),
@@ -196,19 +240,28 @@ function pushHistory(label = "") {
   if (state.history.length > 20) state.history.shift();
   state.historyIndex = state.history.length - 1;
   updateHistoryButtons();
+  scheduleActiveBatchSync();
 }
 
 function restoreSnapshot(snap) {
   state.width = snap.width;
   state.height = snap.height;
   state.sourceCanvas = cloneCanvas(snap.sourceCanvas);
-  state.paintCanvas = cloneCanvas(snap.paintCanvas);
+  state.paintCanvas = snap.paintCanvas ? cloneCanvas(snap.paintCanvas) : makeCanvas(snap.width, snap.height);
+  state.paintDirty = Boolean(snap.paintDirty);
   state.maskCanvas = cloneCanvas(snap.maskCanvas);
   state.rawAlpha = snap.rawAlpha ? new Uint8ClampedArray(snap.rawAlpha) : null;
   state.cutoutFeather = snap.cutoutFeather;
   state.cutoutExpand = snap.cutoutExpand;
   state.bgSpec = { ...snap.bgSpec };
   state.faces = snap.faces.map((f) => ({ ...f, box: { ...f.box } }));
+  state.facesDetected = Boolean(snap.facesDetected);
+  if (snap.mosaicStyle) state.mosaicStyle = snap.mosaicStyle;
+  if (snap.mosaicShape) state.mosaicShape = snap.mosaicShape;
+  if (snap.mosaicStickerId) state.mosaicStickerId = snap.mosaicStickerId;
+  if (snap.mosaicSolidColor) state.mosaicSolidColor = snap.mosaicSolidColor;
+  if (typeof snap.mosaicStrength === "number") state.mosaicStrength = snap.mosaicStrength;
+  if (typeof snap.mosaicPadding === "number") state.mosaicPadding = snap.mosaicPadding;
   state.retouch = { ...snap.retouch };
   state.filters = { ...snap.filters };
   state.objects = snap.objects.map((o) => ({ ...o }));
@@ -219,9 +272,11 @@ function restoreSnapshot(snap) {
   recomputeRetouchImmediate();
   syncControlsFromState();
   renderFaceList();
+  updateRetouchFaceDropdown();
   renderLayerList();
   renderAll();
   updateHistoryButtons();
+  scheduleActiveBatchSync();
 }
 
 function undo() {
@@ -258,8 +313,8 @@ function syncCanvasSize(fit = true) {
 
 function fitZoom() {
   const scroll = $("canvasScroll");
-  const availW = Math.max(260, scroll.clientWidth - 64);
-  const availH = Math.max(240, scroll.clientHeight - 64);
+  const availW = Math.max(240, scroll.clientWidth - 56);
+  const availH = Math.max(200, scroll.clientHeight - 56);
   const z = Math.min(1, availW / state.width, availH / state.height);
   state.zoom = Math.max(0.12, Math.min(4, Math.round(z * 100) / 100));
   applyZoom();
@@ -275,114 +330,488 @@ function applyZoom() {
   $("zoomLabel").textContent = `${Math.round(state.zoom * 100)}%`;
 }
 
-// === Document Loading ===
-function loadImageElement(img, filename = "사진") {
+// === Multi-Photo Document Queue & Filmstrip ===
+function defaultRetouchObj() {
+  return {
+    targetFaceId: "all",
+    youth: 0,
+    wrinkle: 0,
+    nasolabial: 0,
+    darkCircle: 0,
+    smooth: 0,
+    brighten: 0,
+    lift: 0,
+    vitality: 0,
+  };
+}
+
+function defaultFilterObj() {
+  return {
+    preset: "none",
+    brightness: 0,
+    contrast: 0,
+    saturate: 0,
+    temp: 0,
+    sharpen: 0,
+    vignette: 0,
+  };
+}
+
+function createDocFromCanvas(srcCanvas, filename = "사진") {
+  const w = srcCanvas.width;
+  const h = srcCanvas.height;
+  const doc = {
+    id: `doc-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    filename,
+    selected: true,
+    width: w,
+    height: h,
+    sourceCanvas: srcCanvas,
+    retouchedCanvas: null,
+    paintCanvas: null,
+    paintDirty: false,
+    maskCanvas: null,
+    rawAlpha: null,
+    cutoutFeather: 1,
+    cutoutExpand: 0,
+    bgSpec: { type: "transparent", value: "transparent", image: null },
+    faces: [],
+    facesDetected: false,
+    mosaicStyle: state.mosaicStyle || "pixel",
+    mosaicShape: state.mosaicShape || "ellipse",
+    mosaicStickerId: state.mosaicStickerId || "smile",
+    mosaicSolidColor: state.mosaicSolidColor || "#1e293b",
+    mosaicStrength: state.mosaicStrength ?? 18,
+    mosaicPadding: state.mosaicPadding ?? 14,
+    retouch: defaultRetouchObj(),
+    filters: defaultFilterObj(),
+    objects: [],
+    layerVisibility: { base: true, paint: true, faces: true },
+    thumbUrl: "",
+  };
+  doc.thumbUrl = buildDocThumbnail(doc);
+  return doc;
+}
+
+function createDocFromImage(img, filename = "사진") {
   let w = img.naturalWidth || img.width;
   let h = img.naturalHeight || img.height;
-  // Cap extreme camera sizes nicely for smooth browser AI & paint speed while keeping high resolution
   const maxDim = 2400;
   if (Math.max(w, h) > maxDim) {
     const ratio = maxDim / Math.max(w, h);
     w = Math.round(w * ratio);
     h = Math.round(h * ratio);
   }
+  const src = makeCanvas(w, h);
+  src.getContext("2d").drawImage(img, 0, 0, w, h);
+  return createDocFromCanvas(src, filename);
+}
+
+function buildDocThumbnail(doc) {
+  const maxW = 168;
+  const maxH = 104;
+  const ratio = Math.min(maxW / Math.max(1, doc.width), maxH / Math.max(1, doc.height), 1);
+  const tw = Math.max(24, Math.round(doc.width * ratio));
+  const th = Math.max(24, Math.round(doc.height * ratio));
+  const full = makeCanvas(doc.width, doc.height);
+  const fctx = full.getContext("2d");
+  if (!doc.bgSpec || doc.bgSpec.type === "transparent") {
+    fctx.fillStyle = "#0f172a";
+    fctx.fillRect(0, 0, doc.width, doc.height);
+  }
+  renderCompositeTo(fctx, doc.width, doc.height, doc);
+
+  const thumb = makeCanvas(tw, th);
+  const tctx = thumb.getContext("2d");
+  tctx.imageSmoothingEnabled = true;
+  tctx.imageSmoothingQuality = "medium";
+  tctx.drawImage(full, 0, 0, tw, th);
+  return thumb.toDataURL("image/jpeg", 0.72);
+}
+
+function saveActiveDocToBatch(refreshThumb = true) {
+  if (!state.hasImage || state.activeDocIndex < 0 || !state.batchDocs[state.activeDocIndex]) return;
+  const doc = state.batchDocs[state.activeDocIndex];
+  doc.filename = state.filename;
+  doc.width = state.width;
+  doc.height = state.height;
+  doc.sourceCanvas = state.sourceCanvas;
+  doc.retouchedCanvas = null; // keep inactive docs lean; recomputed lazily when active/exported
+  doc.paintCanvas = state.paintDirty ? state.paintCanvas : null;
+  doc.paintDirty = state.paintDirty;
+  doc.maskCanvas = state.maskCanvas;
+  doc.rawAlpha = state.rawAlpha;
+  doc.cutoutFeather = state.cutoutFeather;
+  doc.cutoutExpand = state.cutoutExpand;
+  doc.bgSpec = { ...state.bgSpec };
+  doc.faces = state.faces;
+  doc.facesDetected = state.facesDetected;
+  doc.mosaicStyle = state.mosaicStyle;
+  doc.mosaicShape = state.mosaicShape;
+  doc.mosaicStickerId = state.mosaicStickerId;
+  doc.mosaicSolidColor = state.mosaicSolidColor;
+  doc.mosaicStrength = state.mosaicStrength;
+  doc.mosaicPadding = state.mosaicPadding;
+  doc.retouch = { ...state.retouch };
+  doc.filters = { ...state.filters };
+  doc.objects = state.objects;
+  doc.layerVisibility = { ...state.layerVisibility };
+  if (refreshThumb) {
+    doc.thumbUrl = buildDocThumbnail(doc);
+  }
+}
+
+function scheduleActiveBatchSync() {
+  if (state.batchDocs.length < 2 || state.activeDocIndex < 0) return;
+  clearTimeout(batchThumbSyncTimer);
+  batchThumbSyncTimer = setTimeout(() => {
+    saveActiveDocToBatch(true);
+    renderBatchStrip(false);
+  }, 180);
+}
+
+function switchToDoc(index, { saveCurrent = true } = {}) {
+  if (index < 0 || index >= state.batchDocs.length) return;
+  if (saveCurrent && state.activeDocIndex >= 0 && state.activeDocIndex !== index) {
+    saveActiveDocToBatch(true);
+  }
+  const doc = state.batchDocs[index];
+  state.activeDocIndex = index;
   state.hasImage = true;
-  state.width = w;
-  state.height = h;
-  state.sourceCanvas = makeCanvas(w, h);
-  state.sourceCanvas.getContext("2d").drawImage(img, 0, 0, w, h);
+  state.filename = doc.filename || "welfarego-photo";
+  state.width = doc.width;
+  state.height = doc.height;
+  state.sourceCanvas = doc.sourceCanvas;
   state.retouchedCanvas = null;
-  state.paintCanvas = makeCanvas(w, h);
-  state.maskCanvas = null;
-  state.rawAlpha = null;
-  state.bgSpec = { type: "transparent", value: "transparent", image: null };
-  state.faces = [];
-  state.objects = [];
+  state.paintCanvas = doc.paintCanvas || makeCanvas(doc.width, doc.height);
+  state.paintDirty = Boolean(doc.paintDirty && doc.paintCanvas);
+  state.maskCanvas = doc.maskCanvas;
+  state.rawAlpha = doc.rawAlpha;
+  state.cutoutFeather = doc.cutoutFeather ?? 1;
+  state.cutoutExpand = doc.cutoutExpand ?? 0;
+  state.bgSpec = { ...doc.bgSpec };
+  state.faces = doc.faces || [];
+  state.facesDetected = Boolean(doc.facesDetected);
+  state.mosaicStyle = doc.mosaicStyle || "pixel";
+  state.mosaicShape = doc.mosaicShape || "ellipse";
+  state.mosaicStickerId = doc.mosaicStickerId || "smile";
+  state.mosaicSolidColor = doc.mosaicSolidColor || "#1e293b";
+  state.mosaicStrength = doc.mosaicStrength ?? 18;
+  state.mosaicPadding = doc.mosaicPadding ?? 14;
+  state.retouch = { ...defaultRetouchObj(), ...doc.retouch };
+  state.filters = { ...defaultFilterObj(), ...doc.filters };
+  state.objects = doc.objects || [];
   state.selectedObjId = null;
+  state.layerVisibility = { base: true, paint: true, faces: true, ...doc.layerVisibility };
   state.cropRect = null;
   state.selectionRect = null;
   state.compareMode = false;
   $("btnCompare").classList.remove("is-active");
-  resetRetouchValues();
-  resetFilterValues();
-
   $("emptyState").hidden = true;
+  $("expFilename").value = sanitizeBaseFilename(state.filename);
+
+  renderBatchStrip(false);
   syncCanvasSize(true);
-  renderFaceList();
-  renderLayerList();
+  recomputeRetouchImmediate();
   syncControlsFromState();
+  renderFaceList();
+  updateRetouchFaceDropdown();
+  renderLayerList();
   renderAll();
   state.history = [];
   state.historyIndex = -1;
-  pushHistory("사진 열기");
-  showToast(`${filename} (${w}×${h})을(를) 불러왔습니다.`);
+  pushHistory("사진 전환");
+}
+
+function renderBatchStrip(refitIfToggled = true) {
+  const total = state.batchDocs.length;
+  const selectedCount = state.batchDocs.filter((d) => d.selected).length;
+  const strip = $("batchStrip");
+  const wasHidden = strip.hidden;
+
+  $("batchTabBadge").textContent = `${total}장`;
+  $("mosaicBatchCount").textContent = total > 0 ? `선택 ${selectedCount}/${total}장` : "0장";
+  $("batchPaneSummary").textContent = total > 0 ? `선택 ${selectedCount} / 전체 ${total}장` : "0장";
+  $("topBatchCount").textContent = String(selectedCount || total);
+  $("btnTopBatchExport").hidden = total < 2;
+
+  strip.hidden = total < 2;
+  if (total < 2) {
+    if (refitIfToggled && !wasHidden && state.hasImage) fitZoom();
+    return;
+  }
+
+  $("batchCountBadge").textContent = `${total}장`;
+  $("batchSelInfo").textContent = `선택 ${selectedCount}장`;
+  $("btnBatchPrev").disabled = state.activeDocIndex <= 0;
+  $("btnBatchNext").disabled = state.activeDocIndex >= total - 1;
+
+  const list = $("batchThumbList");
+  list.innerHTML = "";
+  state.batchDocs.forEach((doc, idx) => {
+    const isActive = idx === state.activeDocIndex;
+    const faceTotal = doc.faces.length;
+    const maskedCount = doc.faces.filter((f) => f.masked).length;
+    let statusText = "미분석";
+    let statusClass = "";
+    if (maskedCount > 0) {
+      statusText = `모자이크 ${maskedCount}/${faceTotal}`;
+      statusClass = "is-masked";
+    } else if (doc.facesDetected) {
+      statusText = faceTotal > 0 ? `얼굴 ${faceTotal}명` : "얼굴 없음";
+      statusClass = "is-detected";
+    }
+
+    const card = document.createElement("div");
+    card.className = `ps-batch-item${isActive ? " is-active" : ""}${doc.selected ? "" : " is-unchecked"}`;
+    card.dataset.index = String(idx);
+    card.title = `${doc.filename} (${doc.width}×${doc.height})`;
+    card.innerHTML = `
+      <div class="ps-batch-thumb-box">
+        <img src="${doc.thumbUrl}" alt="${doc.filename}">
+        <label class="ps-batch-check" title="일괄 작업 대상 포함/제외">
+          <input type="checkbox" ${doc.selected ? "checked" : ""}>
+        </label>
+        <button type="button" class="ps-batch-del" title="목록에서 제거">✕</button>
+        <span class="ps-batch-idx">#${idx + 1}</span>
+        <span class="ps-batch-status ${statusClass}">${statusText}</span>
+      </div>
+      <div class="ps-batch-fname"></div>
+    `;
+    card.querySelector(".ps-batch-fname").textContent = doc.filename;
+
+    card.querySelector(".ps-batch-check").addEventListener("click", (e) => e.stopPropagation());
+    card.querySelector(".ps-batch-check input").addEventListener("change", (e) => {
+      doc.selected = e.target.checked;
+      renderBatchStrip(false);
+    });
+    card.querySelector(".ps-batch-del").addEventListener("click", (e) => {
+      e.stopPropagation();
+      removeBatchDoc(idx);
+    });
+    card.addEventListener("click", () => {
+      if (idx !== state.activeDocIndex) {
+        switchToDoc(idx);
+      }
+    });
+    list.appendChild(card);
+  });
+
+  if (refitIfToggled && wasHidden && state.hasImage) {
+    requestAnimationFrame(() => fitZoom());
+  }
+}
+
+function removeBatchDoc(index) {
+  if (index < 0 || index >= state.batchDocs.length) return;
+  saveActiveDocToBatch(false);
+  state.batchDocs.splice(index, 1);
+  if (state.batchDocs.length === 0) {
+    state.activeDocIndex = -1;
+    state.hasImage = false;
+    $("emptyState").hidden = false;
+    renderBatchStrip(true);
+    showToast("사진 목록을 비웠습니다.");
+    return;
+  }
+  const nextIdx = Math.min(state.activeDocIndex === index ? index : state.activeDocIndex > index ? state.activeDocIndex - 1 : state.activeDocIndex, state.batchDocs.length - 1);
+  state.activeDocIndex = -1;
+  switchToDoc(nextIdx, { saveCurrent: false });
+  renderBatchStrip(true);
+  showToast("사진을 목록에서 제거했습니다.");
+}
+
+function clearOtherBatchDocs() {
+  if (state.batchDocs.length <= 1) return;
+  saveActiveDocToBatch(true);
+  const current = state.batchDocs[state.activeDocIndex];
+  if (!current) return;
+  current.selected = true;
+  state.batchDocs = [current];
+  state.activeDocIndex = 0;
+  renderBatchStrip(true);
+  showToast("현재 편집 중인 사진 1장만 남기고 목록을 정리했습니다.");
+}
+
+function decodeFileToImage(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      resolve(img);
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error(`${file.name} 이미지를 읽지 못했습니다.`));
+    };
+    img.src = url;
+  });
+}
+
+// === Document Loading ===
+function loadImageElement(img, filename = "사진", { append = false } = {}) {
+  if (append && state.hasImage) {
+    saveActiveDocToBatch(true);
+  }
+  const doc = createDocFromImage(img, filename);
+  if (append && state.batchDocs.length > 0) {
+    state.batchDocs.push(doc);
+    switchToDoc(state.batchDocs.length - 1, { saveCurrent: false });
+    renderBatchStrip(true);
+    showToast(`${filename}을(를) 추가했습니다. (총 ${state.batchDocs.length}장)`);
+  } else {
+    state.batchDocs = [doc];
+    state.activeDocIndex = -1;
+    switchToDoc(0, { saveCurrent: false });
+    renderBatchStrip(true);
+    showToast(`${filename} (${doc.width}×${doc.height})을(를) 불러왔습니다.`);
+  }
 }
 
 function createBlankCanvas(w, h, bgType) {
-  state.hasImage = true;
-  state.width = w;
-  state.height = h;
-  state.sourceCanvas = makeCanvas(w, h);
-  const ctx = state.sourceCanvas.getContext("2d");
+  const src = makeCanvas(w, h);
+  const ctx = src.getContext("2d");
   if (bgType !== "transparent") {
     ctx.fillStyle = bgType;
     ctx.fillRect(0, 0, w, h);
   }
-  state.retouchedCanvas = null;
-  state.paintCanvas = makeCanvas(w, h);
-  state.maskCanvas = null;
-  state.rawAlpha = null;
-  state.bgSpec = { type: "transparent", value: "transparent", image: null };
-  state.faces = [];
-  state.objects = [];
-  state.selectedObjId = null;
-  state.cropRect = null;
-  state.selectionRect = null;
-  state.compareMode = false;
-  resetRetouchValues();
-  resetFilterValues();
-  $("emptyState").hidden = true;
-  syncCanvasSize(true);
-  renderFaceList();
-  renderLayerList();
-  syncControlsFromState();
-  renderAll();
-  state.history = [];
-  state.historyIndex = -1;
-  pushHistory("새 그림판");
+  const doc = createDocFromCanvas(src, "새_그림판.png");
+  state.batchDocs = [doc];
+  state.activeDocIndex = -1;
+  switchToDoc(0, { saveCurrent: false });
+  renderBatchStrip(true);
   setTool("brush");
   showToast(`새 그림판(${w}×${h})을 만들었습니다.`);
 }
 
-function openFile(file) {
-  if (!file || !file.type.startsWith("image/")) {
+async function openFiles(fileList, { append = false } = {}) {
+  const files = Array.from(fileList || []).filter(
+    (f) => f && (f.type.startsWith("image/") || /\.(jpe?g|png|webp|gif|bmp|avif)$/i.test(f.name))
+  );
+  if (!files.length) {
     showToast("이미지 파일(JPG, PNG, WebP 등)만 열 수 있습니다.");
     return;
   }
-  const url = URL.createObjectURL(file);
-  const img = new Image();
-  img.onload = () => {
-    URL.revokeObjectURL(url);
-    loadImageElement(img, file.name);
-  };
-  img.onerror = () => {
-    URL.revokeObjectURL(url);
-    showToast("이미지를 읽는 중 오류가 발생했습니다.");
-  };
-  img.src = url;
+
+  if (append && state.hasImage) {
+    saveActiveDocToBatch(true);
+  }
+
+  const loadedDocs = [];
+  const multi = files.length >= 2;
+  if (multi) {
+    setBusy(true, "여러 장의 사진을 불러오는 중입니다...", {
+      current: 0,
+      total: files.length,
+      subText: `0 / ${files.length}장`,
+    });
+  }
+
+  try {
+    for (let i = 0; i < files.length; i++) {
+      if (state.batchCancelRequested) break;
+      const f = files[i];
+      if (multi) {
+        setBusy(true, `사진 불러오는 중... (${i + 1}/${files.length}장)`, {
+          current: i + 1,
+          total: files.length,
+          subText: f.name,
+        });
+        await yieldFrame();
+      }
+      try {
+        const img = await decodeFileToImage(f);
+        loadedDocs.push(createDocFromImage(img, f.name));
+      } catch (err) {
+        console.warn(err);
+      }
+    }
+  } finally {
+    if (multi) setBusy(false);
+  }
+
+  if (!loadedDocs.length) {
+    showToast("불러올 수 있는 이미지 파일이 없습니다.");
+    return;
+  }
+
+  if (append && state.batchDocs.length > 0) {
+    const firstNewIdx = state.batchDocs.length;
+    state.batchDocs.push(...loadedDocs);
+    switchToDoc(firstNewIdx, { saveCurrent: false });
+    renderBatchStrip(true);
+    showToast(`${loadedDocs.length}장의 사진을 추가했습니다. (총 ${state.batchDocs.length}장)`, 3800);
+  } else {
+    state.batchDocs = loadedDocs;
+    state.activeDocIndex = -1;
+    switchToDoc(0, { saveCurrent: false });
+    renderBatchStrip(true);
+    if (loadedDocs.length >= 2) {
+      activateTab("batch");
+      showToast(`총 ${loadedDocs.length}장을 불러왔습니다! '얼굴 일괄 인식 + 모자이크' 또는 일괄 변경을 실행해 보세요.`, 4600);
+    } else {
+      showToast(`${loadedDocs[0].filename} (${loadedDocs[0].width}×${loadedDocs[0].height})을(를) 불러왔습니다.`);
+    }
+  }
+}
+
+function openFile(file) {
+  if (!file) return;
+  openFiles([file], { append: false });
 }
 
 function loadSamplePhoto() {
   const img = new Image();
   img.crossOrigin = "anonymous";
-  img.onload = () => loadImageElement(img, "샘플 단체 사진");
+  img.onload = () => loadImageElement(img, "샘플_단체사진.jpg");
   img.onerror = () => showToast("샘플 사진을 불러오지 못했습니다.");
   img.src = "/static/workspace/photo/welfarego-garden-sample.jpg";
 }
 
-// === Compositing Pipeline ===
-function buildCssFilterString() {
-  const f = state.filters;
+function loadBatchSamplePhotos() {
+  const img = new Image();
+  img.crossOrigin = "anonymous";
+  img.onload = () => {
+    const iw = img.naturalWidth || img.width;
+    const ih = img.naturalHeight || img.height;
+    const makeCrop = (sx, sy, sw, sh, name) => {
+      const c = makeCanvas(Math.round(sw), Math.round(sh));
+      c.getContext("2d").drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height);
+      return createDocFromCanvas(c, name);
+    };
+    const docs = [
+      createDocFromImage(img, "01_단체사진_전체.jpg"),
+      makeCrop(0, 0, iw * 0.66, ih * 0.92, "02_좌측_참석자.jpg"),
+      makeCrop(iw * 0.34, 0, iw * 0.66, ih * 0.92, "03_우측_참석자.jpg"),
+    ];
+    state.batchDocs = docs;
+    state.activeDocIndex = -1;
+    switchToDoc(0, { saveCurrent: false });
+    renderBatchStrip(true);
+    activateTab("batch");
+    showToast("샘플 사진 3장을 불러왔습니다! '선택 사진 얼굴 일괄 인식 + 모자이크' 버튼을 눌러 체험해 보세요.", 4800);
+  };
+  img.onerror = () => showToast("샘플 사진을 불러오지 못했습니다.");
+  img.src = "/static/workspace/photo/welfarego-garden-sample.jpg";
+}
+
+function activateTab(key) {
+  state.activeTab = key;
+  document.querySelectorAll(".ps-tab").forEach((t) => {
+    const match = t.dataset.tab === key;
+    t.classList.toggle("is-active", match);
+    t.setAttribute("aria-selected", match ? "true" : "false");
+  });
+  document.querySelectorAll(".ps-pane").forEach((p) => {
+    p.hidden = p.dataset.pane !== key;
+  });
+  renderOverlay();
+}
+
+// === Compositing Pipeline (Pure per-document helpers) ===
+function buildCssFilterString(doc = state) {
+  const f = doc.filters;
   const presetObj = FILTER_PRESETS.find((p) => p.id === f.preset);
   const parts = [];
   const br = 100 + f.brightness;
@@ -395,8 +824,8 @@ function buildCssFilterString() {
   return parts.join(" ") || "none";
 }
 
-function drawBackgroundFill(ctx, w, h) {
-  const bg = state.bgSpec;
+function drawBackgroundFill(ctx, w, h, doc = state) {
+  const bg = doc.bgSpec;
   if (!bg || bg.type === "transparent") return;
   if (bg.type === "color") {
     ctx.fillStyle = bg.value;
@@ -427,10 +856,10 @@ function drawBackgroundFill(ctx, w, h) {
   }
 }
 
-function applyTemperatureAndSharpen(ctx, w, h) {
-  const temp = state.filters.temp;
-  const sharpen = state.filters.sharpen;
-  const vignette = state.filters.vignette;
+function applyTemperatureAndSharpen(ctx, w, h, doc = state) {
+  const temp = doc.filters.temp;
+  const sharpen = doc.filters.sharpen;
+  const vignette = doc.filters.vignette;
 
   if (temp !== 0) {
     ctx.save();
@@ -476,8 +905,8 @@ function applyTemperatureAndSharpen(ctx, w, h) {
   }
 }
 
-function getPaddedFaceBox(face) {
-  const pad = state.mosaicPadding / 100;
+function getPaddedFaceBox(face, doc = state) {
+  const pad = (doc.mosaicPadding ?? 14) / 100;
   const dx = face.box.w * pad;
   const dy = face.box.h * pad;
   return {
@@ -488,9 +917,9 @@ function getPaddedFaceBox(face) {
   };
 }
 
-function drawFaceMosaics(ctx, w, h) {
-  if (!state.layerVisibility.faces) return;
-  const activeFaces = state.faces.filter((f) => f.masked);
+function drawFaceMosaics(ctx, w, h, doc = state) {
+  if (doc.layerVisibility && !doc.layerVisibility.faces) return;
+  const activeFaces = (doc.faces || []).filter((f) => f.masked);
   if (!activeFaces.length) return;
 
   // Snapshot current pixels before applying face mosaic/blur so blocks read clean source
@@ -498,9 +927,10 @@ function drawFaceMosaics(ctx, w, h) {
   snap.getContext("2d").drawImage(ctx.canvas, 0, 0);
 
   for (const face of activeFaces) {
-    const b = getPaddedFaceBox(face);
-    const style = face.style || state.mosaicStyle;
-    const shape = state.mosaicShape;
+    const b = getPaddedFaceBox(face, doc);
+    const style = face.style || doc.mosaicStyle || "pixel";
+    const shape = doc.mosaicShape || "ellipse";
+    const strength = doc.mosaicStrength ?? 18;
 
     ctx.save();
     ctx.beginPath();
@@ -512,7 +942,7 @@ function drawFaceMosaics(ctx, w, h) {
     ctx.clip();
 
     if (style === "pixel") {
-      const block = Math.max(4, Math.round((state.mosaicStrength / 100) * Math.max(48, Math.min(b.w, b.h) * 0.65)));
+      const block = Math.max(4, Math.round((strength / 100) * Math.max(48, Math.min(b.w, b.h) * 0.65)));
       const sw = Math.max(2, Math.round(b.w / block));
       const sh = Math.max(2, Math.round(b.h / block));
       const tiny = makeCanvas(sw, sh);
@@ -522,15 +952,25 @@ function drawFaceMosaics(ctx, w, h) {
       ctx.drawImage(tiny, 0, 0, sw, sh, b.x, b.y, b.w, b.h);
       ctx.imageSmoothingEnabled = true;
     } else if (style === "blur") {
-      const blurPx = Math.max(4, Math.round(state.mosaicStrength * 0.9));
+      const blurPx = Math.max(4, Math.round(strength * 0.9));
       ctx.filter = `blur(${blurPx}px)`;
-      ctx.drawImage(snap, b.x - blurPx, b.y - blurPx, b.w + blurPx * 2, b.h + blurPx * 2, b.x - blurPx, b.y - blurPx, b.w + blurPx * 2, b.h + blurPx * 2);
+      ctx.drawImage(
+        snap,
+        b.x - blurPx,
+        b.y - blurPx,
+        b.w + blurPx * 2,
+        b.h + blurPx * 2,
+        b.x - blurPx,
+        b.y - blurPx,
+        b.w + blurPx * 2,
+        b.h + blurPx * 2
+      );
       ctx.filter = "none";
     } else if (style === "solid") {
-      ctx.fillStyle = "#1e293b";
+      ctx.fillStyle = doc.mosaicSolidColor || "#1e293b";
       ctx.fillRect(b.x, b.y, b.w, b.h);
     } else if (style === "sticker") {
-      const sid = face.stickerId || state.mosaicStickerId || "smile";
+      const sid = face.stickerId || doc.mosaicStickerId || "smile";
       const st = STICKERS.find((s) => s.id === sid) || STICKERS[0];
       if (st) {
         const cached = faceStickerImages.get(st.id);
@@ -542,6 +982,7 @@ function drawFaceMosaics(ctx, w, h) {
           loadStickerImage(st).then((img) => {
             faceStickerImages.set(st.id, img);
             renderAll();
+            scheduleActiveBatchSync();
           });
         }
       }
@@ -552,6 +993,37 @@ function drawFaceMosaics(ctx, w, h) {
 
 const faceStickerImages = new Map();
 const objectImages = new Map();
+
+async function ensureAssetsLoadedForDoc(doc) {
+  const tasks = [];
+  for (const face of doc.faces || []) {
+    if (!face.masked) continue;
+    const style = face.style || doc.mosaicStyle || "pixel";
+    if (style === "sticker") {
+      const sid = face.stickerId || doc.mosaicStickerId || "smile";
+      const st = STICKERS.find((s) => s.id === sid) || STICKERS[0];
+      if (st && !faceStickerImages.has(st.id)) {
+        tasks.push(
+          loadStickerImage(st).then((img) => {
+            faceStickerImages.set(st.id, img);
+          })
+        );
+      }
+    }
+  }
+  for (const obj of doc.objects || []) {
+    if (obj.visible && obj.type === "sticker" && obj.src && !objectImages.has(obj.src)) {
+      tasks.push(
+        loadStickerImage(obj.src).then((img) => {
+          objectImages.set(obj.src, img);
+        })
+      );
+    }
+  }
+  if (tasks.length) {
+    await Promise.all(tasks);
+  }
+}
 
 function measureTextObject(ctx, obj) {
   ctx.save();
@@ -575,8 +1047,8 @@ function measureTextObject(ctx, obj) {
   };
 }
 
-function drawObjects(ctx) {
-  for (const obj of state.objects) {
+function drawObjects(ctx, doc = state) {
+  for (const obj of doc.objects || []) {
     if (!obj.visible) continue;
     ctx.save();
     ctx.globalAlpha = (obj.opacity ?? 100) / 100;
@@ -631,38 +1103,60 @@ function drawObjects(ctx) {
   }
 }
 
-function renderCompositeTo(targetCtx, w, h) {
+function renderCompositeTo(targetCtx, w, h, doc = state) {
   targetCtx.clearRect(0, 0, w, h);
-  drawBackgroundFill(targetCtx, w, h);
+  drawBackgroundFill(targetCtx, w, h, doc);
 
   // Base image (retouched if active) with optional AI cutout mask & color filters
-  if (state.layerVisibility.base) {
-    const baseSrc = state.retouchedCanvas || state.sourceCanvas;
+  if (!doc.layerVisibility || doc.layerVisibility.base) {
+    let baseSrc = doc.retouchedCanvas || doc.sourceCanvas;
+    if (!doc.retouchedCanvas && doc !== state && hasAnyRetouch(doc) && (doc.faces || []).length > 0) {
+      const targetFaceIds =
+        doc.retouch.targetFaceId && doc.retouch.targetFaceId !== "all"
+          ? new Set([doc.retouch.targetFaceId])
+          : null;
+      baseSrc = applyPortraitRetouchAI(doc.sourceCanvas, doc.faces, {
+        ...doc.retouch,
+        targetFaceIds,
+      });
+    }
     const temp = makeCanvas(w, h);
     const tctx = temp.getContext("2d");
-    tctx.filter = buildCssFilterString();
+    tctx.filter = buildCssFilterString(doc);
     tctx.drawImage(baseSrc, 0, 0, w, h);
     tctx.filter = "none";
-    applyTemperatureAndSharpen(tctx, w, h);
+    applyTemperatureAndSharpen(tctx, w, h, doc);
 
-    if (state.maskCanvas) {
+    if (doc.maskCanvas) {
       tctx.globalCompositeOperation = "destination-in";
-      tctx.drawImage(state.maskCanvas, 0, 0, w, h);
+      tctx.drawImage(doc.maskCanvas, 0, 0, w, h);
       tctx.globalCompositeOperation = "source-over";
     }
     targetCtx.drawImage(temp, 0, 0);
   }
 
   // Paint layer (brush, shapes, flood fill, manual mosaic, manual heal)
-  if (state.layerVisibility.paint) {
-    targetCtx.drawImage(state.paintCanvas, 0, 0, w, h);
+  if ((!doc.layerVisibility || doc.layerVisibility.paint) && doc.paintCanvas) {
+    targetCtx.drawImage(doc.paintCanvas, 0, 0, w, h);
   }
 
   // Face mosaics
-  drawFaceMosaics(targetCtx, w, h);
+  drawFaceMosaics(targetCtx, w, h, doc);
 
   // Stickers & Texts
-  drawObjects(targetCtx);
+  drawObjects(targetCtx, doc);
+}
+
+async function renderDocToCanvas(doc, format = "image/png") {
+  await ensureAssetsLoadedForDoc(doc);
+  const out = makeCanvas(doc.width, doc.height);
+  const octx = out.getContext("2d");
+  if (format === "image/jpeg" && (!doc.bgSpec || doc.bgSpec.type === "transparent")) {
+    octx.fillStyle = "#ffffff";
+    octx.fillRect(0, 0, doc.width, doc.height);
+  }
+  renderCompositeTo(octx, doc.width, doc.height, doc);
+  return out;
 }
 
 function renderAll() {
@@ -717,10 +1211,10 @@ function renderOverlay() {
     return;
   }
 
-  // 2) Face guide boxes (shown on 얼굴 모자이크 tab so users can click to toggle per person!)
+  // 2) Face guide boxes (shown on 얼굴 모자이크 and 여러 장 일괄 편집 tabs so users can click to toggle per person!)
   if (
     state.showFaceBoxes &&
-    (state.activeTab === "mosaic" || state.addingManualFace) &&
+    (state.activeTab === "mosaic" || state.activeTab === "batch" || state.addingManualFace) &&
     state.faces.length > 0 &&
     state.tool !== "crop"
   ) {
@@ -1085,6 +1579,7 @@ function floodFillAt(px, py) {
   }
 
   tctx.putImageData(imgData, 0, 0);
+  if (!state.fillTransparent) state.paintDirty = true;
   if (paintImg) {
     state.paintCanvas.getContext("2d").putImageData(paintImg, 0, 0);
     state.retouchedCanvas = null;
@@ -1102,6 +1597,7 @@ function dabMosaicBrush(x, y) {
   const bh = Math.min(state.height - by, Math.ceil(radius * 2));
   if (bw <= 2 || bh <= 2) return;
 
+  state.paintDirty = true;
   const pctx = state.paintCanvas.getContext("2d");
   pctx.save();
   pctx.beginPath();
@@ -1153,6 +1649,7 @@ function dabHealBrush(x, y) {
   sctx.globalCompositeOperation = "destination-in";
   sctx.drawImage(mask, 0, 0);
 
+  state.paintDirty = true;
   const pctx = state.paintCanvas.getContext("2d");
   pctx.drawImage(sample, bx, by);
 }
@@ -1609,6 +2106,7 @@ overlayCanvas.addEventListener("pointerup", () => {
 
   if (p.mode === "shape") {
     if (Math.hypot(p.curX - p.startX, p.curY - p.startY) >= 4) {
+      state.paintDirty = true;
       const pctx = state.paintCanvas.getContext("2d");
       drawShape(pctx, p.startX, p.startY, p.curX, p.curY);
       pushHistory("도형 그리기");
@@ -1654,6 +2152,9 @@ function applyDrawStep(x1, y1, x2, y2, isStart) {
     return;
   }
 
+  if (tool !== "eraser" && tool !== "bg-eraser") {
+    state.paintDirty = true;
+  }
   const pctx = state.paintCanvas.getContext("2d");
 
   if (tool === "eraser" || tool === "bg-eraser") {
@@ -1782,12 +2283,12 @@ function rebuildMaskFromRaw() {
 }
 
 // === AI Face Detection & Auto / Individual Mosaic ===
-function makeFaceThumbnail(box) {
+function makeFaceThumbnailFromCanvas(srcCanvas, box) {
   const c = makeCanvas(72, 72);
   const ctx = c.getContext("2d");
   const pad = Math.max(box.w, box.h) * 0.15;
   ctx.drawImage(
-    state.sourceCanvas,
+    srcCanvas,
     Math.max(0, box.x - pad),
     Math.max(0, box.y - pad),
     box.w + pad * 2,
@@ -1798,6 +2299,10 @@ function makeFaceThumbnail(box) {
     72
   );
   return c.toDataURL("image/jpeg", 0.78);
+}
+
+function makeFaceThumbnail(box) {
+  return makeFaceThumbnailFromCanvas(state.sourceCanvas, box);
 }
 
 async function runDetectFaces(autoMosaic = false) {
@@ -1815,7 +2320,7 @@ async function runDetectFaces(autoMosaic = false) {
         masked: autoMosaic,
         style: null,
         stickerId: null,
-        thumbUrl: makeFaceThumbnail(f.box),
+        thumbUrl: makeFaceThumbnailFromCanvas(state.sourceCanvas, f.box),
       })),
       ...manuals,
     ];
@@ -1823,6 +2328,7 @@ async function runDetectFaces(autoMosaic = false) {
       f.index = idx + 1;
       if (!f.manual) f.label = `얼굴 ${idx + 1}`;
     });
+    state.facesDetected = true;
     renderFaceList();
     updateRetouchFaceDropdown();
     pushHistory("AI 얼굴 인식");
@@ -1893,8 +2399,8 @@ function updateRetouchFaceDropdown() {
 }
 
 // === AI Portrait Retouching (Youth / Anti-Aging / Wrinkle Removal) ===
-function hasAnyRetouch() {
-  const r = state.retouch;
+function hasAnyRetouch(doc = state) {
+  const r = doc && doc.retouch ? doc.retouch : state.retouch;
   return (
     r.youth > 0 ||
     r.wrinkle > 0 ||
@@ -2105,10 +2611,39 @@ function applyCropRect(rect) {
   showToast(`${w}×${h} 크기로 잘랐습니다.`);
 }
 
-function transformDocument(kind) {
-  if (!state.hasImage) return;
-  const ow = state.width;
-  const oh = state.height;
+function transformFaceCoords(face, ow, oh, kind) {
+  const b = face.box;
+  if (kind === "rotR") {
+    face.box = { x: oh - (b.y + b.h), y: b.x, w: b.h, h: b.w };
+  } else if (kind === "rotL") {
+    face.box = { x: b.y, y: ow - (b.x + b.w), w: b.h, h: b.w };
+  } else if (kind === "flipH") {
+    face.box = { x: ow - (b.x + b.w), y: b.y, w: b.w, h: b.h };
+  } else if (kind === "flipV") {
+    face.box = { x: b.x, y: oh - (b.y + b.h), w: b.w, h: b.h };
+  }
+  if (face.landmarks) {
+    face.landmarks.forEach((p) => {
+      const px = p.x;
+      const py = p.y;
+      if (kind === "rotR") {
+        p.x = oh - py;
+        p.y = px;
+      } else if (kind === "rotL") {
+        p.x = py;
+        p.y = ow - px;
+      } else if (kind === "flipH") {
+        p.x = ow - px;
+      } else if (kind === "flipV") {
+        p.y = oh - py;
+      }
+    });
+  }
+}
+
+function transformDocGeometry(doc, kind) {
+  const ow = doc.width;
+  const oh = doc.height;
   const rot90 = kind === "rotL" || kind === "rotR";
   const nw = rot90 ? oh : ow;
   const nh = rot90 ? ow : oh;
@@ -2126,28 +2661,43 @@ function transformDocument(kind) {
     return c;
   };
 
-  state.sourceCanvas = xformCanvas(state.sourceCanvas);
-  state.paintCanvas = xformCanvas(state.paintCanvas);
-  state.maskCanvas = xformCanvas(state.maskCanvas);
-  state.rawAlpha = null;
-  state.retouchedCanvas = null;
-  state.faces = []; // clear stale landmark coordinates after rotation
-  state.width = nw;
-  state.height = nh;
-  syncCanvasSize(true);
-  renderFaceList();
-  updateRetouchFaceDropdown();
-  pushHistory("회전/뒤집기");
-  renderAll();
-  showToast("이미지를 변형했습니다.");
+  doc.sourceCanvas = xformCanvas(doc.sourceCanvas);
+  doc.paintCanvas = xformCanvas(doc.paintCanvas);
+  doc.maskCanvas = xformCanvas(doc.maskCanvas);
+  doc.rawAlpha = null;
+  doc.retouchedCanvas = null;
+  (doc.faces || []).forEach((f) => {
+    transformFaceCoords(f, ow, oh, kind);
+    f.thumbUrl = makeFaceThumbnailFromCanvas(doc.sourceCanvas, f.box);
+  });
+  (doc.objects || []).forEach((o) => {
+    const cx = o.x + o.w / 2;
+    const cy = o.y + o.h / 2;
+    if (kind === "rotR") {
+      o.x = oh - cy - o.w / 2;
+      o.y = cx - o.h / 2;
+      o.rotation = ((o.rotation || 0) + 90) % 360;
+    } else if (kind === "rotL") {
+      o.x = cy - o.w / 2;
+      o.y = ow - cx - o.h / 2;
+      o.rotation = ((o.rotation || 0) - 90) % 360;
+    } else if (kind === "flipH") {
+      o.x = ow - (o.x + o.w);
+      if (o.type === "sticker") o.flipH = !o.flipH;
+    } else if (kind === "flipV") {
+      o.y = oh - (o.y + o.h);
+    }
+  });
+  doc.width = nw;
+  doc.height = nh;
 }
 
-function resizeDocument(nw, nh) {
-  if (!state.hasImage) return;
+function resizeDocCanvas(doc, nw, nh) {
   nw = Math.max(16, Math.min(6000, Math.round(nw)));
   nh = Math.max(16, Math.min(6000, Math.round(nh)));
-  const sx = nw / state.width;
-  const sy = nh / state.height;
+  if (nw === doc.width && nh === doc.height) return;
+  const sx = nw / doc.width;
+  const sy = nh / doc.height;
 
   const scaleC = (src) => {
     if (!src) return null;
@@ -2159,12 +2709,12 @@ function resizeDocument(nw, nh) {
     return c;
   };
 
-  state.sourceCanvas = scaleC(state.sourceCanvas);
-  state.paintCanvas = scaleC(state.paintCanvas);
-  state.maskCanvas = scaleC(state.maskCanvas);
-  state.rawAlpha = null;
-  state.retouchedCanvas = null;
-  state.faces.forEach((f) => {
+  doc.sourceCanvas = scaleC(doc.sourceCanvas);
+  doc.paintCanvas = scaleC(doc.paintCanvas);
+  doc.maskCanvas = scaleC(doc.maskCanvas);
+  doc.rawAlpha = null;
+  doc.retouchedCanvas = null;
+  (doc.faces || []).forEach((f) => {
     f.box.x *= sx;
     f.box.y *= sy;
     f.box.w *= sx;
@@ -2176,20 +2726,653 @@ function resizeDocument(nw, nh) {
       });
     }
   });
-  state.objects.forEach((o) => {
+  (doc.objects || []).forEach((o) => {
     o.x *= sx;
     o.y *= sy;
     o.w *= sx;
     o.h *= sy;
     if (o.type === "text") o.fontSize = Math.max(12, Math.round(o.fontSize * Math.min(sx, sy)));
   });
-  state.width = nw;
-  state.height = nh;
+  doc.width = nw;
+  doc.height = nh;
+}
+
+function computeAutoToneForCanvas(srcCanvas) {
+  const tmp = makeCanvas(160, 120);
+  tmp.getContext("2d").drawImage(srcCanvas, 0, 0, 160, 120);
+  const data = tmp.getContext("2d").getImageData(0, 0, 160, 120).data;
+  let sum = 0;
+  let cnt = 0;
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i + 3] < 20) continue;
+    sum += 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+    cnt++;
+  }
+  const avg = cnt ? sum / cnt : 128;
+  return {
+    preset: "none",
+    brightness: Math.max(-20, Math.min(24, Math.round((136 - avg) * 0.35))),
+    contrast: 12,
+    saturate: 14,
+    temp: 4,
+    sharpen: 16,
+    vignette: 0,
+  };
+}
+
+function transformDocument(kind) {
+  if (!state.hasImage) return;
+  transformDocGeometry(state, kind);
+  syncCanvasSize(true);
+  recomputeRetouchImmediate();
+  renderFaceList();
+  updateRetouchFaceDropdown();
+  pushHistory("회전/뒤집기");
+  renderAll();
+  showToast("이미지를 변형했습니다.");
+}
+
+function resizeDocument(nw, nh) {
+  if (!state.hasImage) return;
+  resizeDocCanvas(state, nw, nh);
   syncCanvasSize(true);
   recomputeRetouchImmediate();
   pushHistory("크기 변경");
   renderAll();
-  showToast(`이미지 크기를 ${nw}×${nh}px로 변경했습니다.`);
+  showToast(`이미지 크기를 ${state.width}×${state.height}px로 변경했습니다.`);
+}
+
+// === Multi-Photo Batch Processing Engine ===
+function getTargetBatchDocs(scope = "selected") {
+  if (state.hasImage) saveActiveDocToBatch(false);
+  if (!state.batchDocs.length) return [];
+  if (scope === "all") return [...state.batchDocs];
+  const checked = state.batchDocs.filter((d) => d.selected);
+  return checked.length ? checked : [];
+}
+
+function reloadActiveDocStateFromBatch(pushHistoryLabel = null) {
+  const doc = state.batchDocs[state.activeDocIndex];
+  if (!doc) return;
+  state.width = doc.width;
+  state.height = doc.height;
+  state.sourceCanvas = doc.sourceCanvas;
+  state.paintCanvas = doc.paintCanvas || makeCanvas(doc.width, doc.height);
+  state.paintDirty = Boolean(doc.paintDirty && doc.paintCanvas);
+  state.maskCanvas = doc.maskCanvas;
+  state.rawAlpha = doc.rawAlpha;
+  state.cutoutFeather = doc.cutoutFeather ?? 1;
+  state.cutoutExpand = doc.cutoutExpand ?? 0;
+  state.bgSpec = { ...doc.bgSpec };
+  state.faces = doc.faces;
+  state.facesDetected = Boolean(doc.facesDetected);
+  state.mosaicStyle = doc.mosaicStyle;
+  state.mosaicShape = doc.mosaicShape;
+  state.mosaicStickerId = doc.mosaicStickerId;
+  state.mosaicSolidColor = doc.mosaicSolidColor;
+  state.mosaicStrength = doc.mosaicStrength;
+  state.mosaicPadding = doc.mosaicPadding;
+  state.retouch = { ...defaultRetouchObj(), ...doc.retouch };
+  state.filters = { ...defaultFilterObj(), ...doc.filters };
+  state.objects = doc.objects;
+  state.retouchedCanvas = null;
+
+  syncCanvasSize(true);
+  recomputeRetouchImmediate();
+  syncControlsFromState();
+  renderFaceList();
+  updateRetouchFaceDropdown();
+  renderLayerList();
+  renderBatchStrip(false);
+  if (pushHistoryLabel) pushHistory(pushHistoryLabel);
+  renderAll();
+}
+
+function syncCurrentMosaicSettingsToDoc(doc) {
+  doc.mosaicStyle = state.mosaicStyle;
+  doc.mosaicShape = state.mosaicShape;
+  doc.mosaicStickerId = state.mosaicStickerId;
+  doc.mosaicSolidColor = state.mosaicSolidColor;
+  doc.mosaicStrength = state.mosaicStrength;
+  doc.mosaicPadding = state.mosaicPadding;
+}
+
+async function runBatchDetectFaces({ autoMosaic = false, rescanAll = false } = {}) {
+  const targets = getTargetBatchDocs("selected");
+  if (!targets.length) {
+    showToast(state.batchDocs.length ? "일괄 적용할 사진을 목록에서 1장 이상 체크해 주세요." : "먼저 사진을 1장 이상 불러와 주세요.");
+    return;
+  }
+
+  state.batchCancelRequested = false;
+  let processed = 0;
+  let totalFaces = 0;
+  let totalMasked = 0;
+
+  setBusy(true, "AI 얼굴 일괄 인식 모델을 준비하는 중입니다...", {
+    current: 0,
+    total: targets.length,
+    subText: `0 / ${targets.length}장`,
+  });
+
+  try {
+    if (autoMosaic && state.mosaicStyle === "sticker") {
+      const st = STICKERS.find((s) => s.id === state.mosaicStickerId) || STICKERS[0];
+      if (st && !faceStickerImages.has(st.id)) {
+        faceStickerImages.set(st.id, await loadStickerImage(st));
+      }
+    }
+
+    for (let i = 0; i < targets.length; i++) {
+      if (state.batchCancelRequested) break;
+      const doc = targets[i];
+      setBusy(
+        true,
+        `${autoMosaic ? "얼굴 일괄 인식 + 모자이크" : "AI 얼굴 일괄 인식"} 중... (${i + 1}/${targets.length}장)`,
+        {
+          current: i,
+          total: targets.length,
+          subText: `${i + 1} / ${targets.length}장 · ${doc.filename}`,
+        }
+      );
+      await yieldFrame();
+
+      if (!doc.facesDetected || rescanAll) {
+        const detected = await detectFacesAndLandmarks(doc.sourceCanvas, () => {});
+        const manuals = (doc.faces || []).filter((f) => f.manual);
+        doc.faces = [
+          ...detected.map((f) => ({
+            ...f,
+            masked: autoMosaic,
+            style: null,
+            stickerId: null,
+            thumbUrl: makeFaceThumbnailFromCanvas(doc.sourceCanvas, f.box),
+          })),
+          ...manuals,
+        ];
+        doc.faces.forEach((f, idx) => {
+          f.index = idx + 1;
+          if (!f.manual) f.label = `얼굴 ${idx + 1}`;
+        });
+        doc.facesDetected = true;
+      }
+
+      if (autoMosaic) {
+        syncCurrentMosaicSettingsToDoc(doc);
+        doc.faces.forEach((f) => {
+          f.masked = true;
+          f.style = null;
+          f.stickerId = null;
+        });
+      }
+
+      await ensureAssetsLoadedForDoc(doc);
+      doc.thumbUrl = buildDocThumbnail(doc);
+      processed += 1;
+      totalFaces += doc.faces.length;
+      totalMasked += doc.faces.filter((f) => f.masked).length;
+
+      setBusy(
+        true,
+        `${autoMosaic ? "얼굴 일괄 인식 + 모자이크" : "AI 얼굴 일괄 인식"} 중... (${i + 1}/${targets.length}장)`,
+        {
+          current: i + 1,
+          total: targets.length,
+          subText: `${i + 1} / ${targets.length}장 완료 · 누적 얼굴 ${totalFaces}명`,
+        }
+      );
+    }
+  } catch (err) {
+    console.error(err);
+    showToast(`일괄 얼굴 인식 오류: ${err.message || err}`, 4500);
+  } finally {
+    const cancelled = state.batchCancelRequested;
+    setBusy(false);
+    reloadActiveDocStateFromBatch(autoMosaic ? "일괄 얼굴 인식·모자이크" : "일괄 얼굴 인식");
+    if (processed > 0) {
+      showToast(
+        `${cancelled ? "중단됨 · " : ""}${processed}장 완료! 총 ${totalFaces}명 인식${autoMosaic ? ` · ${totalMasked}명 일괄 모자이크 적용` : ""}`,
+        5000
+      );
+    }
+  }
+}
+
+async function applyBatchMosaicMode(mode) {
+  const targets = getTargetBatchDocs("selected");
+  if (!targets.length) {
+    showToast(state.batchDocs.length ? "일괄 적용할 사진을 체크해 주세요." : "먼저 사진을 불러와 주세요.");
+    return;
+  }
+
+  // If masking all and any target photo hasn't been face-detected yet, run detection seamlessly first
+  if (mode === "maskAll" && targets.some((d) => !d.facesDetected)) {
+    await runBatchDetectFaces({ autoMosaic: true, rescanAll: false });
+    return;
+  }
+
+  setBusy(true, "선택된 사진의 모자이크를 일괄 변경하는 중...", {
+    current: 0,
+    total: targets.length,
+    subText: `0 / ${targets.length}장`,
+  });
+
+  try {
+    if (state.mosaicStyle === "sticker") {
+      const st = STICKERS.find((s) => s.id === state.mosaicStickerId) || STICKERS[0];
+      if (st && !faceStickerImages.has(st.id)) {
+        faceStickerImages.set(st.id, await loadStickerImage(st));
+      }
+    }
+
+    let faceAffected = 0;
+    for (let i = 0; i < targets.length; i++) {
+      const doc = targets[i];
+      if (mode === "maskAll") {
+        syncCurrentMosaicSettingsToDoc(doc);
+        doc.faces.forEach((f) => {
+          f.masked = true;
+          f.style = null;
+          f.stickerId = null;
+        });
+        faceAffected += doc.faces.length;
+      } else if (mode === "unmaskAll") {
+        doc.faces.forEach((f) => {
+          f.masked = false;
+        });
+      } else if (mode === "syncStyle") {
+        // Keep per-face masked on/off choices intact, only change style/sticker/strength/padding across photos!
+        syncCurrentMosaicSettingsToDoc(doc);
+        doc.faces.forEach((f) => {
+          f.style = null;
+          f.stickerId = null;
+        });
+        faceAffected += doc.faces.filter((f) => f.masked).length;
+      }
+      await ensureAssetsLoadedForDoc(doc);
+      doc.thumbUrl = buildDocThumbnail(doc);
+      setBusy(true, "모자이크 일괄 변경 중...", {
+        current: i + 1,
+        total: targets.length,
+        subText: `${i + 1} / ${targets.length}장`,
+      });
+      await yieldFrame();
+    }
+
+    const label =
+      mode === "maskAll"
+        ? `${targets.length}장 · 총 ${faceAffected}명 얼굴에 모자이크를 일괄 적용했습니다.`
+        : mode === "unmaskAll"
+          ? `${targets.length}장의 모든 모자이크를 일괄 해제했습니다.`
+          : `${targets.length}장의 모자이크 스타일·강도를 일괄 변경했습니다. (개별 얼굴 켜기/끄기 유지)`;
+    reloadActiveDocStateFromBatch("일괄 모자이크 변경");
+    showToast(label, 4200);
+  } finally {
+    setBusy(false);
+  }
+}
+
+async function applyBatchResize() {
+  const targets = getTargetBatchDocs("selected");
+  if (!targets.length) {
+    showToast("크기를 변경할 사진을 먼저 불러오거나 체크해 주세요.");
+    return;
+  }
+  const mode = $("batchResizeMode").value;
+  const maxPx = Math.max(64, Math.min(4000, Number($("batchResizeMaxPx").value) || 1200));
+  const exactW = Math.max(64, Math.min(4000, Number($("batchResizeW").value) || 1200));
+  const exactH = Math.max(64, Math.min(4000, Number($("batchResizeH").value) || 900));
+
+  setBusy(true, "선택된 사진 크기를 일괄 변경하는 중...", {
+    current: 0,
+    total: targets.length,
+    subText: `0 / ${targets.length}장`,
+  });
+  try {
+    for (let i = 0; i < targets.length; i++) {
+      const doc = targets[i];
+      let nw = exactW;
+      let nh = exactH;
+      if (mode === "max") {
+        const longSide = Math.max(doc.width, doc.height);
+        if (longSide > 0) {
+          const ratio = maxPx / longSide;
+          nw = Math.max(16, Math.round(doc.width * ratio));
+          nh = Math.max(16, Math.round(doc.height * ratio));
+        }
+      }
+      resizeDocCanvas(doc, nw, nh);
+      doc.thumbUrl = buildDocThumbnail(doc);
+      setBusy(true, "크기 일괄 변경 중...", {
+        current: i + 1,
+        total: targets.length,
+        subText: `${i + 1} / ${targets.length}장 · ${doc.width}×${doc.height}`,
+      });
+      await yieldFrame();
+    }
+    reloadActiveDocStateFromBatch("일괄 크기 변경");
+    showToast(`${targets.length}장의 크기를 일괄 변경했습니다.`, 3800);
+  } finally {
+    setBusy(false);
+  }
+}
+
+async function applyBatchTransform(kind) {
+  const targets = getTargetBatchDocs("selected");
+  if (!targets.length) {
+    showToast("변형할 사진을 먼저 불러오거나 체크해 주세요.");
+    return;
+  }
+  setBusy(true, "선택된 사진을 일괄 회전·반전하는 중...", {
+    current: 0,
+    total: targets.length,
+    subText: `0 / ${targets.length}장`,
+  });
+  try {
+    for (let i = 0; i < targets.length; i++) {
+      const doc = targets[i];
+      transformDocGeometry(doc, kind);
+      doc.thumbUrl = buildDocThumbnail(doc);
+      setBusy(true, "회전·반전 일괄 적용 중...", {
+        current: i + 1,
+        total: targets.length,
+        subText: `${i + 1} / ${targets.length}장`,
+      });
+      await yieldFrame();
+    }
+    reloadActiveDocStateFromBatch("일괄 회전·반전");
+    showToast(`${targets.length}장을 일괄 변형했습니다.`, 3200);
+  } finally {
+    setBusy(false);
+  }
+}
+
+async function applyBatchFilters(mode) {
+  const targets = getTargetBatchDocs("selected");
+  if (!targets.length) {
+    showToast("적용할 사진을 먼저 불러오거나 체크해 주세요.");
+    return;
+  }
+  const sourceFilters = { ...state.filters };
+  setBusy(true, "색상·필터를 일괄 적용하는 중...", {
+    current: 0,
+    total: targets.length,
+    subText: `0 / ${targets.length}장`,
+  });
+  try {
+    for (let i = 0; i < targets.length; i++) {
+      const doc = targets[i];
+      if (mode === "copy") {
+        doc.filters = { ...sourceFilters };
+      } else if (mode === "autotone") {
+        doc.filters = computeAutoToneForCanvas(doc.sourceCanvas);
+      } else if (mode === "reset") {
+        doc.filters = defaultFilterObj();
+        doc.retouch = defaultRetouchObj();
+        doc.retouchedCanvas = null;
+      }
+      doc.thumbUrl = buildDocThumbnail(doc);
+      setBusy(true, "색상·필터 일괄 적용 중...", {
+        current: i + 1,
+        total: targets.length,
+        subText: `${i + 1} / ${targets.length}장`,
+      });
+      await yieldFrame();
+    }
+    reloadActiveDocStateFromBatch("일괄 필터 변경");
+    const msg =
+      mode === "copy"
+        ? `현재 사진의 색상·필터 설정을 ${targets.length}장에 일괄 적용했습니다.`
+        : mode === "autotone"
+          ? `${targets.length}장의 밝기·색감을 각 사진에 맞춰 자동 보정했습니다.`
+          : `${targets.length}장의 필터·보정을 초기화했습니다.`;
+    showToast(msg, 3800);
+  } finally {
+    setBusy(false);
+  }
+}
+
+async function applyBatchRetouch() {
+  const targets = getTargetBatchDocs("selected");
+  if (!targets.length) {
+    showToast("보정할 사진을 먼저 불러오거나 체크해 주세요.");
+    return;
+  }
+  if (!hasAnyRetouch(state)) {
+    showToast("먼저 '동안·주름 AI' 탭에서 원하는 보정 프리셋이나 슬라이더를 설정해 주세요.", 4000);
+    return;
+  }
+  const sourceRetouch = { ...state.retouch, targetFaceId: "all" };
+  state.batchCancelRequested = false;
+  setBusy(true, "동안·주름 AI 보정을 일괄 적용하는 중...", {
+    current: 0,
+    total: targets.length,
+    subText: `0 / ${targets.length}장`,
+  });
+  try {
+    for (let i = 0; i < targets.length; i++) {
+      if (state.batchCancelRequested) break;
+      const doc = targets[i];
+      setBusy(true, `동안·주름 AI 일괄 보정 중... (${i + 1}/${targets.length}장)`, {
+        current: i,
+        total: targets.length,
+        subText: `${i + 1} / ${targets.length}장 · ${doc.filename}`,
+      });
+      await yieldFrame();
+
+      if (!doc.facesDetected) {
+        const detected = await detectFacesAndLandmarks(doc.sourceCanvas, () => {});
+        const manuals = (doc.faces || []).filter((f) => f.manual);
+        doc.faces = [
+          ...detected.map((f) => ({
+            ...f,
+            masked: false,
+            style: null,
+            stickerId: null,
+            thumbUrl: makeFaceThumbnailFromCanvas(doc.sourceCanvas, f.box),
+          })),
+          ...manuals,
+        ];
+        doc.faces.forEach((f, idx) => {
+          f.index = idx + 1;
+          if (!f.manual) f.label = `얼굴 ${idx + 1}`;
+        });
+        doc.facesDetected = true;
+      }
+      doc.retouch = { ...sourceRetouch };
+      doc.thumbUrl = buildDocThumbnail(doc);
+      setBusy(true, `동안·주름 AI 일괄 보정 중... (${i + 1}/${targets.length}장)`, {
+        current: i + 1,
+        total: targets.length,
+        subText: `${i + 1} / ${targets.length}장 완료`,
+      });
+    }
+    reloadActiveDocStateFromBatch("동안·주름 AI 일괄 보정");
+    showToast(`${targets.length}장에 동안·주름 AI 보정을 일괄 적용했습니다!`, 4200);
+  } finally {
+    setBusy(false);
+  }
+}
+
+async function applyBatchRemoveBg() {
+  const targets = getTargetBatchDocs("selected");
+  if (!targets.length) {
+    showToast("배경을 제거할 사진을 먼저 불러오거나 체크해 주세요.");
+    return;
+  }
+  const model = $("cutoutModel").value;
+  const feather = state.cutoutFeather;
+  const expand = state.cutoutExpand;
+  const bgSpec = { ...state.bgSpec };
+  state.batchCancelRequested = false;
+
+  setBusy(true, "AI 배경 투명화(누끼) 일괄 실행 준비 중...", {
+    current: 0,
+    total: targets.length,
+    subText: `0 / ${targets.length}장`,
+  });
+  let done = 0;
+  try {
+    for (let i = 0; i < targets.length; i++) {
+      if (state.batchCancelRequested) break;
+      const doc = targets[i];
+      setBusy(true, `AI 배경 투명화 중... (${i + 1}/${targets.length}장)`, {
+        current: i,
+        total: targets.length,
+        subText: `${i + 1} / ${targets.length}장 · ${doc.filename}`,
+      });
+      await yieldFrame();
+
+      const rawAlpha = await removeBackgroundAI(doc.sourceCanvas, model, () => {});
+      const refined = refineAlphaMask(rawAlpha, doc.width, doc.height, { feather, expand });
+      const mc = makeCanvas(doc.width, doc.height);
+      const mctx = mc.getContext("2d");
+      const img = mctx.createImageData(doc.width, doc.height);
+      for (let k = 0; k < refined.length; k++) {
+        const p = k * 4;
+        img.data[p] = 255;
+        img.data[p + 1] = 255;
+        img.data[p + 2] = 255;
+        img.data[p + 3] = refined[k];
+      }
+      mctx.putImageData(img, 0, 0);
+      doc.rawAlpha = rawAlpha;
+      doc.cutoutFeather = feather;
+      doc.cutoutExpand = expand;
+      doc.maskCanvas = mc;
+      doc.bgSpec = { ...bgSpec };
+      doc.thumbUrl = buildDocThumbnail(doc);
+      done += 1;
+
+      setBusy(true, `AI 배경 투명화 중... (${i + 1}/${targets.length}장)`, {
+        current: i + 1,
+        total: targets.length,
+        subText: `${i + 1} / ${targets.length}장 완료`,
+      });
+    }
+  } catch (err) {
+    console.error(err);
+    showToast(`일괄 배경 제거 오류: ${err.message || err}`, 4500);
+  } finally {
+    setBusy(false);
+    reloadActiveDocStateFromBatch("일괄 AI 배경 제거");
+    if (done > 0) {
+      showToast(`${done}장의 배경을 투명 PNG로 일괄 제거했습니다! ZIP 저장 시 PNG 형식을 선택하세요.`, 4800);
+    }
+  }
+}
+
+async function applyBatchWatermark() {
+  const targets = getTargetBatchDocs("selected");
+  if (!targets.length) {
+    showToast("워터마크를 넣을 사진을 먼저 불러오거나 체크해 주세요.");
+    return;
+  }
+  const text = ($("batchWatermarkText").value || "").trim();
+  if (!text) {
+    showToast("워터마크·날짜 문구를 먼저 입력해 주세요.");
+    $("batchWatermarkText").focus();
+    return;
+  }
+  const pos = $("batchWatermarkPos").value;
+  const color = $("batchWatermarkColor").value || "#ffffff";
+  const measureCtx = makeCanvas(16, 16).getContext("2d");
+
+  for (const doc of targets) {
+    const fontSize = Math.max(16, Math.min(72, Math.round(doc.width * 0.032)));
+    const wm = {
+      id: `wm-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      type: "text",
+      name: `워터마크: ${text.slice(0, 10)}`,
+      text,
+      x: 24,
+      y: 24,
+      w: 160,
+      h: 48,
+      fontSize,
+      fontFamily: state.fontFamily,
+      bold: true,
+      italic: false,
+      color,
+      strokeColor: color.toLowerCase() === "#ffffff" ? "#0f172a" : "#ffffff",
+      strokeWidth: Math.max(2, Math.round(fontSize * 0.1)),
+      bgEnabled: true,
+      bgColor: "rgba(15, 23, 42, 0.56)",
+      rotation: 0,
+      opacity: 90,
+      visible: true,
+    };
+    const m = measureTextObject(measureCtx, wm);
+    wm.w = m.w;
+    wm.h = m.h;
+    const margin = Math.max(16, Math.round(Math.min(doc.width, doc.height) * 0.03));
+    if (pos === "br") {
+      wm.x = doc.width - m.w - margin;
+      wm.y = doc.height - m.h - margin;
+    } else if (pos === "bl") {
+      wm.x = margin;
+      wm.y = doc.height - m.h - margin;
+    } else if (pos === "bc") {
+      wm.x = (doc.width - m.w) / 2;
+      wm.y = doc.height - m.h - margin;
+    } else if (pos === "tr") {
+      wm.x = doc.width - m.w - margin;
+      wm.y = margin;
+    } else {
+      wm.x = (doc.width - m.w) / 2;
+      wm.y = (doc.height - m.h) / 2;
+    }
+    doc.objects.push(wm);
+    doc.thumbUrl = buildDocThumbnail(doc);
+  }
+  reloadActiveDocStateFromBatch("일괄 워터마크 추가");
+  showToast(`${targets.length}장에 워터마크 문구를 일괄 추가했습니다!`, 3600);
+}
+
+async function applyBatchCopyObjects() {
+  const targets = getTargetBatchDocs("selected");
+  if (!targets.length) {
+    showToast("복사할 대상 사진을 먼저 체크해 주세요.");
+    return;
+  }
+  const activeDoc = state.batchDocs[state.activeDocIndex];
+  const srcObjs = (state.objects || []).filter((o) => o.visible);
+  if (!srcObjs.length) {
+    showToast("현재 사진에 복사할 스티커나 텍스트가 없습니다. 먼저 스티커·텍스트를 배치해 주세요.", 4000);
+    return;
+  }
+  const sw = Math.max(1, state.width);
+  const sh = Math.max(1, state.height);
+  let count = 0;
+
+  for (const doc of targets) {
+    if (doc === activeDoc) continue;
+    const sx = doc.width / sw;
+    const sy = doc.height / sh;
+    for (const o of srcObjs) {
+      const copy = {
+        ...o,
+        id: `obj-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        x: o.x * sx,
+        y: o.y * sy,
+        w: o.w * sx,
+        h: o.h * sy,
+      };
+      if (copy.type === "text") {
+        copy.fontSize = Math.max(12, Math.round(copy.fontSize * Math.min(sx, sy)));
+      }
+      doc.objects.push(copy);
+    }
+    await ensureAssetsLoadedForDoc(doc);
+    doc.thumbUrl = buildDocThumbnail(doc);
+    count += 1;
+  }
+  if (count === 0) {
+    showToast("현재 사진 외에 다른 체크된 사진이 없습니다.");
+    return;
+  }
+  renderBatchStrip(false);
+  showToast(`현재 사진의 스티커·텍스트 ${srcObjs.length}개를 다른 ${count}장에 일괄 복사했습니다!`, 4000);
 }
 
 // === Layer List UI ===
@@ -2246,37 +3429,177 @@ function renderLayerList() {
   }
 }
 
-// === Export (Transparent PNG / JPEG / WebP) ===
-function exportImage(format = "image/png", quality = 0.92, filename = "welfarego-photo") {
+// === Export (Single Transparent PNG/JPEG/WebP + Batch ZIP / Individual) ===
+function canvasToBlobAsync(canvas, format, quality) {
+  return new Promise((resolve) => {
+    canvas.toBlob((blob) => resolve(blob), format, quality);
+  });
+}
+
+function triggerBlobDownload(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 12000);
+}
+
+async function exportImage(format = "image/png", quality = 0.92, filename = "welfarego-photo") {
   if (!state.hasImage) {
     showToast("저장할 이미지가 없습니다.");
     return;
   }
-  const out = makeCanvas(state.width, state.height);
-  const octx = out.getContext("2d");
-  if (format === "image/jpeg" && state.bgSpec.type === "transparent") {
-    octx.fillStyle = "#ffffff";
-    octx.fillRect(0, 0, state.width, state.height);
-  }
-  renderCompositeTo(octx, state.width, state.height);
+  const out = await renderDocToCanvas(state, format);
   const ext = format === "image/jpeg" ? "jpg" : format === "image/webp" ? "webp" : "png";
-  out.toBlob(
-    (blob) => {
-      if (!blob) return;
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `${filename.replace(/\.(png|jpg|jpeg|webp)$/i, "")}.${ext}`;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 10000);
-      showToast(`${a.download} 파일을 저장했습니다!`);
-    },
-    format,
-    quality
-  );
+  const blob = await canvasToBlobAsync(out, format, quality);
+  if (!blob) return;
+  const dlName = `${sanitizeBaseFilename(filename)}.${ext}`;
+  triggerBlobDownload(blob, dlName);
+  showToast(`${dlName} 파일을 저장했습니다!`);
+}
+
+function openBatchExportModal() {
+  if (!state.batchDocs.length) {
+    showToast("먼저 사진을 불러와 주세요.");
+    return;
+  }
+  saveActiveDocToBatch(false);
+  const updateBatchExpCount = () => {
+    const scope = $("batchExpScope").value;
+    const count = getTargetBatchDocs(scope).length;
+    $("batchExpCount").textContent = String(count);
+  };
+  // Default to PNG if any doc has AI transparent cutout enabled
+  const hasCutout = state.batchDocs.some((d) => d.maskCanvas && (!d.bgSpec || d.bgSpec.type === "transparent"));
+  $("batchExpFormat").value = hasCutout ? "image/png" : "image/jpeg";
+  $("batchExpQualityWrap").hidden = $("batchExpFormat").value === "image/png";
+  updateBatchExpCount();
+  $("batchExportModal").hidden = false;
+}
+
+async function exportBatchPhotos({ asZip = true } = {}) {
+  const scope = $("batchExpScope").value;
+  const targets = getTargetBatchDocs(scope);
+  if (!targets.length) {
+    showToast("저장할 사진을 1장 이상 선택해 주세요.");
+    return;
+  }
+  $("batchExportModal").hidden = true;
+
+  const format = $("batchExpFormat").value || "image/jpeg";
+  const quality = Math.max(0.4, Math.min(1, Number($("batchExpQuality").value || 92) / 100));
+  const ext = format === "image/jpeg" ? "jpg" : format === "image/webp" ? "webp" : "png";
+  const naming = $("batchExpNaming").value || "keep";
+  const prefix = sanitizeBaseFilename($("batchExpPrefix").value || "welfarego-photo");
+
+  state.batchCancelRequested = false;
+  setBusy(true, asZip ? "여러 장의 사진을 ZIP으로 묶는 중입니다..." : "여러 장의 사진을 저장하는 중입니다...", {
+    current: 0,
+    total: targets.length,
+    subText: `0 / ${targets.length}장`,
+  });
+
+  try {
+    const usedNames = new Set();
+    const makeUniqueName = (doc, idx) => {
+      const base =
+        naming === "seq"
+          ? `${prefix}_${String(idx + 1).padStart(3, "0")}`
+          : `${sanitizeBaseFilename(doc.filename)}_edited`;
+      let candidate = `${base}.${ext}`;
+      let suffix = 2;
+      while (usedNames.has(candidate.toLowerCase())) {
+        candidate = `${base}_${suffix++}.${ext}`;
+      }
+      usedNames.add(candidate.toLowerCase());
+      return candidate;
+    };
+
+    const zipEntries = {};
+    let saved = 0;
+
+    for (let i = 0; i < targets.length; i++) {
+      if (state.batchCancelRequested) break;
+      const doc = targets[i];
+      const outName = makeUniqueName(doc, i);
+      setBusy(true, `사진 내보내기 중... (${i + 1}/${targets.length}장)`, {
+        current: i,
+        total: targets.length,
+        subText: outName,
+      });
+      await yieldFrame();
+
+      const rendered = await renderDocToCanvas(doc, format);
+      const blob = await canvasToBlobAsync(rendered, format, quality);
+      if (!blob) continue;
+
+      if (asZip) {
+        zipEntries[outName] = new Uint8Array(await blob.arrayBuffer());
+      } else {
+        triggerBlobDownload(blob, outName);
+        await new Promise((r) => setTimeout(r, 180));
+      }
+      saved += 1;
+
+      setBusy(true, `사진 내보내기 중... (${i + 1}/${targets.length}장)`, {
+        current: i + 1,
+        total: targets.length,
+        subText: `${i + 1} / ${targets.length}장 완료`,
+      });
+    }
+
+    if (asZip && saved > 0) {
+      setBusy(true, "ZIP 파일을 생성하는 중입니다...");
+      await yieldFrame();
+      const { zipSync } = await import("/static/workspace-vendor/fflate/esm/browser.js");
+      const zipped = zipSync(zipEntries, { level: 0 });
+      const now = new Date();
+      const stamp = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, "0")}${String(now.getDate()).padStart(2, "0")}_${String(now.getHours()).padStart(2, "0")}${String(now.getMinutes()).padStart(2, "0")}`;
+      const zipName = `welfarego_photos_${stamp}_${saved}장.zip`;
+      triggerBlobDownload(new Blob([zipped], { type: "application/zip" }), zipName);
+      showToast(`${zipName} (${saved}장)을 저장했습니다!`, 4800);
+    } else if (!asZip && saved > 0) {
+      showToast(`총 ${saved}장의 파일을 개별 저장했습니다!`, 4200);
+    }
+  } catch (err) {
+    console.error(err);
+    showToast(`일괄 저장 오류: ${err.message || err}`, 4500);
+  } finally {
+    setBusy(false);
+  }
 }
 
 // === Sync UI Sliders from State ===
+function syncMosaicControls() {
+  $("faceMosaicStyle").value = state.mosaicStyle;
+  $("batchMosaicStyle").value = state.mosaicStyle;
+  $("faceMosaicShape").value = state.mosaicShape;
+  $("batchMosaicShape").value = state.mosaicShape;
+  $("faceMosaicStickerId").value = state.mosaicStickerId;
+  $("batchMosaicStickerId").value = state.mosaicStickerId;
+  $("faceMosaicSolidColor").value = state.mosaicSolidColor;
+  $("batchMosaicSolidColor").value = state.mosaicSolidColor;
+
+  $("faceStickerPickWrap").hidden = state.mosaicStyle !== "sticker";
+  $("batchStickerWrap").hidden = state.mosaicStyle !== "sticker";
+  $("faceSolidColorWrap").hidden = state.mosaicStyle !== "solid";
+  $("batchSolidWrap").hidden = state.mosaicStyle !== "solid";
+
+  $("faceMosaicStrength").value = state.mosaicStrength;
+  $("faceMosaicStrengthVal").textContent = String(state.mosaicStrength);
+  $("batchMosaicStrength").value = state.mosaicStrength;
+  $("batchMosaicStrengthVal").textContent = String(state.mosaicStrength);
+
+  const padText = `${state.mosaicPadding >= 0 ? "+" : ""}${state.mosaicPadding}%`;
+  $("faceMosaicPadding").value = state.mosaicPadding;
+  $("faceMosaicPaddingVal").textContent = padText;
+  $("batchMosaicPadding").value = state.mosaicPadding;
+  $("batchMosaicPaddingVal").textContent = padText;
+}
+
 function syncControlsFromState() {
   const r = state.retouch;
   for (const [id, val] of [
@@ -2311,6 +3634,7 @@ function syncControlsFromState() {
   $("cutoutFeatherVal").textContent = `${state.cutoutFeather}px`;
   $("cutoutExpand").value = state.cutoutExpand;
   $("cutoutExpandVal").textContent = `${state.cutoutExpand}px`;
+  syncMosaicControls();
 }
 
 // === Initialize All UI Controls ===
@@ -2380,18 +3704,7 @@ function initUI() {
 
   // Tabs
   document.querySelectorAll(".ps-tab").forEach((tab) => {
-    tab.addEventListener("click", () => {
-      const key = tab.dataset.tab;
-      state.activeTab = key;
-      document.querySelectorAll(".ps-tab").forEach((t) => {
-        t.classList.toggle("is-active", t === tab);
-        t.setAttribute("aria-selected", t === tab ? "true" : "false");
-      });
-      document.querySelectorAll(".ps-pane").forEach((p) => {
-        p.hidden = p.dataset.pane !== key;
-      });
-      renderOverlay();
-    });
+    tab.addEventListener("click", () => activateTab(tab.dataset.tab));
   });
 
   // Left Tool Rail
@@ -2399,12 +3712,28 @@ function initUI() {
     btn.addEventListener("click", () => setTool(btn.dataset.tool));
   });
 
-  // Top bar buttons
+  // Busy overlay cancel button for batch tasks
+  $("btnBusyCancel").addEventListener("click", () => {
+    state.batchCancelRequested = true;
+    showToast("현재 사진 처리 후 일괄 작업을 중단합니다...");
+  });
+
+  // Top bar & Multi-photo open / add buttons
   const triggerOpen = () => $("fileInputImage").click();
+  const triggerAdd = () => $("fileInputAddPhotos").click();
   $("btnOpenImage").addEventListener("click", triggerOpen);
   $("btnEmptyOpen").addEventListener("click", triggerOpen);
+  $("btnBatchPaneOpen").addEventListener("click", triggerOpen);
+  $("btnAddPhotos").addEventListener("click", triggerAdd);
+  $("btnStripAddPhotos").addEventListener("click", triggerAdd);
+  $("btnBatchPaneAdd").addEventListener("click", triggerAdd);
+
   $("fileInputImage").addEventListener("change", (e) => {
-    if (e.target.files?.[0]) openFile(e.target.files[0]);
+    if (e.target.files?.length) openFiles(e.target.files, { append: false });
+    e.target.value = "";
+  });
+  $("fileInputAddPhotos").addEventListener("change", (e) => {
+    if (e.target.files?.length) openFiles(e.target.files, { append: true });
     e.target.value = "";
   });
 
@@ -2418,6 +3747,8 @@ function initUI() {
 
   $("btnLoadSample").addEventListener("click", loadSamplePhoto);
   $("btnEmptySample").addEventListener("click", loadSamplePhoto);
+  $("btnEmptyBatchSample").addEventListener("click", loadBatchSamplePhotos);
+  $("btnBatchPaneSample3").addEventListener("click", loadBatchSamplePhotos);
 
   $("btnUndo").addEventListener("click", undo);
   $("btnRedo").addEventListener("click", redo);
@@ -2432,6 +3763,7 @@ function initUI() {
   $("btnResetAll").addEventListener("click", () => {
     if (!state.hasImage) return;
     state.paintCanvas.getContext("2d").clearRect(0, 0, state.width, state.height);
+    state.paintDirty = false;
     state.maskCanvas = null;
     state.rawAlpha = null;
     state.bgSpec = { type: "transparent", value: "transparent", image: null };
@@ -2445,7 +3777,7 @@ function initUI() {
     renderLayerList();
     pushHistory("초기화");
     renderAll();
-    showToast("모든 편집을 원본 상태로 되돌렸습니다.");
+    showToast("현재 사진의 모든 편집을 원본 상태로 되돌렸습니다.");
   });
 
   // Zoom controls
@@ -2464,10 +3796,13 @@ function initUI() {
     renderOverlay();
   });
 
-  // Export
-  $("btnQuickPng").addEventListener("click", () => exportImage("image/png", 1, "welfarego-transparent"));
-  $("btnCutoutSavePng").addEventListener("click", () => exportImage("image/png", 1, "welfarego-transparent"));
-  $("btnOpenExport").addEventListener("click", () => ($("exportModal").hidden = false));
+  // Single & Batch Export
+  $("btnQuickPng").addEventListener("click", () => exportImage("image/png", 1, sanitizeBaseFilename(state.filename) + "_transparent"));
+  $("btnCutoutSavePng").addEventListener("click", () => exportImage("image/png", 1, sanitizeBaseFilename(state.filename) + "_transparent"));
+  $("btnOpenExport").addEventListener("click", () => {
+    $("expFilename").value = sanitizeBaseFilename(state.filename);
+    $("exportModal").hidden = false;
+  });
   $("btnCancelExport").addEventListener("click", () => ($("exportModal").hidden = true));
   $("expQuality").addEventListener("input", (e) => ($("expQualityVal").textContent = `${e.target.value}%`));
   $("expFormat").addEventListener("change", (e) => {
@@ -2476,8 +3811,44 @@ function initUI() {
   $("expQualityWrap").hidden = true;
   $("btnConfirmExport").addEventListener("click", () => {
     $("exportModal").hidden = true;
-    exportImage($("expFormat").value, Number($("expQuality").value) / 100, $("expFilename").value || "welfarego-photo");
+    exportImage($("expFormat").value, Number($("expQuality").value) / 100, $("expFilename").value || state.filename);
   });
+
+  $("btnTopBatchExport").addEventListener("click", openBatchExportModal);
+  $("btnStripExportZip").addEventListener("click", openBatchExportModal);
+  $("btnBatchPaneExport").addEventListener("click", openBatchExportModal);
+  $("btnCancelBatchExport").addEventListener("click", () => ($("batchExportModal").hidden = true));
+  $("batchExpScope").addEventListener("change", (e) => {
+    $("batchExpCount").textContent = String(getTargetBatchDocs(e.target.value).length);
+  });
+  $("batchExpFormat").addEventListener("change", (e) => {
+    $("batchExpQualityWrap").hidden = e.target.value === "image/png";
+  });
+  $("batchExpQuality").addEventListener("input", (e) => ($("batchExpQualityVal").textContent = `${e.target.value}%`));
+  $("batchExpNaming").addEventListener("change", (e) => {
+    $("batchExpPrefixWrap").hidden = e.target.value !== "seq";
+  });
+  $("btnConfirmBatchZip").addEventListener("click", () => exportBatchPhotos({ asZip: true }));
+  $("btnConfirmBatchIndividual").addEventListener("click", () => exportBatchPhotos({ asZip: false }));
+
+  // Bottom Multi-Photo Filmstrip controls
+  $("btnBatchSelectAll").addEventListener("click", () => {
+    state.batchDocs.forEach((d) => (d.selected = true));
+    renderBatchStrip(false);
+  });
+  $("btnBatchSelectNone").addEventListener("click", () => {
+    state.batchDocs.forEach((d) => (d.selected = false));
+    renderBatchStrip(false);
+  });
+  $("btnBatchPrev").addEventListener("click", () => {
+    if (state.activeDocIndex > 0) switchToDoc(state.activeDocIndex - 1);
+  });
+  $("btnBatchNext").addEventListener("click", () => {
+    if (state.activeDocIndex < state.batchDocs.length - 1) switchToDoc(state.activeDocIndex + 1);
+  });
+  $("btnStripDetectMosaic").addEventListener("click", () => runBatchDetectFaces({ autoMosaic: true }));
+  $("btnStripOpenBatchTab").addEventListener("click", () => activateTab("batch"));
+  $("btnStripClearAll").addEventListener("click", clearOtherBatchDocs);
 
   // Tool options bar
   $("optColor").addEventListener("input", (e) => (state.color = e.target.value));
@@ -2539,6 +3910,7 @@ function initUI() {
     const sh = Math.max(2, Math.round(r.h / block));
     const tiny = makeCanvas(sw, sh);
     tiny.getContext("2d").drawImage(mainCanvas, r.x, r.y, r.w, r.h, 0, 0, sw, sh);
+    state.paintDirty = true;
     const pctx = state.paintCanvas.getContext("2d");
     pctx.imageSmoothingEnabled = false;
     pctx.drawImage(tiny, 0, 0, sw, sh, r.x, r.y, r.w, r.h);
@@ -2570,6 +3942,7 @@ function initUI() {
     if (state.rawAlpha) {
       rebuildMaskFromRaw();
       renderAll();
+      scheduleActiveBatchSync();
     }
   });
   $("cutoutExpand").addEventListener("input", (e) => {
@@ -2578,6 +3951,7 @@ function initUI() {
     if (state.rawAlpha) {
       rebuildMaskFromRaw();
       renderAll();
+      scheduleActiveBatchSync();
     }
   });
   $("btnMaskRestore").addEventListener("click", () => {
@@ -2616,11 +3990,13 @@ function initUI() {
       else if (val.startsWith("linear-gradient")) state.bgSpec = { type: "gradient", value: val, image: null };
       else state.bgSpec = { type: "color", value: val, image: null };
       renderAll();
+      scheduleActiveBatchSync();
     });
   });
   $("bgCustomColor").addEventListener("input", (e) => {
     state.bgSpec = { type: "color", value: e.target.value, image: null };
     renderAll();
+    scheduleActiveBatchSync();
   });
   $("btnUploadBgImg").addEventListener("click", () => $("fileInputBg").click());
   $("fileInputBg").addEventListener("change", (e) => {
@@ -2639,7 +4015,7 @@ function initUI() {
     e.target.value = "";
   });
 
-  // Tab 2: AI Face Mosaic
+  // Tab 2: AI Face Mosaic (single + quick batch controls) & Tab 7 mirrored mosaic controls
   $("btnDetectFaces").addEventListener("click", () => runDetectFaces(false));
   $("btnMosaicAll").addEventListener("click", async () => {
     if (!state.faces.length) {
@@ -2665,33 +4041,96 @@ function initUI() {
     showToast("사진 위에서 모자이크할 영역을 드래그해 그려주세요.", 3500);
   });
   $("btnUseMosaicBrush").addEventListener("click", () => setTool("mosaic-brush"));
-  $("faceMosaicStyle").addEventListener("change", (e) => {
-    state.mosaicStyle = e.target.value;
-    $("faceStickerPickWrap").hidden = state.mosaicStyle !== "sticker";
+
+  const onMosaicStyleChange = (val) => {
+    state.mosaicStyle = val;
+    syncMosaicControls();
     renderAll();
-  });
-  $("faceMosaicShape").addEventListener("change", (e) => {
-    state.mosaicShape = e.target.value;
+    scheduleActiveBatchSync();
+  };
+  const onMosaicShapeChange = (val) => {
+    state.mosaicShape = val;
+    syncMosaicControls();
     renderAll();
-  });
-  $("faceMosaicStickerId").addEventListener("change", (e) => {
-    state.mosaicStickerId = e.target.value;
+    scheduleActiveBatchSync();
+  };
+  const onMosaicStickerChange = (val) => {
+    state.mosaicStickerId = val;
+    syncMosaicControls();
     renderAll();
-  });
-  $("faceMosaicStrength").addEventListener("input", (e) => {
-    state.mosaicStrength = Number(e.target.value);
-    $("faceMosaicStrengthVal").textContent = String(state.mosaicStrength);
+    scheduleActiveBatchSync();
+  };
+  const onMosaicSolidColorChange = (val) => {
+    state.mosaicSolidColor = val;
+    syncMosaicControls();
     renderAll();
-  });
-  $("faceMosaicPadding").addEventListener("input", (e) => {
-    state.mosaicPadding = Number(e.target.value);
-    $("faceMosaicPaddingVal").textContent = `${state.mosaicPadding >= 0 ? "+" : ""}${state.mosaicPadding}%`;
+    scheduleActiveBatchSync();
+  };
+  const onMosaicStrengthChange = (val) => {
+    state.mosaicStrength = Number(val);
+    syncMosaicControls();
     renderAll();
-  });
+    scheduleActiveBatchSync();
+  };
+  const onMosaicPaddingChange = (val) => {
+    state.mosaicPadding = Number(val);
+    syncMosaicControls();
+    renderAll();
+    scheduleActiveBatchSync();
+  };
+
+  $("faceMosaicStyle").addEventListener("change", (e) => onMosaicStyleChange(e.target.value));
+  $("batchMosaicStyle").addEventListener("change", (e) => onMosaicStyleChange(e.target.value));
+  $("faceMosaicShape").addEventListener("change", (e) => onMosaicShapeChange(e.target.value));
+  $("batchMosaicShape").addEventListener("change", (e) => onMosaicShapeChange(e.target.value));
+  $("faceMosaicStickerId").addEventListener("change", (e) => onMosaicStickerChange(e.target.value));
+  $("batchMosaicStickerId").addEventListener("change", (e) => onMosaicStickerChange(e.target.value));
+  $("faceMosaicSolidColor").addEventListener("input", (e) => onMosaicSolidColorChange(e.target.value));
+  $("batchMosaicSolidColor").addEventListener("input", (e) => onMosaicSolidColorChange(e.target.value));
+  $("faceMosaicStrength").addEventListener("input", (e) => onMosaicStrengthChange(e.target.value));
+  $("batchMosaicStrength").addEventListener("input", (e) => onMosaicStrengthChange(e.target.value));
+  $("faceMosaicPadding").addEventListener("input", (e) => onMosaicPaddingChange(e.target.value));
+  $("batchMosaicPadding").addEventListener("input", (e) => onMosaicPaddingChange(e.target.value));
+
   $("chkShowFaceBoxes").addEventListener("change", (e) => {
     state.showFaceBoxes = e.target.checked;
     renderOverlay();
   });
+
+  // Batch Mosaic & Batch Editing buttons (from both Mosaic tab and Batch tab)
+  $("btnMosaicTabBatchAll").addEventListener("click", () => runBatchDetectFaces({ autoMosaic: true }));
+  $("btnMosaicTabBatchSyncStyle").addEventListener("click", () => applyBatchMosaicMode("syncStyle"));
+  $("btnMosaicTabBatchClear").addEventListener("click", () => applyBatchMosaicMode("unmaskAll"));
+
+  $("btnBatchDetectAndMosaic").addEventListener("click", () => runBatchDetectFaces({ autoMosaic: true }));
+  $("btnBatchDetectOnly").addEventListener("click", () => runBatchDetectFaces({ autoMosaic: false }));
+  $("btnBatchMaskAll").addEventListener("click", () => applyBatchMosaicMode("maskAll"));
+  $("btnBatchMaskStyleSync").addEventListener("click", () => applyBatchMosaicMode("syncStyle"));
+  $("btnBatchMaskClear").addEventListener("click", () => applyBatchMosaicMode("unmaskAll"));
+
+  $("batchResizeMode").addEventListener("change", (e) => {
+    const isMax = e.target.value === "max";
+    $("batchResizeMaxWrap").hidden = !isMax;
+    $("batchResizeExactWrap").hidden = isMax;
+  });
+  document.querySelectorAll("[data-batch-max]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      $("batchResizeMaxPx").value = btn.dataset.batchMax;
+    });
+  });
+  $("btnBatchResizeApply").addEventListener("click", applyBatchResize);
+  $("btnBatchRotL").addEventListener("click", () => applyBatchTransform("rotL"));
+  $("btnBatchRotR").addEventListener("click", () => applyBatchTransform("rotR"));
+  $("btnBatchFlipH").addEventListener("click", () => applyBatchTransform("flipH"));
+  $("btnBatchFlipV").addEventListener("click", () => applyBatchTransform("flipV"));
+
+  $("btnBatchApplyFilter").addEventListener("click", () => applyBatchFilters("copy"));
+  $("btnBatchAutoTone").addEventListener("click", () => applyBatchFilters("autotone"));
+  $("btnBatchApplyRetouch").addEventListener("click", applyBatchRetouch);
+  $("btnBatchResetFilters").addEventListener("click", () => applyBatchFilters("reset"));
+  $("btnBatchRemoveBg").addEventListener("click", applyBatchRemoveBg);
+  $("btnBatchAddWatermark").addEventListener("click", applyBatchWatermark);
+  $("btnBatchCopyObjects").addEventListener("click", applyBatchCopyObjects);
 
   // Tab 3: AI Youth / Wrinkle Retouch
   const bindRetouchSlider = (id, key) => {
@@ -2848,6 +4287,7 @@ function initUI() {
       state.filters[key] = Number(e.target.value);
       $(`${id}Val`).textContent = String(state.filters[key]);
       renderAll();
+      scheduleActiveBatchSync();
     });
   };
   bindFilter("fltBrightness", "brightness");
@@ -2859,27 +4299,7 @@ function initUI() {
 
   $("btnAutoTone").addEventListener("click", () => {
     if (!state.hasImage) return;
-    // Analyze histogram to auto-balance brightness & contrast
-    const tmp = makeCanvas(160, 120);
-    tmp.getContext("2d").drawImage(state.sourceCanvas, 0, 0, 160, 120);
-    const data = tmp.getContext("2d").getImageData(0, 0, 160, 120).data;
-    let sum = 0,
-      cnt = 0;
-    for (let i = 0; i < data.length; i += 4) {
-      if (data[i + 3] < 20) continue;
-      sum += 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
-      cnt++;
-    }
-    const avg = cnt ? sum / cnt : 128;
-    state.filters = {
-      preset: "none",
-      brightness: Math.max(-20, Math.min(24, Math.round((136 - avg) * 0.35))),
-      contrast: 12,
-      saturate: 14,
-      temp: 4,
-      sharpen: 16,
-      vignette: 0,
-    };
+    state.filters = computeAutoToneForCanvas(state.sourceCanvas);
     syncControlsFromState();
     pushHistory("자동 밝기·색감 보정");
     renderAll();
@@ -2919,27 +4339,43 @@ function initUI() {
     resizeDocument(Number($("resizeW").value), Number($("resizeH").value));
   });
 
-  // Drag & Drop + Clipboard Paste
+  // Drag & Drop (supports dropping multiple files! Dropping onto filmstrip appends) + Clipboard Paste
   const dropZone = $("stageDropZone");
   dropZone.addEventListener("dragover", (e) => e.preventDefault());
   dropZone.addEventListener("drop", (e) => {
     e.preventDefault();
-    const file = e.dataTransfer?.files?.[0];
-    if (file) openFile(file);
+    const files = e.dataTransfer?.files;
+    if (!files || !files.length) return;
+    const onStrip = Boolean(e.target && e.target.closest && e.target.closest("#batchStrip"));
+    openFiles(files, { append: onStrip });
   });
   window.addEventListener("paste", (e) => {
     const items = e.clipboardData?.items || [];
+    const pasted = [];
     for (const item of items) {
       if (item.type.startsWith("image/")) {
-        openFile(item.getAsFile());
-        break;
+        const f = item.getAsFile();
+        if (f) pasted.push(f);
       }
+    }
+    if (pasted.length) {
+      openFiles(pasted, { append: state.batchDocs.length >= 2 });
     }
   });
 
   // Keyboard shortcuts
   window.addEventListener("keydown", (e) => {
     if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) return;
+    if (e.altKey && e.key === "ArrowLeft" && state.activeDocIndex > 0) {
+      e.preventDefault();
+      switchToDoc(state.activeDocIndex - 1);
+      return;
+    }
+    if (e.altKey && e.key === "ArrowRight" && state.activeDocIndex < state.batchDocs.length - 1) {
+      e.preventDefault();
+      switchToDoc(state.activeDocIndex + 1);
+      return;
+    }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
       e.preventDefault();
       if (e.shiftKey) redo();
@@ -2982,6 +4418,8 @@ function initUI() {
     if (state.hasImage) fitZoom();
   });
 
+  syncMosaicControls();
+  renderBatchStrip(false);
   renderLayerList();
   fitZoom();
 }
