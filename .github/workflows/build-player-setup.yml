@@ -5,42 +5,35 @@ on:
     paths:
       - "desktop/player/**"
       - ".github/workflows/build-player-setup.yml"
+  push:
+    branches: [main]
+    paths:
+      - "desktop/player/**"
+      - ".github/workflows/build-player-setup.yml"
   workflow_dispatch:
     inputs:
       app_version:
-        description: "Welfarego PLAYER version (e.g. 1.0.0)"
+        description: "Welfarego PLAYER version (e.g. 2.0.0)"
         required: true
-        default: "1.0.0"
+        default: "2.0.0"
         type: string
       release_tag:
-        description: "GitHub Release tag (e.g. player-v1.0.0)"
+        description: "GitHub Release tag (e.g. player-v2.0.0)"
         required: true
-        default: "player-v1.0.0"
-        type: string
-      mpv_release_tag:
-        description: "shinchiro/mpv-winbuild-cmake release tag (e.g. 20261111)"
-        required: true
-        default: "20261111"
-        type: string
-      mpv_asset_name:
-        description: "libmpv x86_64 archive filename"
-        required: true
-        default: "mpv-dev-x86_64-20261111-git-bcde6b93cc.7z"
+        default: "player-v2.0.0"
         type: string
       publish:
         description: "Publish verified installer to GitHub Releases"
-        default: false
+        default: true
         type: boolean
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build-player-exe:
-    # Retired engine lacks a verified complete corresponding-source archive.
-    if: ${{ false }}
     runs-on: windows-2022
-    timeout-minutes: 25
+    timeout-minutes: 20
     steps:
       - name: Checkout welfarego
         uses: actions/checkout@v4
@@ -50,74 +43,19 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Generate branding icons & verify compliance
+      - name: Generate branding icons & verify MIT compliance
         run: |
           python -m pip install --upgrade pillow
           python desktop/player/scripts/generate_branding.py
           python desktop/player/scripts/verify_compliance.py
 
-      - name: Download & extract official libmpv-2.dll x86_64 (GPL-2.0+ / LGPL-2.1+)
+      - name: Compile WelfaregoPlayer.exe & Inno Setup 6 Setup EXE (zero external codec DLLs)
         shell: pwsh
         run: |
-          $tag = "${{ inputs.mpv_release_tag || '20261111' }}"
-          $asset = "${{ inputs.mpv_asset_name || 'mpv-dev-x86_64-20261111-git-bcde6b93cc.7z' }}"
-          $distDir = Join-Path $PWD "desktop\player\dist"
-          $mpvOut = Join-Path $distDir "mpv"
-          New-Item -ItemType Directory -Force -Path $mpvOut | Out-Null
-
-          $url = "https://github.com/shinchiro/mpv-winbuild-cmake/releases/download/$tag/$asset"
-          $archive = Join-Path $distDir $asset
-          Write-Host "Downloading $url ..." -ForegroundColor Cyan
-          & curl.exe -fsSL --retry 3 -o $archive $url
-          if ($LASTEXITCODE -ne 0 -or -not (Test-Path $archive)) {
-            throw "Failed to download libmpv from $url"
-          }
-
-          $sys7z = "C:\Program Files\7-Zip\7z.exe"
-          if (-not (Test-Path $sys7z)) {
-            choco install 7zip -y --no-progress
-          }
-          & $sys7z e -y "-o$mpvOut" $archive libmpv-2.dll -r | Out-Host
-          if ($LASTEXITCODE -ne 0) { throw "Failed to extract libmpv-2.dll" }
-
-          $dllPath = Join-Path $mpvOut "libmpv-2.dll"
-          if (-not (Test-Path -LiteralPath $dllPath -PathType Leaf)) {
-            throw "libmpv-2.dll not found after extraction!"
-          }
-          Write-Host "[OK] libmpv-2.dll extracted ($([math]::Round((Get-Item $dllPath).Length / 1MB, 1)) MB)" -ForegroundColor Green
-
-      - name: Build official Khronos Vulkan-Loader vulkan-1.dll (Apache-2.0, static CRT)
-        shell: pwsh
-        run: |
-          $mpvOut = Join-Path $PWD "desktop\player\dist\mpv"
-          $vkWork = Join-Path $env:RUNNER_TEMP "vulkan-loader"
-          if (Test-Path $vkWork) { Remove-Item -Recurse -Force $vkWork }
-          git clone --depth 1 --branch vulkan-sdk-1.4.363.0 https://github.com/KhronosGroup/Vulkan-Loader.git $vkWork
-          if ($LASTEXITCODE -ne 0) { throw "Failed to clone Khronos Vulkan-Loader" }
-
-          cmake -S $vkWork -B "$vkWork\build" -G "Visual Studio 17 2022" -A x64 `
-            -DUPDATE_DEPS=ON -DBUILD_TESTS=OFF -DDYNAMIC_LINK_MSVC_RUNTIME_LIBRARY=OFF
-          if ($LASTEXITCODE -ne 0) { throw "CMake configure for Vulkan-Loader failed" }
-
-          cmake --build "$vkWork\build" --config Release --target vulkan --parallel
-          if ($LASTEXITCODE -ne 0) { throw "CMake build for Vulkan-Loader failed" }
-
-          $vkDll = Join-Path $vkWork "build\loader\Release\vulkan-1.dll"
-          if (-not (Test-Path -LiteralPath $vkDll -PathType Leaf)) {
-            throw "vulkan-1.dll not found at $vkDll"
-          }
-          Copy-Item -LiteralPath $vkDll -Destination (Join-Path $mpvOut "vulkan-1.dll") -Force
-          Copy-Item -LiteralPath (Join-Path $vkWork "LICENSE.txt") -Destination (Join-Path $mpvOut "Vulkan-Loader-LICENSE.txt") -Force
-          Write-Host "[OK] Built official Khronos vulkan-1.dll ($([math]::Round((Get-Item $vkDll).Length / 1KB, 1)) KB)" -ForegroundColor Green
-
-      - name: Compile WelfaregoPlayer.exe & Inno Setup 6 Setup EXE
-        shell: pwsh
-        run: |
-          $appVer = "${{ inputs.app_version || '1.0.0' }}"
+          $appVer = "${{ inputs.app_version || '2.0.0' }}"
           $playerRoot = Join-Path $PWD "desktop\player"
           $distDir = Join-Path $playerRoot "dist"
           $appExe = Join-Path $distDir "WelfaregoPlayer.exe"
-          $mpvDir = Join-Path $distDir "mpv"
 
           & (Join-Path $playerRoot "scripts\build-app.ps1") -OutputPath $appExe
 
@@ -145,7 +83,6 @@ jobs:
           & $iscc `
             "/DAppVersion=$appVer" `
             "/DAppExe=$appExe" `
-            "/DMpvDir=$mpvDir" `
             "/DOutputDirPath=$distDir" `
             (Join-Path $playerRoot "installer\WelfaregoPLAYER.iss")
           if ($LASTEXITCODE -ne 0) { throw "ISCC failed with code $LASTEXITCODE" }
@@ -161,24 +98,30 @@ jobs:
             $h = (Get-FileHash -Path $f -Algorithm SHA256).Hash.ToLower()
             "$h  $(Split-Path $f -Leaf)"
           }
-          Set-Content -Path (Join-Path $distDir "SHA256SUMS.txt") -Value $sums -Encoding UTF8
+          Set-Content -Path (Join-Path $distDir "SHA256SUMS.txt") -Value $sums -Encoding ASCII
           Get-ChildItem $distDir | Format-Table Name, Length
           "BUILT_EXE_PATH=$setupExe" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
-      - name: End-to-End Silent Install & libmpv Verification on Windows
+      - name: End-to-End Silent Install, Zero-Codec Audit & WPF Verification on Windows
         shell: pwsh
         run: |
           $proc = Start-Process -FilePath $env:BUILT_EXE_PATH -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART" -Wait -PassThru
           if ($proc.ExitCode -ne 0) { throw "Installer exited with code $($proc.ExitCode)" }
 
           $instDir = "C:\Program Files\Welfarego PLAYER"
-          foreach ($f in @("WelfaregoPlayer.exe", "libmpv-2.dll", "vulkan-1.dll", "welfarego-player.ico", "media-file.ico")) {
+          foreach ($f in @("WelfaregoPlayer.exe", "welfarego-player.ico", "media-file.ico")) {
             $p = Join-Path $instDir $f
             if (-not (Test-Path -LiteralPath $p -PathType Leaf)) { throw "Missing installed file: $p" }
           }
-          foreach ($lf in @("LICENSE", "NOTICE", "LGPL-2.1.txt", "Vulkan-Loader-LICENSE.txt", "PRIVACY.md", "SOURCE-OFFER.md", "THIRD-PARTY-LICENSES.md", "INSTALLER-LICENSE-KO.txt")) {
+          foreach ($lf in @("LICENSE", "NOTICE", "PRIVACY.md", "SOURCE-OFFER.md", "THIRD-PARTY-LICENSES.md", "INSTALLER-LICENSE-KO.txt")) {
             $lp = Join-Path $instDir "welfarego-legal\$lf"
             if (-not (Test-Path -LiteralPath $lp -PathType Leaf)) { throw "Missing legal file: $lp" }
+          }
+          # Guarantee ZERO bundled third-party codec/GPL DLLs
+          foreach ($bad in @("libmpv-2.dll", "vulkan-1.dll", "avcodec-60.dll", "avcodec-61.dll")) {
+            if (Test-Path -LiteralPath (Join-Path $instDir $bad)) {
+              throw "Forbidden third-party DLL installed: $bad"
+            }
           }
 
           # Verify 6-month InstallDate registry value was written by installer
@@ -188,7 +131,7 @@ jobs:
           }
           Write-Host "[OK] InstallDate recorded: $instDateVal" -ForegroundColor Green
 
-          # Run headless libmpv + 300% volume + speed + rotate + CP949 SMI->UTF8 SRT + 6-month ExpiryGuard self-test
+          # Run headless MediaElement + SMI/SRT/VTT/ASS CP949 parser + 6-month ExpiryGuard self-test
           $exe = Join-Path $instDir "WelfaregoPlayer.exe"
           $testProc = Start-Process -FilePath $exe -ArgumentList "--self-test" -Wait -PassThru -NoNewWindow
           if ($testProc.ExitCode -ne 0) { throw "WelfaregoPlayer.exe --self-test failed with code $($testProc.ExitCode)" }
@@ -209,7 +152,7 @@ jobs:
               Start-Sleep -Milliseconds 250
             } while ($sw.Elapsed.TotalSeconds -lt 15)
             if ($gui.MainWindowTitle -notlike "*Welfarego PLAYER*") { throw "Welfarego PLAYER window did not appear" }
-            Write-Host "[OK] Welfarego PLAYER GUI window verified: '$($gui.MainWindowTitle)'" -ForegroundColor Green
+            Write-Host "[OK] Welfarego PLAYER 2.0.0 GUI window verified: '$($gui.MainWindowTitle)'" -ForegroundColor Green
           } finally {
             if (-not $gui.HasExited) { Stop-Process -Id $gui.Id -Force -ErrorAction SilentlyContinue }
           }
@@ -217,35 +160,57 @@ jobs:
       - name: Upload installer & source artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: WelfaregoPLAYER_${{ inputs.app_version || '1.0.0' }}_x64
+          name: WelfaregoPLAYER_${{ inputs.app_version || '2.0.0' }}_x64
           if-no-files-found: error
           path: |
-            desktop/player/dist/WelfaregoPLAYER_${{ inputs.app_version || '1.0.0' }}_Setup_x64.exe
-            desktop/player/dist/WelfaregoPLAYER_${{ inputs.app_version || '1.0.0' }}_Source.zip
+            desktop/player/dist/WelfaregoPLAYER_${{ inputs.app_version || '2.0.0' }}_Setup_x64.exe
+            desktop/player/dist/WelfaregoPLAYER_${{ inputs.app_version || '2.0.0' }}_Source.zip
             desktop/player/dist/SHA256SUMS.txt
 
-      - name: Publish GitHub Release
-        if: github.event_name == 'workflow_dispatch' && inputs.publish
-        uses: softprops/action-gh-release@v2
+  release:
+    if: (github.ref == 'refs/heads/main' && github.event_name == 'push') || (github.event_name == 'workflow_dispatch' && inputs.publish)
+    needs: build-player-exe
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      APP_VER: ${{ inputs.app_version || '2.0.0' }}
+      REL_TAG: ${{ inputs.release_tag || 'player-v2.0.0' }}
+    steps:
+      - uses: actions/download-artifact@v4
         with:
-          tag_name: ${{ inputs.release_tag }}
-          target_commitish: ${{ github.sha }}
-          name: "Welfarego PLAYER ${{ inputs.app_version }} (Windows x64 초경량 무료 동영상 플레이어)"
-          overwrite_files: true
-          files: |
-            desktop/player/dist/WelfaregoPLAYER_${{ inputs.app_version }}_Setup_x64.exe
-            desktop/player/dist/WelfaregoPLAYER_${{ inputs.app_version }}_Source.zip
-            desktop/player/dist/SHA256SUMS.txt
-          body: |
-            ## Welfarego PLAYER ${{ inputs.app_version }} (Windows 64비트 초경량 무료 동영상 플레이어)
+          name: WelfaregoPLAYER_${{ inputs.app_version || '2.0.0' }}_x64
+          path: release
+      - name: Publish verified Welfarego PLAYER 2.0.0 release
+        run: |
+          set -euo pipefail
+          cd release
+          sha256sum -c SHA256SUMS.txt
+          NOTES="## Welfarego PLAYER ${APP_VER} (Windows 64비트 순수 MIT 초경량 동영상 플레이어)
 
-            - **원클릭 설치파일**: `WelfaregoPLAYER_${{ inputs.app_version }}_Setup_x64.exe`
-            - **전체 소스코드 아카이브**: `WelfaregoPLAYER_${{ inputs.app_version }}_Source.zip`
-            - **상업적·기업·개인 무료**: 요금은 무료이며, 보안·오류 수정 반영을 위해 6개월마다 홈페이지에서 최신 무료 버전 재설치가 필요합니다. (광고·팝업·제휴 프로그램 0%, GPL-2.0+ · `libmpv` / `FFmpeg` 공식 오픈소스 엔진)
-            - **주요 기능**:
-              1. 코덱 설치 없이 `MP4`, `MKV`, `AVI`, `WMV`, `MOV`, `TS`, `FLV`, `WebM`, `HEVC`, `AV1`, `FLAC`, `MP3` 전부 재생
-              2. GPU 하드웨어 가속(D3D11) 초경량 엔진 — G사 플레이어 대비 훨씬 가볍고 빠른 실행
-              3. **한국어 자막 완벽 지원**: `SMI`(CP949/EUC-KR 깨짐 자동 복구!) · `SRT` · `ASS` · `VTT` + 싱크 0.1초 조절
-              4. **볼륨 최대 300% 증폭** · 0.25~4.0배속(음정 보정) · A-B 구간 반복 · 90° 회전 · PNG 캡처 · 이어보기 · 재생목록
-              5. G사·P사 플레이어 호환 단축키 기본 지원
-            - **안내 및 기업·기관 정품 라이선스 확인서 발급**: https://welfarego.co.kr/player
+          - **원클릭 설치파일**: \`WelfaregoPLAYER_${APP_VER}_Setup_x64.exe\`
+          - **전체 소스코드 아카이브**: \`WelfaregoPLAYER_${APP_VER}_Source.zip\`
+          - **상업적·기업·개인 무료 (순수 MIT · 외부 코덱 0개)**: 외부 특허 코덱 바이너리(FFmpeg·libmpv 등)를 일절 포함하지 않고 Windows 10/11 기본 내장 미디어 엔진(Windows Media Foundation)만 사용합니다.
+          - **6개월 정기 갱신**: 공식 설치본은 설치 후 6개월이 지나면 앱 실행이 종료되며, 만료 5일 전부터 안내 팝업이 표시되고 홈페이지에서 최신 무료 버전을 다시 설치해 계속 사용할 수 있습니다.
+          - **주요 기능**:
+            1. Windows 기본 내장 엔진으로 MP4·MOV·M4V·WMV·AVI·MP3·M4A·WAV·WMA 즉시 재생 (+ Windows 공식 시스템 코덱 확장 자동 연동)
+            2. 한국어 자막 오버레이: SMI(CP949/EUC-KR 자동 복구)·SRT·VTT·ASS 자동 불러오기 + ±0.1초 싱크·글자 크기 조절
+            3. 0.25~4.0배속, A-B 구간 반복, 90° 화면 회전, 좌우 반전, PNG 즉시 캡처, 항상 위 고정, 이어보기, 재생목록
+          - **안내 및 기업·기관 오픈소스 라이선스 안내서**: https://welfarego.co.kr/player"
+
+          if gh release view "$REL_TAG" >/dev/null 2>&1; then
+            gh release upload "$REL_TAG" --clobber \
+              "WelfaregoPLAYER_${APP_VER}_Setup_x64.exe" \
+              "WelfaregoPLAYER_${APP_VER}_Source.zip" \
+              SHA256SUMS.txt
+            gh release edit "$REL_TAG" --title "Welfarego PLAYER ${APP_VER} (Windows x64 순수 MIT 무료 동영상 플레이어)" --notes "$NOTES"
+          else
+            gh release create "$REL_TAG" --target "$GITHUB_SHA" --latest=false \
+              --title "Welfarego PLAYER ${APP_VER} (Windows x64 순수 MIT 무료 동영상 플레이어)" \
+              --notes "$NOTES" \
+              "WelfaregoPLAYER_${APP_VER}_Setup_x64.exe" \
+              "WelfaregoPLAYER_${APP_VER}_Source.zip" \
+              SHA256SUMS.txt
+          fi

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-2.0-or-later
+# SPDX-License-Identifier: MIT
 param(
     [string]$OutputPath = (Join-Path $PSScriptRoot "..\dist\WelfaregoPlayer.exe")
 )
@@ -20,13 +20,10 @@ if (-not (Test-Path -LiteralPath $compiler -PathType Leaf)) {
 $referenceFiles = @(
     "System.dll",
     "System.Core.dll",
-    "System.Drawing.dll",
     "System.Xaml.dll",
-    "System.Windows.Forms.dll",
     "WPF\WindowsBase.dll",
     "WPF\PresentationCore.dll",
-    "WPF\PresentationFramework.dll",
-    "WPF\WindowsFormsIntegration.dll"
+    "WPF\PresentationFramework.dll"
 )
 
 $output = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputPath)

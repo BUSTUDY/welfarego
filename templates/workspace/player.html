@@ -1,15 +1,261 @@
 {% extends 'workspace/software_base.html' %}
+
 {% block main %}
-<section class="page-heading">
-  <h1>Welfarego PLAYER</h1>
-  <p>Windows 설치파일 배포를 잠시 중단했습니다. 포함된 미디어 엔진의 대응 소스와 라이선스 고지를 정비하고 있습니다.</p>
+<nav class="sw-crumb" aria-label="현재 위치">
+  <a href="/">웰페어고 홈</a><span>&rsaquo;</span><strong>Welfarego PLAYER (무료 동영상 플레이어)</strong>
+</nav>
+
+<section class="sw-hero theme-player">
+  <div>
+    <div class="sw-badges">
+      <span class="sw-badge accent">개인 · 기업 · 기관 상업적 무료</span>
+      <span class="sw-badge">순수 MIT 오픈소스 · 외부 코덱 0개</span>
+      <span class="sw-badge">Windows OS 내장 엔진 · 특허 부담 없음</span>
+    </div>
+    <h1>초경량 네이티브<br>무료 동영상 플레이어</h1>
+    <p class="sw-hero-lead">
+      G사·P사 플레이어의 기업 라이선스 제한이나 무거운 외부 코덱 번들이 걱정되셨다면 지금 바꿔 보세요.
+      <strong>Welfarego PLAYER {{ brand.package_version }}</strong>은 외부 특허 코덱(FFmpeg·libmpv 등)을 일절 포함하지 않고
+      <strong>Windows 10/11 기본 내장 미디어 엔진(Windows Media Foundation)</strong>만 사용하는 순수 <strong>MIT 오픈소스</strong> 초경량 Windows 64비트 플레이어입니다.
+    </p>
+    <div class="sw-cta-row">
+      <a class="sw-btn-dl" href="/player/download/setup">
+        Windows 64비트 설치파일 (.exe) 무료 다운로드
+      </a>
+      <a class="sw-btn-ghost" href="/player/download/source.zip">전체 MIT 소스 (.ZIP)</a>
+      <a class="sw-btn-ghost" href="#playerCertSection">기업·기관 라이선스 안내서 발급</a>
+      <a class="sw-btn-ghost" href="{{ brand.release_notes_url }}/tag/{{ release_tag }}" target="_blank" rel="noopener noreferrer">GitHub 릴리스 · SHA256</a>
+    </div>
+    <p class="sw-hero-meta">
+      Windows 10 / 11 (64-bit) · 버전 {{ brand.package_version }} · 약 1.5MB 초경량 단독 설치 · 회원가입·구독 없음<br>
+      설치일로부터 6개월이 지나면 앱 실행이 종료됩니다. 계속 사용하려면 무료로 재설치하세요. 만료 5일 전부터 알림이 표시됩니다.
+    </p>
+  </div>
+
+  <aside class="sw-hero-card">
+    <div class="sw-hero-card-head">
+      <img src="/static/software/player-icon.png" alt="Welfarego PLAYER 아이콘" width="58" height="58">
+      <div>
+        <strong>Welfarego PLAYER {{ brand.package_version }}</strong>
+        <span>순수 MIT · Windows 내장 엔진</span>
+      </div>
+    </div>
+    <ul class="sw-spec-list">
+      <li><span>사용 대상</span><strong>개인 · 영리기업 · 공공 · 단체</strong></li>
+      <li><span>라이선스</span><strong>MIT License (외부 코덱 0개)</strong></li>
+      <li><span>정기 갱신 주기</span><strong>설치 후 6개월 (5일 전 안내 · 무료 재설치)</strong></li>
+      <li><span>제휴 프로그램 설치</span><strong>없음 (단독 초경량 설치)</strong></li>
+      <li><span>기본 재생 포맷</span><strong>MP4 · MOV · WMV · AVI · MP3 · M4A · WAV</strong></li>
+      <li><span>한국어 자막 엔진</span><strong>SMI(CP949 복구) · SRT · VTT · ASS</strong></li>
+      <li><span>실무 · 학습 기능</span><strong>0.25~4.0배속 · A-B 반복 · 90° 회전 · 캡처</strong></li>
+    </ul>
+  </aside>
 </section>
-<section class="panel" id="player-source" aria-labelledby="player-source-title">
-  <div class="panel-head"><h2 id="player-source-title">1.0.0 오픈소스 안내</h2></div>
-  <p>기존 설치본은 libmpv에 FFmpeg를 포함합니다. 해당 FFmpeg 빌드에는 GPL 구성요소와 GPLv3 옵션이 적용됐습니다.</p>
-  <p>기존판과 함께 게시했던 웰페어고 앱 소스를 받을 수 있습니다. 설치본에 포함된 미디어 엔진 전체의 대응 소스는 확인 중입니다.</p>
-  <p><a class="button" href="/player/download/source.zip">1.0.0 웰페어고 앱 소스 (.ZIP)</a></p>
-  <p>내장 DLL에서 확인한 버전의 원본입니다. <a href="https://github.com/mpv-player/mpv/tree/bcde6b93cca4d128d84e1a60d1a6db2cd81c889e">mpv 원본</a> · <a href="https://github.com/FFmpeg/FFmpeg/tree/cd4e96eb314630788b7ff2f9820c395788c023e2">FFmpeg 원본</a></p>
-  <p class="note"><a href="https://www.gnu.org/licenses/gpl-3.0.html">GPLv3 라이선스</a> · <a href="https://github.com/shinchiro/mpv-winbuild-cmake/tree/bda10a2816ce9908d419b3f4b564227330457e76">기존 엔진 빌드 레시피</a> · <a href="mailto:sllwe7@gmail.com">대응 소스 문의</a></p>
+
+<section class="sw-section">
+  <div class="sw-section-head">
+    <h2>기업·기관 PC에서도 안심하고 쓰는 Welfarego PLAYER 2.0</h2>
+    <p>외부 특허 코덱을 포함하지 않는 깔끔한 설계에 한국 업무·학습 현장에서 꼭 쓰는 편의 기능을 담았습니다.</p>
+  </div>
+  <div class="sw-grid-3">
+    <article class="sw-feat">
+      <strong>1. 외부 코덱 0개 · 순수 MIT 라이선스</strong>
+      <p>FFmpeg·libmpv 같은 외부 특허 코덱 바이너리를 배포하지 않고 Windows 10/11 기본 내장 Media Foundation만 호출해, 기업·기관 상업적 이용 시 특허·GPL 대응 부담이 없습니다.</p>
+    </article>
+    <article class="sw-feat">
+      <strong>2. 한국어 SMI · SRT · VTT · ASS 자막 복구</strong>
+      <p>구형 Windows(CP949/EUC-KR)에서 만들어진 한글 <code>.smi</code> 자막의 깨짐을 자동으로 복구해 선명한 네이티브 오버레이로 표시하며, <code>&lt; / &gt;</code> 키로 ±0.1초 싱크와 글자 크기를 조절합니다.</p>
+    </article>
+    <article class="sw-feat">
+      <strong>3. 0.25~4.0배속 &amp; A-B 구간 반복</strong>
+      <p>직무 교육 영상·강의·회의 녹화본을 원하는 속도로 빠르게 확인하고, <code>[</code>·<code>]</code>·<code>\</code> 단축키로 핵심 구간만 무한 반복 학습할 수 있습니다.</p>
+    </article>
+    <article class="sw-feat">
+      <strong>4. 90° 화면 회전 · 좌우 반전 · PNG 캡처</strong>
+      <p>세로로 촬영된 휴대폰 영상을 <code>R</code> 키로 즉시 90° 회전하고, 좌우 반전·화면 꽉 채움 전환 및 <code>Ctrl+E</code>로 현재 장면을 PNG 이미지로 바로 저장합니다.</p>
+    </article>
+    <article class="sw-feat">
+      <strong>5. 이어보기 · 재생목록 · 항상 위 고정</strong>
+      <p>보던 위치를 자동 기억해 다음 실행 시 이어서 재생하며, 여러 영상·폴더를 끌어다 놓아 재생목록으로 관리하고 <code>Ctrl+T</code>로 작업창 위에 고정해 둘 수 있습니다.</p>
+    </article>
+    <article class="sw-feat">
+      <strong>6. 약 1.5MB 초경량 · 100% 오프라인 동작</strong>
+      <p>외부 DLL과 제휴 프로그램이 전혀 없어 설치가 2초 만에 끝나고, 재생 목록이나 시청 기록을 외부 서버로 일절 전송하지 않습니다.</p>
+    </article>
+  </div>
+</section>
+
+<section class="sw-section" id="player-preview">
+  <div class="sw-section-head">
+    <h2>실제 작업 화면 미리보기</h2>
+    <p>집중력을 높이는 다크 시네마 인터페이스에 선명한 한글 자막 오버레이, 배속·구간 반복·회전·PNG 캡처·재생목록을 한 화면에 담았습니다.</p>
+  </div>
+  <img class="sw-preview-img"
+       src="/static/software/player-preview-2.0.0.png"
+       alt="Welfarego PLAYER 2.0 한국어 무료 동영상 플레이어 화면 — Windows 내장 엔진, SMI/SRT 한글 자막 복구, 배속·A-B 반복·90도 회전·PNG 캡처"
+       width="1160" height="740" loading="lazy" decoding="async">
+</section>
+
+<section class="sw-section">
+  <div class="sw-section-head">
+    <h2>G사 · P사 · Welfarego PLAYER 2.0 핵심 비교</h2>
+    <p>기업·학교·기관 업무용 PC에 도입하기 전에 라이선스 구조와 핵심 기능을 비교해 보세요.</p>
+  </div>
+  <div class="sw-table-wrap">
+    <table class="sw-table">
+      <thead>
+        <tr>
+          <th style="width:24%;">비교 항목</th>
+          <th style="width:28%;">Welfarego PLAYER 2.0 (무료)</th>
+          <th style="width:24%;">G사 플레이어 (일반판)</th>
+          <th style="width:24%;">P사 플레이어 (일반판)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>기업 · 기관 상업적 무료</strong></td>
+          <td class="hl-player">순수 MIT 무료 · PC 대수 무제한</td>
+          <td>일부 기능·기업 정책 확인 필요</td>
+          <td>기업 이용 조건 별도 확인 필요</td>
+        </tr>
+        <tr>
+          <td><strong>외부 특허 코덱 배포</strong></td>
+          <td class="hl-player">없음 (Windows OS 내장 엔진 사용)</td>
+          <td>자체·외부 코덱 포함</td>
+          <td>외부 코덱 포함</td>
+        </tr>
+        <tr>
+          <td><strong>제휴 프로그램 추가 설치</strong></td>
+          <td class="hl-player">없음 (약 1.5MB 초경량 단독 설치)</td>
+          <td>설치 시 제휴 옵션 주의 필요</td>
+          <td>추가 코덱 설치 안내</td>
+        </tr>
+        <tr>
+          <td><strong>한글 SMI 깨짐 복구 · 싱크</strong></td>
+          <td class="hl-player">CP949 자동 복구 · ±0.1초 · 크기 조절</td>
+          <td>지원</td>
+          <td>지원</td>
+        </tr>
+        <tr>
+          <td><strong>배속 · A-B 반복 · 90° 회전</strong></td>
+          <td class="hl-player">0.25~4.0x · A-B 반복 · 회전 · 반전</td>
+          <td>지원</td>
+          <td>지원</td>
+        </tr>
+        <tr>
+          <td><strong>오픈소스 라이선스 안내서</strong></td>
+          <td class="hl-player">웹에서 즉시 A4 인쇄·PDF 발급</td>
+          <td>별도 구매 시 제공</td>
+          <td>미제공</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="sw-section">
+  <div class="sw-section-head">
+    <h2>지원 미디어 형식 및 빠른 단축키</h2>
+    <p>Windows 기본 포맷은 즉시 재생되며, G사·P사 플레이어 사용자도 바로 적응하는 키보드 단축키를 지원합니다.</p>
+  </div>
+  <div class="sw-grid-2">
+    <div class="sw-feat">
+      <strong>지원 파일 형식 (Windows Media Foundation 연동)</strong>
+      <p style="margin-bottom:8px;"><strong>Windows 기본 즉시 재생:</strong> <code>MP4(H.264/AAC)</code>, <code>MOV</code>, <code>M4V</code>, <code>WMV</code>, <code>ASF</code>, <code>AVI</code>, <code>MP3</code>, <code>M4A</code>, <code>WAV</code>, <code>WMA</code>, <code>AAC</code></p>
+      <p style="margin-bottom:8px;"><strong>Windows 공식 확장 설치 시 연동:</strong> <code>HEVC(H.265)</code>, <code>AV1</code>, <code>WebM(VP9)</code>, <code>MKV</code>, <code>FLAC</code> (Microsoft Store 공식 Windows 비디오/미디어 확장 연동)</p>
+      <p><strong>외부 자막 오버레이:</strong> <code>SMI(CP949/UTF-8)</code>, <code>SRT</code>, <code>VTT</code>, <code>ASS</code>, <code>SSA</code></p>
+    </div>
+    <div class="sw-kbd-grid">
+      <div class="sw-kbd-item"><span>재생 / 일시정지</span><kbd>Space</kbd></div>
+      <div class="sw-kbd-item"><span>±5초 / ±30초 이동</span><kbd>← → / Shift</kbd></div>
+      <div class="sw-kbd-item"><span>배속 빠르게 · 느리게 · 1x</span><kbd>C / X / Z</kbd></div>
+      <div class="sw-kbd-item"><span>A-B 구간 반복</span><kbd>[ / ] / \</kbd></div>
+      <div class="sw-kbd-item"><span>90° 화면 회전 / PNG 캡처</span><kbd>R / Ctrl+E</kbd></div>
+      <div class="sw-kbd-item"><span>자막 싱크 ±0.1초 / 숨김</span><kbd>&lt; &gt; / Alt+H</kbd></div>
+      <div class="sw-kbd-item"><span>전체화면 / 항상 위</span><kbd>Enter / Ctrl+T</kbd></div>
+      <div class="sw-kbd-item"><span>재생목록 열기 / 이전·다음</span><kbd>L / PgUp·Dn</kbd></div>
+    </div>
+  </div>
+</section>
+
+<section class="sw-section" id="playerCertSection">
+  <div class="sw-section-head">
+    <h2>기업 · 기관 비치용 「무료 오픈소스 라이선스 안내서」 즉시 발급</h2>
+    <p>Welfarego PLAYER {{ brand.package_version }}의 MIT 라이선스, 외부 코덱 미포함 구조, 전체 소스 주소를 담은 웰페어고 발행 안내서입니다.</p>
+  </div>
+  <form class="sw-cert-form" action="/player/license-certificate" method="get" target="_blank" novalidate>
+    <div>
+      <label for="plCertOrg">회사 · 기관 · 단체명</label>
+      <input id="plCertOrg" name="org" type="text" maxlength="60" placeholder="예: ㈜한빛테크, 행복돌봄센터" required>
+    </div>
+    <div>
+      <label for="plCertRep">대표자 (담당자)</label>
+      <input id="plCertRep" name="rep" type="text" maxlength="40" placeholder="예: 홍길동">
+    </div>
+    <div>
+      <label for="plCertUsers">설치 PC / 인원</label>
+      <input id="plCertUsers" name="users" type="number" min="1" max="500" value="10" required>
+    </div>
+    <button type="submit" class="sw-cert-btn theme-player">안내서 발급 · 인쇄</button>
+  </form>
+  {% if cert_err %}
+  <div class="sw-cert-err" role="alert">{{ cert_err }}</div>
+  {% endif %}
+  <div class="sw-links-row">
+    <a class="sw-link-chip" href="/player/download/source.zip">Welfarego PLAYER {{ brand.package_version }} 전체 MIT 소스 (.ZIP)</a>
+    <a class="sw-link-chip" href="{{ brand.source_repo_url }}/tree/main/desktop/player" target="_blank" rel="noopener noreferrer">GitHub 소스 저장소</a>
+    <a class="sw-link-chip" href="{{ brand.release_notes_url }}/tag/{{ release_tag }}" target="_blank" rel="noopener noreferrer">GitHub 릴리스 · SHA-256 검증</a>
+  </div>
+</section>
+
+<section class="sw-section">
+  <div class="sw-section-head">
+    <h2>자주 묻는 질문 (FAQ)</h2>
+    <p>상업적 이용, 코덱 특허, 지원 형식, 자막 복구, 6개월 정기 갱신 등 자주 묻는 내용을 정리했습니다.</p>
+  </div>
+  <div class="sw-faq">
+    {% for q, a in faqs %}
+    <details{% if loop.first %} open{% endif %}>
+      <summary>{{ q }}</summary>
+      <p>{{ a }}</p>
+    </details>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="sw-section">
+  <div class="sw-section-head">
+    <h2>웰페어고 무료 PC 프로그램 4종</h2>
+    <p>상업적 무료 오픈소스 기반 오피스·압축·동영상 플레이어·한글 문서 편집기를 함께 이용하세요.</p>
+  </div>
+  <div class="sw-suite-grid">
+    <a class="sw-suite-card" href="/office">
+      <strong>Welfarego OFFICE</strong>
+      <span>MS 워드·엑셀·파워포인트·PDF 호환 기업·개인·기관 무료 오피스 (.exe)</span>
+    </a>
+    <a class="sw-suite-card" href="/zip">
+      <strong>Welfarego ZIP</strong>
+      <span>A사·B사 대체 초경량 무료 압축 프로그램 · 7-Zip 엔진 (.exe)</span>
+    </a>
+    <a class="sw-suite-card" href="/writer">
+      <strong>Welfarego Writer</strong>
+      <span>rHWP(MIT) 기반 HWP·HWPX 편집 · 웹 및 Windows x64 설치판 (.exe)</span>
+    </a>
+  </div>
+</section>
+
+<section class="sw-section" id="legacy-1-0-source">
+  <details class="sw-faq-legacy" style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:12px;padding:14px 18px;font-size:0.86rem;color:#475569;">
+    <summary style="cursor:pointer;font-weight:700;color:#1e293b;">이전 1.0.0 버전(배포 중단 · 구 libmpv 기반) 오픈소스 보관 안내</summary>
+    <p style="margin:10px 0 6px;line-height:1.65;">
+      구 1.0.0 설치본은 2.0.0 순수 MIT 네이티브 엔진 전환으로 인해 배포가 중단되었습니다. 기존 1.0.0을 받으신 분들을 위해 출시 당시 게시했던 웰페어고 앱 소스와 확인된 상위 리비전 정보를 계속 제공합니다.
+    </p>
+    <p style="margin:0;line-height:1.65;">
+      <a href="/player/download/legacy-1.0.0-source.zip" style="color:#4f46e5;font-weight:700;text-decoration:underline;">1.0.0 레거시 앱 소스 (.ZIP)</a> ·
+      <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener noreferrer" style="color:#334155;">GPLv3 전문</a> ·
+      <a href="https://github.com/mpv-player/mpv/tree/bcde6b93cca4d128d84e1a60d1a6db2cd81c889e" target="_blank" rel="noopener noreferrer" style="color:#334155;">구 mpv 리비전</a> ·
+      <a href="https://github.com/FFmpeg/FFmpeg/tree/cd4e96eb314630788b7ff2f9820c395788c023e2" target="_blank" rel="noopener noreferrer" style="color:#334155;">구 FFmpeg 리비전</a>
+    </p>
+  </details>
 </section>
 {% endblock %}
