@@ -107,7 +107,7 @@ def cc_home():
         ("2026 지역아동센터 지원 사업안내 운영매뉴얼", f"{site}/childcenter/operations", "보건복지부 2026년 정원구간별 기본운영비·인건비 기준액, 25인 이상 생활복지사 배치기준, 10대 핵심 개정사항"),
         ("지역아동센터 실무 자동화 도구", f"{site}/childcenter/tools", "일반아동 50%·60%·70% 정원비율 계산기, 개별아동 관찰·상담기록지, 급식·간식·안전점검 일지, 출석·귀가확인 일지"),
         ("2026 지역아동센터 최신 표준서식 20종", f"{site}/childcenter/forms", "센터명·시설신고번호 자동 삽입 HWPX·DOCX·XLSX·A4 인쇄·전체 ZIP 무료 다운로드"),
-        ("Welfarego OFFICE 무료 오피스", f"{site}/office", "지역아동센터·사회복지시설·기업·개인 상업적 무료 PC 오피스 및 정품 라이선스 확인서 발급"),
+        ("Welfarego OFFICE 무료 오피스", f"{site}/office", "지역아동센터·사회복지시설·기업·개인 상업적 무료 PC 오피스 및 오픈소스 라이선스 안내서 발급"),
     ]
     item_list_schema = {
         "@type": "ItemList",

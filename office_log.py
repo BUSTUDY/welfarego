@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Welfarego OFFICE 다운로드·정품 확인서 입력 검증 및 GitHub 비공개 CSV 기록 모듈.
+"""Welfarego 무료 PC 소프트웨어 다운로드·라이선스 안내서 입력 검증 및 GitHub 비공개 CSV 기록 모듈.
 
 - 이상한 기관명(1~2글자, 자음·모음 나열, 영문/숫자 난수, 반복 문자, 테스트어 등)을 서버 단에서 차단한다.
 - Render 환경변수 `GITHUB_LOG_TOKEN`(비공개 저장소 Contents 쓰기 권한 PAT)이 설정되어 있으면

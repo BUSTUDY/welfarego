@@ -906,7 +906,7 @@ namespace Welfarego.Player
                     "• 재생 엔진: libmpv / FFmpeg / libass / dav1d (GPL-2.0+ · LGPL-2.1+)\n" +
                     "• 정기 갱신: 요금은 무료이며, 보안·오류 수정 반영을 위해 6개월마다 홈페이지에서 최신 무료 버전 재설치가 필요합니다.\n" +
                     "• 소스코드: https://github.com/BUSTUDY/welfarego\n" +
-                    "• 공식 페이지·정품 확인서: https://welfarego.co.kr/player",
+                    "• 공식 페이지·오픈소스 안내: https://welfarego.co.kr/player",
                 FontSize = 12.2,
                 LineHeight = 20,
                 TextWrapping = TextWrapping.Wrap,

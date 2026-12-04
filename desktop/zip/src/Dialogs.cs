@@ -472,11 +472,11 @@ namespace Welfarego.Zip
                 Text =
                     "• 압축 엔진: 7-Zip 26.06 x64 공식 바이너리 (GNU LGPL-2.1+ · BSD-3-Clause · unRAR 해제 전용)\n" +
                     "• UI · 탐색기 연동 · 설치기: Welfarego ZIP (MPL-2.0)\n" +
-                    "• 상업적 이용: 개인·영리기업·소상공인·공공기관·비영리단체 무료 사용 합법\n" +
-                    "• 정기 갱신: 요금은 무료이며, 보안·오류 수정 반영을 위해 6개월마다 홈페이지에서 최신 무료 버전 재설치가 필요합니다.\n" +
+                    "• 상업적 이용: MPL-2.0 · LGPL-2.1+ 오픈소스 라이선스 조건에 따라 개인·기업·기관 무료 이용 가능\n" +
+                    "• 정기 갱신: 공식 설치본은 설치 후 6개월 경과 시 실행이 종료되며 무료 재설치로 계속 사용할 수 있습니다.\n" +
                     "• 개인정보 보호: 100% 오프라인 동작 · 텔레메트리 미수집\n" +
                     "• 소스코드 공개: https://github.com/BUSTUDY/welfarego\n" +
-                    "• 정품 확인서 및 안내: https://welfarego.co.kr/zip",
+                    "• 오픈소스 라이선스 안내: https://welfarego.co.kr/zip",
                 FontSize = 12.5,
                 LineHeight = 22,
                 TextWrapping = TextWrapping.Wrap,

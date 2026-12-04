@@ -14,7 +14,7 @@ export function connectVoiceEnhanceChain(audioCtx, inputNode, outputNode, enable
     inputNode.connect(outputNode);
     return;
   }
-  // CapCut-style voice clarity / noise cleanup: 110Hz rumble cut + 3.2kHz voice boost + gentle compressor
+  // Voice clarity / noise cleanup: 110Hz rumble cut + 3.2kHz voice boost + gentle compressor
   const hp = audioCtx.createBiquadFilter();
   hp.type = "highpass";
   hp.frequency.value = 110;
