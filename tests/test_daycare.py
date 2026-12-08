@@ -113,6 +113,9 @@ class DaycareAndOfficeTests(unittest.TestCase):
             "선택 사진 크기 일괄 변경",
             "ZIP으로 한 번에 저장",
             "/static/workspace-vendor/fflate/LICENSE",
+            "/static/workspace-vendor/ai-models/LICENSE-YUNET",
+            "id=\"faceDetectSensitivity\"",
+            "id=\"mobileDock\"",
         ):
             self.assertIn(needle, photo_html)
 
@@ -145,8 +148,10 @@ class DaycareAndOfficeTests(unittest.TestCase):
             "/static/workspace-vendor/onnxruntime-web/LICENSE",
             "/static/workspace-vendor/ai-models/u2netp.onnx",
             "/static/workspace-vendor/ai-models/modnet_quantized.onnx",
+            "/static/workspace-vendor/ai-models/face_detection_yunet_2023mar.onnx",
             "/static/workspace-vendor/ai-models/LICENSE-U2NET",
             "/static/workspace-vendor/ai-models/LICENSE-MODNET",
+            "/static/workspace-vendor/ai-models/LICENSE-YUNET",
             "/static/workspace-vendor/mp4-muxer/build/mp4-muxer.mjs",
             "/static/workspace-vendor/mp4-muxer/LICENSE",
             "/static/workspace-vendor/webm-muxer/build/webm-muxer.mjs",

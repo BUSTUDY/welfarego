@@ -77,6 +77,14 @@ DIRECT_FILES = [
         "ai-models/LICENSE-MODNET",
         "https://raw.githubusercontent.com/ZHKKKe/MODNet/master/LICENSE",
     ),
+    (
+        "ai-models/face_detection_yunet_2023mar.onnx",
+        "https://media.githubusercontent.com/media/opencv/opencv_zoo/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx",
+    ),
+    (
+        "ai-models/LICENSE-YUNET",
+        "https://raw.githubusercontent.com/opencv/opencv_zoo/main/models/face_detection_yunet/LICENSE",
+    ),
 ]
 
 ONNXRUNTIME_MIT_LICENSE = """MIT License

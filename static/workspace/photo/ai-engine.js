@@ -1,6 +1,7 @@
 /**
  * 웰페어고 브라우저 AI 비전 엔진 (100% 상업적 이용 가능 오픈소스 · 서버 전송 없음)
- * - @mediapipe/tasks-vision (Apache-2.0): FaceDetector, FaceLandmarker(478), ImageSegmenter
+ * - OpenCV YuNet (MIT) + onnxruntime-web (MIT): 정밀 다중·원거리·측면·마스크 얼굴 인식
+ * - @mediapipe/tasks-vision (Apache-2.0): FaceLandmarker(478), ImageSegmenter, FaceDetector(보조)
  * - onnxruntime-web (MIT): MODNet(Apache-2.0), U2NetP(Apache-2.0)
  */
 
@@ -9,6 +10,7 @@ const VENDOR_BASE = "/static/workspace-vendor";
 let ortPromise = null;
 let mpPromise = null;
 let visionFilesetPromise = null;
+let yunetSessionPromise = null;
 let faceDetectorPromise = null;
 let faceLandmarkerPromise = null;
 let selfieSegmenterPromise = null;
@@ -24,6 +26,17 @@ async function getOrt() {
     });
   }
   return ortPromise;
+}
+
+async function getYunetSession() {
+  if (!yunetSessionPromise) {
+    yunetSessionPromise = getOrt().then((ort) =>
+      ort.InferenceSession.create(`${VENDOR_BASE}/ai-models/face_detection_yunet_2023mar.onnx`, {
+        executionProviders: ["wasm"],
+      })
+    );
+  }
+  return yunetSessionPromise;
 }
 
 async function getMediaPipe() {
@@ -50,7 +63,7 @@ async function getFaceDetector() {
           modelAssetPath: `${VENDOR_BASE}/mediapipe-vision/models/blaze_face_short_range.tflite`,
         },
         runningMode: "IMAGE",
-        minDetectionConfidence: 0.28,
+        minDetectionConfidence: 0.56,
       })
     );
   }
@@ -65,9 +78,9 @@ async function getFaceLandmarker() {
           modelAssetPath: `${VENDOR_BASE}/mediapipe-vision/models/face_landmarker.task`,
         },
         runningMode: "IMAGE",
-        numFaces: 16,
-        minFaceDetectionConfidence: 0.28,
-        minFacePresenceConfidence: 0.28,
+        numFaces: 4,
+        minFaceDetectionConfidence: 0.45,
+        minFacePresenceConfidence: 0.45,
       })
     );
   }
@@ -351,133 +364,324 @@ function boxIoU(a, b) {
   return union > 0 ? inter / union : 0;
 }
 
+function boxContainment(a, b) {
+  const x1 = Math.max(a.x, b.x);
+  const y1 = Math.max(a.y, b.y);
+  const x2 = Math.min(a.x + a.w, b.x + b.w);
+  const y2 = Math.min(a.y + a.h, b.y + b.h);
+  const inter = Math.max(0, x2 - x1) * Math.max(0, y2 - y1);
+  if (inter <= 0) return 0;
+  const minArea = Math.min(a.w * a.h, b.w * b.h);
+  return minArea > 0 ? inter / minArea : 0;
+}
+
+const YUNET_SIZE = 640;
+const YUNET_STRIDES = [8, 16, 32];
+let yunetCanvas = null;
+let yunetInputBuf = null;
+
+function isValidYuNetFace(box, kps, score, tileW, tileH) {
+  if (box.w < 10 || box.h < 10) return false;
+  const ratio = box.w / box.h;
+  if (ratio < 0.42 || ratio > 2.15) return false;
+  // Reject implausibly huge full-frame boxes unless confidence is very high (close-up selfie)
+  const areaRatio = (box.w * box.h) / Math.max(1, tileW * tileH);
+  if (areaRatio > 0.78 && score < 0.82) return false;
+
+  // Validate 5 facial keypoints (rightEye, leftEye, nose, rightMouth, leftMouth)
+  if (kps && kps.length === 5) {
+    const margin = Math.max(box.w, box.h) * 0.25;
+    let inside = 0;
+    for (const [kx, ky] of kps) {
+      if (
+        kx >= box.x - margin &&
+        kx <= box.x + box.w + margin &&
+        ky >= box.y - margin &&
+        ky <= box.y + box.h + margin
+      ) {
+        inside += 1;
+      }
+    }
+    if (inside < 4) return false;
+
+    // For moderate-confidence detections, verify basic vertical facial anatomy (eyes above mouth)
+    if (score < 0.72) {
+      const eyeMidY = (kps[0][1] + kps[1][1]) * 0.5;
+      const mouthMidY = (kps[3][1] + kps[4][1]) * 0.5;
+      if (mouthMidY < eyeMidY - box.h * 0.08) return false;
+    }
+  }
+  return true;
+}
+
+function nmsFaces(candidates, iouThreshold = 0.32, containThreshold = 0.68) {
+  const sorted = [...candidates].sort((a, b) => b.score - a.score);
+  const kept = [];
+  for (const cand of sorted) {
+    const dup = kept.some(
+      (k) => boxIoU(k.box, cand.box) > iouThreshold || boxContainment(k.box, cand.box) > containThreshold
+    );
+    if (!dup) kept.push(cand);
+  }
+  return kept;
+}
+
 /**
- * AI 얼굴 인식 + 478 랜드마크 통합 분석 (MediaPipe Apache-2.0)
- * 단체 사진에서도 작은 얼굴·가장자리 얼굴을 놓치지 않도록 전체 스캔 + 중첩 타일 스캔 + 개별 얼굴 478점 정밀 추출을 수행한다.
+ * OpenCV YuNet ONNX (MIT) 단일 캔버스 추론 (640×640 레터박스, BGR float32)
  */
-export async function detectFacesAndLandmarks(sourceCanvas, onProgress = () => {}) {
-  onProgress("AI 얼굴 인식 및 478개 랜드마크 모델을 준비 중...");
-  const [detector, landmarker] = await Promise.all([getFaceDetector(), getFaceLandmarker()]);
-  onProgress("사진 속 모든 얼굴과 표정 포인트를 정밀 분석하는 중...");
+async function runYuNetOnCanvas(canvas, scoreThreshold = 0.5) {
+  const [ort, session] = await Promise.all([getOrt(), getYunetSession()]);
+  const cw = canvas.width;
+  const ch = canvas.height;
+  if (cw < 8 || ch < 8) return [];
 
-  const w = sourceCanvas.width;
-  const h = sourceCanvas.height;
+  const scale = YUNET_SIZE / Math.max(cw, ch);
+  const inW = Math.max(1, Math.round(cw * scale));
+  const inH = Math.max(1, Math.round(ch * scale));
 
-  const faces = [];
+  if (!yunetCanvas) {
+    yunetCanvas = document.createElement("canvas");
+    yunetCanvas.width = YUNET_SIZE;
+    yunetCanvas.height = YUNET_SIZE;
+  }
+  const tctx = yunetCanvas.getContext("2d", { willReadFrequently: true });
+  tctx.fillStyle = "#000000";
+  tctx.fillRect(0, 0, YUNET_SIZE, YUNET_SIZE);
+  tctx.imageSmoothingEnabled = true;
+  tctx.imageSmoothingQuality = "high";
+  tctx.drawImage(canvas, 0, 0, cw, ch, 0, 0, inW, inH);
 
-  const mergeCandidate = (candBox, candLandmarks, score) => {
-    const existing = faces.find((f) => boxIoU(f.box, candBox) > 0.28);
-    if (!existing) {
-      faces.push({ box: candBox, landmarks: candLandmarks, score });
-    } else {
-      if (!existing.landmarks && candLandmarks) {
-        existing.landmarks = candLandmarks;
-        existing.box = candBox;
-      }
-      if (score > existing.score) existing.score = score;
-    }
-  };
+  const rgba = tctx.getImageData(0, 0, YUNET_SIZE, YUNET_SIZE).data;
+  const hw = YUNET_SIZE * YUNET_SIZE;
+  if (!yunetInputBuf) yunetInputBuf = new Float32Array(3 * hw);
+  for (let i = 0; i < hw; i++) {
+    const p = i * 4;
+    // OpenCV YuNet expects BGR channel order in [0..255]
+    yunetInputBuf[i] = rgba[p + 2];
+    yunetInputBuf[hw + i] = rgba[p + 1];
+    yunetInputBuf[2 * hw + i] = rgba[p];
+  }
 
-  const scanTile = (ox, oy, tw, th, runLandmarker = true) => {
-    let tileCanvas = sourceCanvas;
-    if (ox !== 0 || oy !== 0 || tw !== w || th !== h) {
-      tileCanvas = document.createElement("canvas");
-      tileCanvas.width = tw;
-      tileCanvas.height = th;
-      tileCanvas.getContext("2d").drawImage(sourceCanvas, ox, oy, tw, th, 0, 0, tw, th);
-    }
+  const tensor = new ort.Tensor("float32", yunetInputBuf, [1, 3, YUNET_SIZE, YUNET_SIZE]);
+  const out = await session.run({ [session.inputNames[0]]: tensor });
 
-    if (runLandmarker) {
-      const lmRes = landmarker.detect(tileCanvas);
-      for (const pts of lmRes.faceLandmarks || []) {
-        let minX = Infinity,
-          minY = Infinity,
-          maxX = -Infinity,
-          maxY = -Infinity;
-        const pxPts = pts.map((p) => {
-          const px = ox + p.x * tw;
-          const py = oy + p.y * th;
-          if (px < minX) minX = px;
-          if (py < minY) minY = py;
-          if (px > maxX) maxX = px;
-          if (py > maxY) maxY = py;
-          return { x: px, y: py, z: p.z || 0 };
-        });
-        const bw = maxX - minX;
-        const bh = maxY - minY;
-        const topPad = bh * 0.14;
-        mergeCandidate(
-          {
-            x: Math.max(0, minX - bw * 0.06),
-            y: Math.max(0, minY - topPad),
-            w: Math.min(w, bw * 1.12),
-            h: Math.min(h, bh + topPad + bh * 0.05),
-          },
-          pxPts,
-          0.99
-        );
-      }
-    }
+  const raw = [];
+  for (const s of YUNET_STRIDES) {
+    const cols = YUNET_SIZE / s;
+    const rows = YUNET_SIZE / s;
+    const cls = out[`cls_${s}`].data;
+    const obj = out[`obj_${s}`].data;
+    const bbox = out[`bbox_${s}`].data;
+    const kpsData = out[`kps_${s}`].data;
 
-    const detRes = detector.detect(tileCanvas);
-    for (const d of detRes.detections || []) {
-      const bb = d.boundingBox;
-      if (!bb || bb.width < 12 || bb.height < 12) continue;
-      mergeCandidate(
-        {
-          x: Math.max(0, ox + bb.originX),
-          y: Math.max(0, oy + bb.originY),
-          w: bb.width,
-          h: bb.height,
-        },
-        null,
-        d.categories?.[0]?.score ?? 0.8
-      );
-    }
-  };
+    for (let r = 0; r < rows; r++) {
+      for (let col = 0; col < cols; col++) {
+        const idx = r * cols + col;
+        const cs = cls[idx] < 0 ? 0 : cls[idx] > 1 ? 1 : cls[idx];
+        const os = obj[idx] < 0 ? 0 : obj[idx] > 1 ? 1 : obj[idx];
+        const score = Math.sqrt(cs * os);
+        if (score < scoreThreshold) continue;
 
-  // Pass 1: Full image scan
-  scanTile(0, 0, w, h, true);
+        const cx = (col + bbox[idx * 4 + 0]) * s;
+        const cy = (r + bbox[idx * 4 + 1]) * s;
+        const bw = Math.exp(bbox[idx * 4 + 2]) * s;
+        const bh = Math.exp(bbox[idx * 4 + 3]) * s;
 
-  // Pass 2: Overlapping 2x1 or 2x2 tiles for wide / group photos so smaller faces are never missed
-  if (w >= 500 || h >= 500) {
-    const tileW = Math.round(w * 0.56);
-    const tileH = Math.round(h * 0.72);
-    const xs = [0, Math.round((w - tileW) / 2), Math.max(0, w - tileW)];
-    const ys = h > w * 0.85 ? [0, Math.max(0, h - tileH)] : [0];
-    for (const ty of ys) {
-      for (const tx of xs) {
-        scanTile(tx, ty, tileW, Math.min(h - ty, tileH), true);
+        // Ignore detections centered in the zero-padded border area
+        if (cx > inW + 4 || cy > inH + 4) continue;
+
+        const rawX = (cx - bw * 0.5) / scale;
+        const rawY = (cy - bh * 0.5) / scale;
+        const rawW = bw / scale;
+        const rawH = bh / scale;
+
+        const x1 = Math.max(0, rawX);
+        const y1 = Math.max(0, rawY);
+        const x2 = Math.min(cw, rawX + rawW);
+        const y2 = Math.min(ch, rawY + rawH);
+        const box = { x: x1, y: y1, w: x2 - x1, h: y2 - y1 };
+
+        const kps = [];
+        for (let k = 0; k < 5; k++) {
+          kps.push([
+            ((kpsData[idx * 10 + 2 * k] + col) * s) / scale,
+            ((kpsData[idx * 10 + 2 * k + 1] + r) * s) / scale,
+          ]);
+        }
+
+        if (!isValidYuNetFace(box, kps, score, cw, ch)) continue;
+        raw.push({ box, kps, score });
       }
     }
   }
 
-  // Pass 3: For any detected face still missing 478 landmarks, run FaceLandmarker on a tight padded crop!
-  for (const face of faces) {
-    if (face.landmarks) continue;
-    const padX = Math.round(face.box.w * 0.5);
-    const padY = Math.round(face.box.h * 0.5);
-    const cx = Math.max(0, Math.floor(face.box.x - padX));
-    const cy = Math.max(0, Math.floor(face.box.y - padY));
-    const cw = Math.min(w - cx, Math.ceil(face.box.w + padX * 2));
-    const ch = Math.min(h - cy, Math.ceil(face.box.h + padY * 2));
-    if (cw < 24 || ch < 24) continue;
-    const crop = document.createElement("canvas");
-    crop.width = cw;
-    crop.height = ch;
-    crop.getContext("2d").drawImage(sourceCanvas, cx, cy, cw, ch, 0, 0, cw, ch);
-    const lm = landmarker.detect(crop);
-    if (lm.faceLandmarks?.[0]) {
-      face.landmarks = lm.faceLandmarks[0].map((p) => ({
-        x: cx + p.x * cw,
-        y: cy + p.y * ch,
-        z: p.z || 0,
-      }));
+  return nmsFaces(raw, 0.32, 0.68);
+}
+
+/**
+ * AI 얼굴 인식 + 478 랜드마크 통합 분석
+ * - 1차: OpenCV YuNet (MIT) 640×640 전체 스캔 + 고해상도 중첩 타일 스캔으로 원거리·고개 숙임·옆모습·마스크 얼굴까지 정밀 검출 (포스터·가구 등 오인식 제거)
+ * - 2차: 인식된 얼굴 영역에 한해 MediaPipe FaceLandmarker(Apache-2.0)로 478개 정밀 랜드마크 추출 (동안·주름 보정용)
+ */
+export async function detectFacesAndLandmarks(sourceCanvas, onProgress = () => {}, options = {}) {
+  const sensitivity = options.sensitivity || "standard";
+  const includeLandmarks = options.includeLandmarks !== false;
+  const thresholds =
+    sensitivity === "high"
+      ? { full: 0.42, tile: 0.5 }
+      : sensitivity === "strict"
+        ? { full: 0.62, tile: 0.68 }
+        : { full: 0.5, tile: 0.58 };
+
+  const w = sourceCanvas.width;
+  const h = sourceCanvas.height;
+  const allCandidates = [];
+
+  let usedYuNet = false;
+  try {
+    onProgress("고정밀 AI 얼굴 인식 모델(YuNet)을 준비 중...");
+    await getYunetSession();
+    usedYuNet = true;
+
+    onProgress("사진 속 사람 얼굴을 정밀하게 찾는 중...");
+    const fullDets = await runYuNetOnCanvas(sourceCanvas, thresholds.full);
+    for (const d of fullDets) {
+      allCandidates.push(d);
+    }
+
+    // Pass 2: High-res overlapping tiles for large / group photos so small distant faces are caught
+    if (Math.max(w, h) >= 840) {
+      const cols = w >= 840 ? 2 : 1;
+      const rows = h >= 840 ? 2 : 1;
+      const tileW = cols === 2 ? Math.round(w * 0.58) : w;
+      const tileH = rows === 2 ? Math.round(h * 0.58) : h;
+      const xs = cols === 2 ? [0, w - tileW] : [0];
+      const ys = rows === 2 ? [0, h - tileH] : [0];
+
+      const tileCanvas = document.createElement("canvas");
+      tileCanvas.width = tileW;
+      tileCanvas.height = tileH;
+      const tctx = tileCanvas.getContext("2d");
+
+      for (const ty of ys) {
+        for (const tx of xs) {
+          tctx.clearRect(0, 0, tileW, tileH);
+          tctx.drawImage(sourceCanvas, tx, ty, tileW, tileH, 0, 0, tileW, tileH);
+          const tileDets = await runYuNetOnCanvas(tileCanvas, thresholds.tile);
+          for (const d of tileDets) {
+            // Skip detections clipped tightly against an internal tile seam (full/adjacent tile sees it intact)
+            const cutLeft = tx > 0 && d.box.x < 6;
+            const cutTop = ty > 0 && d.box.y < 6;
+            const cutRight = tx + tileW < w && d.box.x + d.box.w > tileW - 6;
+            const cutBottom = ty + tileH < h && d.box.y + d.box.h > tileH - 6;
+            if ((cutLeft || cutTop || cutRight || cutBottom) && d.score < 0.8) continue;
+
+            allCandidates.push({
+              box: {
+                x: Math.max(0, tx + d.box.x),
+                y: Math.max(0, ty + d.box.y),
+                w: Math.min(w - Math.max(0, tx + d.box.x), d.box.w),
+                h: Math.min(h - Math.max(0, ty + d.box.y), d.box.h),
+              },
+              kps: d.kps.map(([kx, ky]) => [tx + kx, ty + ky]),
+              score: d.score,
+            });
+          }
+        }
+      }
+    }
+  } catch (err) {
+    console.warn("YuNet unavailable, falling back to MediaPipe FaceDetector:", err);
+  }
+
+  // Fallback to MediaPipe FaceDetector (strict confidence) only if YuNet failed to load
+  if (!usedYuNet) {
+    onProgress("보조 AI 얼굴 인식 모델로 분석하는 중...");
+    const detector = await getFaceDetector();
+    const detRes = detector.detect(sourceCanvas);
+    for (const d of detRes.detections || []) {
+      const bb = d.boundingBox;
+      if (!bb || bb.width < 16 || bb.height < 16) continue;
+      allCandidates.push({
+        box: {
+          x: Math.max(0, bb.originX),
+          y: Math.max(0, bb.originY),
+          w: Math.min(w - Math.max(0, bb.originX), bb.width),
+          h: Math.min(h - Math.max(0, bb.originY), bb.height),
+        },
+        kps: null,
+        score: d.categories?.[0]?.score ?? 0.65,
+      });
+    }
+  }
+
+  // Merge full-image & tile detections cleanly (no nested duplicates)
+  const merged = nmsFaces(allCandidates, 0.32, 0.68).map((f) => {
+    // Gently frame YuNet's tight eyebrows-to-chin box so forehead & chin are naturally covered
+    const padX = f.box.w * 0.04;
+    const padTop = f.box.h * 0.07;
+    const padBot = f.box.h * 0.03;
+    const nx = Math.max(0, f.box.x - padX);
+    const ny = Math.max(0, f.box.y - padTop);
+    const nw = Math.min(w - nx, f.box.w + padX * 2);
+    const nh = Math.min(h - ny, f.box.h + padTop + padBot);
+    return {
+      box: { x: nx, y: ny, w: nw, h: nh },
+      kps: f.kps,
+      landmarks: null,
+      score: f.score,
+    };
+  });
+
+  // Pass 3: Extract 478 landmarks ONLY on tight crops of confirmed human faces (for Portrait Retouch AI)
+  if (includeLandmarks && merged.length > 0) {
+    try {
+      onProgress("얼굴 윤곽·478개 랜드마크를 정밀 추출하는 중...");
+      const landmarker = await getFaceLandmarker();
+      for (const face of merged) {
+        if (Math.min(face.box.w, face.box.h) < 26) continue;
+        const padX = Math.round(face.box.w * 0.45);
+        const padY = Math.round(face.box.h * 0.45);
+        const cx = Math.max(0, Math.floor(face.box.x - padX));
+        const cy = Math.max(0, Math.floor(face.box.y - padY));
+        const cw = Math.min(w - cx, Math.ceil(face.box.w + padX * 2));
+        const ch = Math.min(h - cy, Math.ceil(face.box.h + padY * 2));
+        if (cw < 28 || ch < 28) continue;
+
+        const crop = document.createElement("canvas");
+        crop.width = cw;
+        crop.height = ch;
+        crop.getContext("2d").drawImage(sourceCanvas, cx, cy, cw, ch, 0, 0, cw, ch);
+
+        const lm = landmarker.detect(crop);
+        for (const pts of lm.faceLandmarks || []) {
+          let minX = Infinity,
+            minY = Infinity,
+            maxX = -Infinity,
+            maxY = -Infinity;
+          const mapped = pts.map((p) => {
+            const px = cx + p.x * cw;
+            const py = cy + p.y * ch;
+            if (px < minX) minX = px;
+            if (py < minY) minY = py;
+            if (px > maxX) maxX = px;
+            if (py > maxY) maxY = py;
+            return { x: px, y: py, z: p.z || 0 };
+          });
+          const lmBox = { x: minX, y: minY, w: maxX - minX, h: maxY - minY };
+          if (boxIoU(face.box, lmBox) >= 0.25 || boxContainment(face.box, lmBox) >= 0.55) {
+            face.landmarks = mapped;
+            break;
+          }
+        }
+      }
+    } catch (err) {
+      console.warn("FaceLandmarker crop pass skipped:", err);
     }
   }
 
   // Sort left-to-right, top-to-bottom for intuitive Korean numbering (얼굴 1, 얼굴 2...)
-  faces.sort((a, b) => {
+  merged.sort((a, b) => {
     const rowDiff = Math.abs(a.box.y - b.box.y);
     if (rowDiff > Math.min(a.box.h, b.box.h) * 0.65) {
       return a.box.y - b.box.y;
@@ -485,7 +689,7 @@ export async function detectFacesAndLandmarks(sourceCanvas, onProgress = () => {
     return a.box.x - b.box.x;
   });
 
-  return faces.map((f, idx) => ({
+  return merged.map((f, idx) => ({
     id: `face-${idx + 1}-${Date.now()}`,
     index: idx + 1,
     label: `얼굴 ${idx + 1}`,
@@ -497,35 +701,31 @@ export async function detectFacesAndLandmarks(sourceCanvas, onProgress = () => {
 }
 
 /**
- * 영상 편집 실시간 얼굴 자동 모자이크용 고속 얼굴 검출 (가로 와이드 단체 화면 대응)
+ * 영상 편집 실시간 얼굴 자동 모자이크용 고속 얼굴 검출 (YuNet 우선 · MediaPipe 보조)
  */
 export async function detectFacesFast(sourceCanvas) {
-  const detector = await getFaceDetector();
-  const w = sourceCanvas.width;
-  const h = sourceCanvas.height;
-  const found = [];
-  const addDet = (det, ox, oy) => {
-    for (const d of det.detections || []) {
-      const bb = d.boundingBox;
-      if (!bb) continue;
-      const cand = { x: ox + bb.originX, y: oy + bb.originY, w: bb.width, h: bb.height, score: d.categories?.[0]?.score ?? 0.8 };
-      if (!found.some((f) => boxIoU(f, cand) > 0.28)) found.push(cand);
-    }
-  };
-  addDet(detector.detect(sourceCanvas), 0, 0);
-  if (w > h * 1.15 && w >= 240) {
-    const tw = Math.round(w * 0.6);
-    const tile = document.createElement("canvas");
-    tile.width = tw;
-    tile.height = h;
-    const tctx = tile.getContext("2d");
-    for (const ox of [0, w - tw]) {
-      tctx.clearRect(0, 0, tw, h);
-      tctx.drawImage(sourceCanvas, ox, 0, tw, h, 0, 0, tw, h);
-      addDet(detector.detect(tile), ox, 0);
-    }
+  try {
+    const dets = await runYuNetOnCanvas(sourceCanvas, 0.52);
+    return dets.map((d) => ({
+      x: d.box.x,
+      y: d.box.y,
+      w: d.box.w,
+      h: d.box.h,
+      score: d.score,
+    }));
+  } catch {
+    const detector = await getFaceDetector();
+    const det = detector.detect(sourceCanvas);
+    return (det.detections || [])
+      .filter((d) => d.boundingBox && d.boundingBox.width >= 12 && d.boundingBox.height >= 12)
+      .map((d) => ({
+        x: d.boundingBox.originX,
+        y: d.boundingBox.originY,
+        w: d.boundingBox.width,
+        h: d.boundingBox.height,
+        score: d.categories?.[0]?.score ?? 0.7,
+      }));
   }
-  return found;
 }
 
 /**

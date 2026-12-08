@@ -59,6 +59,8 @@ const state = {
   // Faces & Mosaic
   faces: [],
   facesDetected: false,
+  faceDetectSensitivity: "standard",
+  selectedFaceId: null,
   mosaicStyle: "pixel",
   mosaicShape: "ellipse",
   mosaicStickerId: "smile",
@@ -68,6 +70,11 @@ const state = {
   showFaceBoxes: true,
   activeTab: "cutout",
   addingManualFace: false,
+
+  // Mobile App Sheet State
+  mobileSheet: null,
+  mobileSheetExpanded: false,
+  mobileBatchStripOpen: false,
 
   // Portrait Retouch
   retouch: {
@@ -294,8 +301,253 @@ function redo() {
 }
 
 function updateHistoryButtons() {
-  $("btnUndo").disabled = state.historyIndex <= 0;
-  $("btnRedo").disabled = state.historyIndex >= state.history.length - 1;
+  const canUndo = state.historyIndex > 0;
+  const canRedo = state.historyIndex < state.history.length - 1;
+  $("btnUndo").disabled = !canUndo;
+  $("btnRedo").disabled = !canRedo;
+  if ($("btnMobUndo")) $("btnMobUndo").disabled = !canUndo;
+  if ($("btnMobRedo")) $("btnMobRedo").disabled = !canRedo;
+}
+
+// === Smartphone / Mobile App Sheet & Dock Helpers ===
+const MOBILE_TAB_TITLES = {
+  mosaic: "AI 얼굴 모자이크",
+  cutout: "AI 누끼 · 투명 배경",
+  retouch: "동안 · 주름 AI 보정",
+  filter: "색상 · 감성 필터",
+  sticker: "스티커 붙이기",
+  batch: "여러 장 일괄 편집",
+  canvas: "회전 · 크기 · 레이어",
+};
+
+const TOOL_LABELS = {
+  move: "선택",
+  "select-rect": "영역 선택",
+  crop: "사진 자르기",
+  pencil: "연필",
+  brush: "브러시",
+  highlighter: "형광펜",
+  spray: "스프레이",
+  eraser: "일반 지우개",
+  "bg-eraser": "배경 지우개",
+  fill: "페인트 채우기",
+  eyedropper: "스포이드",
+  shape: "도형 그리기",
+  text: "한글 텍스트",
+  "mosaic-brush": "모자이크 붓",
+  "heal-brush": "주름·잡티 붓",
+  "mask-brush": "누끼 수동 보정",
+  pan: "화면 이동",
+};
+
+function isMobileViewport() {
+  return window.innerWidth <= 900;
+}
+
+function syncMobileUI() {
+  const total = state.batchDocs.length;
+  const selectedCount = state.batchDocs.filter((d) => d.selected).length;
+
+  if ($("mobStagePills")) $("mobStagePills").hidden = !state.hasImage;
+  if ($("btnMobCompare")) $("btnMobCompare").classList.toggle("is-active", state.compareMode);
+  if ($("mobZoomLabel")) $("mobZoomLabel").textContent = `${Math.round(state.zoom * 100)}%`;
+
+  const hasBatch = total >= 2;
+  if ($("btnMobBatchToggle")) $("btnMobBatchToggle").hidden = !hasBatch;
+  if ($("mobBatchPillText")) $("mobBatchPillText").textContent = `${Math.max(1, state.activeDocIndex + 1)} / ${total}장`;
+  if ($("mobDockBatchBadge")) {
+    $("mobDockBatchBadge").hidden = !hasBatch;
+    $("mobDockBatchBadge").textContent = String(total);
+  }
+  if ($("btnMobSaveBatchZip")) $("btnMobSaveBatchZip").hidden = !hasBatch;
+  if ($("mobSaveBatchCount")) $("mobSaveBatchCount").textContent = String(selectedCount || total);
+
+  if ($("batchStrip")) {
+    $("batchStrip").classList.toggle("is-mob-open", hasBatch && state.mobileBatchStripOpen);
+  }
+
+  document.querySelectorAll(".ps-dock-btn").forEach((btn) => {
+    btn.classList.toggle("is-active", btn.dataset.mobTab === state.mobileSheet);
+  });
+}
+
+function openMobileSheet(tabKey) {
+  if (!isMobileViewport()) {
+    if (tabKey !== "tools") activateTab(tabKey);
+    return;
+  }
+  document.body.classList.remove("mob-nav-open");
+  if ($("btnMobNavToggle")) $("btnMobNavToggle").setAttribute("aria-expanded", "false");
+
+  // Tapping the already-open tab collapses the sheet so the full photo is visible
+  if (state.mobileSheet === tabKey) {
+    closeMobileSheet();
+    return;
+  }
+
+  state.mobileSheet = tabKey;
+  const inspector = $("psInspector");
+  const rail = $("psToolRail");
+
+  if (tabKey === "tools") {
+    inspector.classList.remove("is-sheet-open", "is-sheet-expanded");
+    rail.classList.add("is-sheet-open");
+  } else {
+    rail.classList.remove("is-sheet-open");
+    activateTab(tabKey);
+    if ($("mobSheetTitle")) $("mobSheetTitle").textContent = MOBILE_TAB_TITLES[tabKey] || "편집";
+    inspector.classList.add("is-sheet-open");
+    inspector.classList.toggle("is-sheet-expanded", state.mobileSheetExpanded);
+  }
+  syncMobileUI();
+  updateMobileToolBar();
+  requestAnimationFrame(() => {
+    if (state.hasImage) fitZoom();
+    renderOverlay();
+  });
+}
+
+function closeMobileSheet() {
+  state.mobileSheet = null;
+  state.mobileSheetExpanded = false;
+  $("psInspector")?.classList.remove("is-sheet-open", "is-sheet-expanded");
+  $("psToolRail")?.classList.remove("is-sheet-open");
+  syncMobileUI();
+  updateMobileToolBar();
+  requestAnimationFrame(() => {
+    if (state.hasImage) fitZoom();
+    renderOverlay();
+  });
+}
+
+function updateMobileToolBar() {
+  const bar = $("mobToolBar");
+  const ctrl = $("mobToolControls");
+  if (!bar || !ctrl) return;
+
+  const activeSpecial = state.addingManualFace || state.tool !== "move";
+  if (!state.hasImage || !activeSpecial || state.mobileSheet) {
+    bar.hidden = true;
+    return;
+  }
+
+  bar.hidden = false;
+  ctrl.innerHTML = "";
+  const doneBtn = $("btnMobToolDone");
+  doneBtn.textContent = "완료";
+
+  if (state.addingManualFace) {
+    $("mobToolName").textContent = "모자이크 영역 추가";
+    ctrl.innerHTML = `<span>얼굴 위를 손가락으로 드래그하세요</span>`;
+    doneBtn.textContent = "취소";
+    return;
+  }
+
+  const tool = state.tool;
+  $("mobToolName").textContent = TOOL_LABELS[tool] || tool;
+
+  const addSizeSlider = (label = "크기", min = 2, max = 90) => {
+    const wrap = document.createElement("label");
+    wrap.style.cssText = "display:inline-flex;align-items:center;gap:5px;white-space:nowrap;";
+    wrap.innerHTML = `<span>${label}</span><input type="range" min="${min}" max="${max}" value="${state.size}">`;
+    wrap.querySelector("input").addEventListener("input", (e) => {
+      state.size = Number(e.target.value);
+      $("optSize").value = state.size;
+      $("optSizeVal").textContent = `${state.size}px`;
+    });
+    ctrl.appendChild(wrap);
+  };
+
+  const addColorInput = () => {
+    const inp = document.createElement("input");
+    inp.type = "color";
+    inp.value = state.color;
+    inp.title = "색상 선택";
+    inp.addEventListener("input", (e) => {
+      state.color = e.target.value;
+      $("optColor").value = state.color;
+    });
+    ctrl.appendChild(inp);
+  };
+
+  if (tool === "crop") {
+    const sel = document.createElement("select");
+    sel.innerHTML = $("optCropRatio").innerHTML;
+    sel.value = state.cropRatio;
+    sel.addEventListener("change", (e) => {
+      state.cropRatio = e.target.value;
+      $("optCropRatio").value = state.cropRatio;
+    });
+    const applyBtn = document.createElement("button");
+    applyBtn.type = "button";
+    applyBtn.className = "ps-btn ps-btn-sm ps-btn-success";
+    applyBtn.textContent = "자르기 적용";
+    applyBtn.addEventListener("click", () => {
+      if (state.cropRect) applyCropRect(state.cropRect);
+    });
+    ctrl.append(sel, applyBtn);
+    doneBtn.textContent = "취소";
+  } else if (tool === "select-rect") {
+    const mk = (text, targetId) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "ps-btn ps-btn-sm";
+      b.textContent = text;
+      b.addEventListener("click", () => $(targetId).click());
+      return b;
+    };
+    ctrl.append(mk("자르기", "btnSelCrop"), mk("모자이크", "btnSelMosaic"), mk("투명지우기", "btnSelClear"));
+  } else if (tool === "mosaic-brush") {
+    const sel = document.createElement("select");
+    sel.innerHTML = `<option value="pixel">픽셀</option><option value="blur">블러</option>`;
+    sel.value = state.mosaicBrushKind;
+    sel.addEventListener("change", (e) => {
+      state.mosaicBrushKind = e.target.value;
+      $("optMosaicBrushKind").value = state.mosaicBrushKind;
+    });
+    ctrl.appendChild(sel);
+    addSizeSlider("붓크기", 6, 80);
+  } else if (tool === "mask-brush") {
+    const sel = document.createElement("select");
+    sel.innerHTML = `<option value="restore">복원</option><option value="erase">지우기</option>`;
+    sel.value = state.maskBrushMode;
+    sel.addEventListener("change", (e) => {
+      state.maskBrushMode = e.target.value;
+      $("optMaskBrushMode").value = state.maskBrushMode;
+    });
+    ctrl.appendChild(sel);
+    addSizeSlider("크기", 4, 80);
+  } else if (["brush", "pencil", "highlighter", "spray"].includes(tool)) {
+    addColorInput();
+    addSizeSlider("크기", 2, 80);
+  } else if (["eraser", "bg-eraser", "heal-brush"].includes(tool)) {
+    addSizeSlider("크기", 4, 90);
+  } else if (tool === "shape") {
+    addColorInput();
+    const sel = document.createElement("select");
+    sel.innerHTML = $("optShapeKind").innerHTML;
+    sel.value = state.shapeKind;
+    sel.addEventListener("change", (e) => {
+      state.shapeKind = e.target.value;
+      $("optShapeKind").value = state.shapeKind;
+    });
+    ctrl.appendChild(sel);
+  } else if (tool === "text") {
+    addColorInput();
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "ps-btn ps-btn-sm";
+    b.textContent = "+ 문구 입력";
+    b.addEventListener("click", () => $("btnAddTextNow").click());
+    ctrl.appendChild(b);
+  } else if (tool === "fill") {
+    addColorInput();
+    ctrl.append(document.createTextNode("채울 영역을 탭하세요"));
+  } else if (tool === "eyedropper") {
+    ctrl.append(document.createTextNode("색을 추출할 곳을 탭하세요"));
+  } else if (tool === "pan") {
+    ctrl.append(document.createTextNode("두 손가락으로 확대·이동 가능"));
+  }
 }
 
 // === Canvas Sizing & Zoom ===
@@ -313,8 +565,9 @@ function syncCanvasSize(fit = true) {
 
 function fitZoom() {
   const scroll = $("canvasScroll");
-  const availW = Math.max(240, scroll.clientWidth - 56);
-  const availH = Math.max(200, scroll.clientHeight - 56);
+  const pad = isMobileViewport() ? 24 : 56;
+  const availW = Math.max(180, scroll.clientWidth - pad);
+  const availH = Math.max(140, scroll.clientHeight - pad);
   const z = Math.min(1, availW / state.width, availH / state.height);
   state.zoom = Math.max(0.12, Math.min(4, Math.round(z * 100) / 100));
   applyZoom();
@@ -327,7 +580,9 @@ function applyZoom() {
   mainCanvas.style.height = `${h}px`;
   overlayCanvas.style.width = `${w}px`;
   overlayCanvas.style.height = `${h}px`;
-  $("zoomLabel").textContent = `${Math.round(state.zoom * 100)}%`;
+  const pct = `${Math.round(state.zoom * 100)}%`;
+  $("zoomLabel").textContent = pct;
+  if ($("mobZoomLabel")) $("mobZoomLabel").textContent = pct;
 }
 
 // === Multi-Photo Document Queue & Filmstrip ===
@@ -502,6 +757,7 @@ function switchToDoc(index, { saveCurrent = true } = {}) {
   state.filters = { ...defaultFilterObj(), ...doc.filters };
   state.objects = doc.objects || [];
   state.selectedObjId = null;
+  state.selectedFaceId = null;
   state.layerVisibility = { base: true, paint: true, faces: true, ...doc.layerVisibility };
   state.cropRect = null;
   state.selectionRect = null;
@@ -518,6 +774,8 @@ function switchToDoc(index, { saveCurrent = true } = {}) {
   updateRetouchFaceDropdown();
   renderLayerList();
   renderAll();
+  syncMobileUI();
+  updateMobileToolBar();
   state.history = [];
   state.historyIndex = -1;
   pushHistory("사진 전환");
@@ -537,6 +795,8 @@ function renderBatchStrip(refitIfToggled = true) {
 
   strip.hidden = total < 2;
   if (total < 2) {
+    state.mobileBatchStripOpen = false;
+    syncMobileUI();
     if (refitIfToggled && !wasHidden && state.hasImage) fitZoom();
     return;
   }
@@ -545,6 +805,7 @@ function renderBatchStrip(refitIfToggled = true) {
   $("batchSelInfo").textContent = `선택 ${selectedCount}장`;
   $("btnBatchPrev").disabled = state.activeDocIndex <= 0;
   $("btnBatchNext").disabled = state.activeDocIndex >= total - 1;
+  syncMobileUI();
 
   const list = $("batchThumbList");
   list.innerHTML = "";
@@ -1220,9 +1481,10 @@ function renderOverlay() {
   ) {
     for (const face of state.faces) {
       const b = getPaddedFaceBox(face);
+      const isSel = face.id === state.selectedFaceId;
       overlayCtx.save();
       overlayCtx.strokeStyle = face.masked ? "#2563eb" : "#10b981";
-      overlayCtx.lineWidth = 2.2 * invZ;
+      overlayCtx.lineWidth = (isSel ? 2.8 : 2.2) * invZ;
       overlayCtx.setLineDash(face.masked ? [] : [6 * invZ, 4 * invZ]);
       if (state.mosaicShape === "ellipse") {
         overlayCtx.beginPath();
@@ -1241,6 +1503,18 @@ function renderOverlay() {
         face.masked ? "#1d4ed8" : "#059669",
         invZ
       );
+      if (isSel) {
+        // Bottom-right individual resize handle so users can easily grow/shrink a single face mosaic
+        const hx = b.x + b.w;
+        const hy = b.y + b.h;
+        overlayCtx.beginPath();
+        overlayCtx.arc(hx, hy, 7 * invZ, 0, Math.PI * 2);
+        overlayCtx.fillStyle = "#ffffff";
+        overlayCtx.fill();
+        overlayCtx.lineWidth = 2.4 * invZ;
+        overlayCtx.strokeStyle = "#2563eb";
+        overlayCtx.stroke();
+      }
       overlayCtx.restore();
     }
   }
@@ -1366,13 +1640,16 @@ function drawTag(ctx, x, y, text, bg, invZ) {
   ctx.font = `700 ${fs}px "Malgun Gothic", sans-serif`;
   const tw = ctx.measureText(text).width;
   const padX = 7 * invZ;
+  const boxW = tw + padX * 2;
   const th = fs + 8 * invZ;
+  const maxX = Math.max(2 * invZ, ctx.canvas.width - boxW - 3 * invZ);
+  const clampedX = Math.max(2 * invZ, Math.min(x, maxX));
   ctx.fillStyle = bg;
-  roundRectPath(ctx, x, y, tw + padX * 2, th, 5 * invZ);
+  roundRectPath(ctx, clampedX, y, boxW, th, 5 * invZ);
   ctx.fill();
   ctx.fillStyle = "#ffffff";
   ctx.textBaseline = "middle";
-  ctx.fillText(text, x + padX, y + th / 2 + 0.5 * invZ);
+  ctx.fillText(text, clampedX + padX, y + th / 2 + 0.5 * invZ);
   ctx.restore();
 }
 
@@ -1718,6 +1995,7 @@ function setTool(toolName) {
     text: "text",
   };
   overlayCanvas.style.cursor = cursorMap[toolName] || "crosshair";
+  updateMobileToolBar();
   renderOverlay();
 }
 
@@ -1730,7 +2008,8 @@ function getCanvasPoint(e) {
   };
 }
 
-function hitTestObject(x, y) {
+function hitTestObject(x, y, isTouch = false) {
+  const touchMult = isTouch ? 1.85 : 1;
   for (let i = state.objects.length - 1; i >= 0; i--) {
     const obj = state.objects[i];
     if (!obj.visible) continue;
@@ -1746,7 +2025,7 @@ function hitTestObject(x, y) {
     // Check rotation handle if already selected
     if (obj.id === state.selectedObjId) {
       const rotDist = Math.hypot(lx, ly - (-obj.h / 2 - 24 * invZ));
-      if (rotDist <= 14 * invZ) return { obj, handle: "rotate" };
+      if (rotDist <= 14 * invZ * touchMult) return { obj, handle: "rotate" };
       // Corner resize handles
       for (const [name, hx, hy] of [
         ["nw", -obj.w / 2, -obj.h / 2],
@@ -1754,7 +2033,7 @@ function hitTestObject(x, y) {
         ["se", obj.w / 2, obj.h / 2],
         ["sw", -obj.w / 2, obj.h / 2],
       ]) {
-        if (Math.hypot(lx - hx, ly - hy) <= 13 * invZ) {
+        if (Math.hypot(lx - hx, ly - hy) <= 13 * invZ * touchMult) {
           return { obj, handle: name };
         }
       }
@@ -1766,22 +2045,77 @@ function hitTestObject(x, y) {
   return null;
 }
 
-function hitTestFace(x, y) {
+function hitTestFace(x, y, isTouch = false) {
   if (!state.showFaceBoxes) return null;
+  if (!(state.activeTab === "mosaic" || state.activeTab === "batch" || state.addingManualFace)) return null;
+  const invZ = 1 / state.zoom;
+  const handleR = (isTouch ? 24 : 13) * invZ;
+  // Check resize handle of currently selected face first
+  if (state.selectedFaceId) {
+    const sel = state.faces.find((f) => f.id === state.selectedFaceId);
+    if (sel) {
+      const b = getPaddedFaceBox(sel);
+      if (Math.hypot(x - (b.x + b.w), y - (b.y + b.h)) <= handleR) {
+        return { face: sel, handle: "resize" };
+      }
+    }
+  }
+  const padHit = isTouch ? 6 * invZ : 0;
   for (let i = state.faces.length - 1; i >= 0; i--) {
     const face = state.faces[i];
     const b = getPaddedFaceBox(face);
-    if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) {
-      return face;
+    if (x >= b.x - padHit && x <= b.x + b.w + padHit && y >= b.y - padHit && y <= b.y + b.h + padHit) {
+      return { face, handle: "move" };
     }
   }
   return null;
+}
+
+// === Multi-Touch Pinch-to-Zoom & Two-Finger Pan Tracking ===
+const activePointers = new Map();
+let pinchState = null;
+
+function beginPinchGesture() {
+  const pts = Array.from(activePointers.values());
+  if (pts.length < 2) return;
+  const [p1, p2] = pts;
+  const dist = Math.hypot(p2.clientX - p1.clientX, p2.clientY - p1.clientY) || 1;
+  const midX = (p1.clientX + p2.clientX) / 2;
+  const midY = (p1.clientY + p2.clientY) / 2;
+  const sc = $("canvasScroll");
+
+  // If a single-finger draw just began right before the 2nd finger landed, revert that stray dab!
+  if (state.pointer && state.pointer.mode === "draw" && state.pointer.preDrawCanvas) {
+    state.paintCanvas.getContext("2d").clearRect(0, 0, state.width, state.height);
+    state.paintCanvas.getContext("2d").drawImage(state.pointer.preDrawCanvas, 0, 0);
+    state.paintDirty = state.pointer.preDrawDirty;
+    renderAll();
+  }
+  state.pointer = null;
+
+  pinchState = {
+    dist0: dist,
+    zoom0: state.zoom,
+    midX0: midX,
+    midY0: midY,
+    sl0: sc.scrollLeft,
+    st0: sc.scrollTop,
+  };
 }
 
 // === Pointer Interaction on Canvas ===
 overlayCanvas.addEventListener("pointerdown", (e) => {
   if (!state.hasImage) return;
   overlayCanvas.setPointerCapture(e.pointerId);
+  activePointers.set(e.pointerId, { clientX: e.clientX, clientY: e.clientY });
+
+  // Two-finger pinch-zoom & pan on touchscreens (works smoothly in any tool mode)
+  if (activePointers.size >= 2) {
+    beginPinchGesture();
+    return;
+  }
+
+  const isTouch = e.pointerType === "touch";
   const pt = getCanvasPoint(e);
 
   // Compare divider drag
@@ -1826,7 +2160,7 @@ overlayCanvas.addEventListener("pointerdown", (e) => {
 
   // Text Tool
   if (state.tool === "text") {
-    const hit = hitTestObject(pt.x, pt.y);
+    const hit = hitTestObject(pt.x, pt.y, isTouch);
     if (hit && hit.obj.type === "text") {
       selectObject(hit.obj.id);
       state.pointer = {
@@ -1850,6 +2184,7 @@ overlayCanvas.addEventListener("pointerdown", (e) => {
   if (state.tool === "crop" && state.cropRect) {
     const r = normalizeRect(state.cropRect);
     const invZ = 1 / state.zoom;
+    const cropHitR = (isTouch ? 28 : 16) * invZ;
     let handle = "new";
     for (const [hname, hx, hy] of [
       ["nw", r.x, r.y],
@@ -1857,7 +2192,7 @@ overlayCanvas.addEventListener("pointerdown", (e) => {
       ["se", r.x + r.w, r.y + r.h],
       ["sw", r.x, r.y + r.h],
     ]) {
-      if (Math.hypot(pt.x - hx, pt.y - hy) <= 16 * invZ) {
+      if (Math.hypot(pt.x - hx, pt.y - hy) <= cropHitR) {
         handle = hname;
         break;
       }
@@ -1877,11 +2212,12 @@ overlayCanvas.addEventListener("pointerdown", (e) => {
     return;
   }
 
-  // Move / Select Tool (checks vector objects first, then clickable face mosaic toggle!)
+  // Move / Select Tool (checks vector objects first, then clickable/resizable face mosaic!)
   if (state.tool === "move") {
-    const hit = hitTestObject(pt.x, pt.y);
+    const hit = hitTestObject(pt.x, pt.y, isTouch);
     if (hit) {
       selectObject(hit.obj.id);
+      state.selectedFaceId = null;
       state.pointer = {
         mode: "obj",
         handle: hit.handle,
@@ -1894,20 +2230,34 @@ overlayCanvas.addEventListener("pointerdown", (e) => {
       return;
     }
 
-    const face = hitTestFace(pt.x, pt.y);
-    if (face) {
-      state.pointer = {
-        mode: "face-click-or-drag",
-        face,
-        startX: pt.x,
-        startY: pt.y,
-        origBox: { ...face.box },
-        moved: false,
-      };
+    const faceHit = hitTestFace(pt.x, pt.y, isTouch);
+    if (faceHit) {
+      selectObject(null);
+      state.selectedFaceId = faceHit.face.id;
+      if (faceHit.handle === "resize") {
+        state.pointer = {
+          mode: "face-resize",
+          face: faceHit.face,
+          startX: pt.x,
+          startY: pt.y,
+          origBox: { ...faceHit.face.box },
+        };
+      } else {
+        state.pointer = {
+          mode: "face-click-or-drag",
+          face: faceHit.face,
+          startX: pt.x,
+          startY: pt.y,
+          origBox: { ...faceHit.face.box },
+          moved: false,
+        };
+      }
+      renderOverlay();
       return;
     }
 
     selectObject(null);
+    state.selectedFaceId = null;
     renderOverlay();
     return;
   }
@@ -1920,13 +2270,40 @@ overlayCanvas.addEventListener("pointerdown", (e) => {
 
   // Freehand Paint / Brush / Erasers / Spray / Mosaic Brush / Heal Brush / Mask Brush
   if (["pencil", "brush", "highlighter", "spray", "eraser", "bg-eraser", "mosaic-brush", "heal-brush", "mask-brush"].includes(state.tool)) {
-    state.pointer = { mode: "draw", lastX: pt.x, lastY: pt.y };
+    const preDrawCanvas = isTouch && state.tool !== "bg-eraser" && state.tool !== "mask-brush" ? cloneCanvas(state.paintCanvas) : null;
+    state.pointer = {
+      mode: "draw",
+      lastX: pt.x,
+      lastY: pt.y,
+      preDrawCanvas,
+      preDrawDirty: state.paintDirty,
+    };
     applyDrawStep(pt.x, pt.y, pt.x, pt.y, true);
     renderAll();
   }
 });
 
 overlayCanvas.addEventListener("pointermove", (e) => {
+  if (activePointers.has(e.pointerId)) {
+    activePointers.set(e.pointerId, { clientX: e.clientX, clientY: e.clientY });
+  }
+
+  if (pinchState && activePointers.size >= 2) {
+    const [p1, p2] = Array.from(activePointers.values());
+    const dist = Math.hypot(p2.clientX - p1.clientX, p2.clientY - p1.clientY) || 1;
+    const midX = (p1.clientX + p2.clientX) / 2;
+    const midY = (p1.clientY + p2.clientY) / 2;
+    const ratio = dist / pinchState.dist0;
+    const nextZoom = Math.max(0.15, Math.min(4.5, Math.round(pinchState.zoom0 * ratio * 100) / 100));
+    state.zoom = nextZoom;
+    applyZoom();
+    const sc = $("canvasScroll");
+    sc.scrollLeft = pinchState.sl0 - (midX - pinchState.midX0);
+    sc.scrollTop = pinchState.st0 - (midY - pinchState.midY0);
+    renderOverlay();
+    return;
+  }
+
   if (!state.pointer) return;
   const pt = getCanvasPoint(e);
   const p = state.pointer;
@@ -2031,10 +2408,22 @@ overlayCanvas.addEventListener("pointermove", (e) => {
     return;
   }
 
+  if (p.mode === "face-resize") {
+    const dx = pt.x - p.startX;
+    const dy = pt.y - p.startY;
+    const nw = Math.max(16, Math.min(state.width - p.origBox.x, p.origBox.w + dx));
+    const nh = Math.max(16, Math.min(state.height - p.origBox.y, p.origBox.h + dy));
+    p.face.box.w = nw;
+    p.face.box.h = nh;
+    renderAll();
+    return;
+  }
+
   if (p.mode === "face-click-or-drag") {
     const dx = pt.x - p.startX;
     const dy = pt.y - p.startY;
-    if (Math.hypot(dx, dy) > 6) {
+    const moveThresh = e.pointerType === "touch" ? 10 / state.zoom : 6;
+    if (Math.hypot(dx, dy) > moveThresh) {
       p.moved = true;
       p.face.box.x = Math.max(0, Math.min(state.width - p.origBox.w, p.origBox.x + dx));
       p.face.box.y = Math.max(0, Math.min(state.height - p.origBox.h, p.origBox.y + dy));
@@ -2051,7 +2440,12 @@ overlayCanvas.addEventListener("pointermove", (e) => {
   }
 });
 
-overlayCanvas.addEventListener("pointerup", () => {
+const onPointerEnd = (e) => {
+  activePointers.delete(e.pointerId);
+  if (pinchState) {
+    if (activePointers.size < 2) pinchState = null;
+    return;
+  }
   if (!state.pointer) return;
   const p = state.pointer;
   state.pointer = null;
@@ -2064,6 +2458,7 @@ overlayCanvas.addEventListener("pointerup", () => {
   if (p.mode === "manual-face") {
     const r = normalizeRect({ x: p.startX, y: p.startY, w: p.curX - p.startX, h: p.curY - p.startY });
     state.addingManualFace = false;
+    updateMobileToolBar();
     if (r.w >= 12 && r.h >= 12) {
       const idx = state.faces.length + 1;
       const face = {
@@ -2079,6 +2474,7 @@ overlayCanvas.addEventListener("pointerup", () => {
         thumbUrl: makeFaceThumbnail(r),
       };
       state.faces.push(face);
+      state.selectedFaceId = face.id;
       renderFaceList();
       pushHistory("수동 모자이크 추가");
       renderAll();
@@ -2086,6 +2482,14 @@ overlayCanvas.addEventListener("pointerup", () => {
     } else {
       renderOverlay();
     }
+    return;
+  }
+
+  if (p.mode === "face-resize") {
+    p.face.thumbUrl = makeFaceThumbnail(p.face.box);
+    renderFaceList();
+    pushHistory("얼굴 영역 크기 조절");
+    renderAll();
     return;
   }
 
@@ -2118,7 +2522,24 @@ overlayCanvas.addEventListener("pointerup", () => {
   if (p.mode === "draw" || p.mode === "obj") {
     pushHistory(p.mode === "draw" ? "그리기" : "오브젝트 변형");
   }
-});
+};
+
+overlayCanvas.addEventListener("pointerup", onPointerEnd);
+overlayCanvas.addEventListener("pointercancel", onPointerEnd);
+
+// Ctrl+Wheel / Trackpad pinch zoom on desktop
+$("canvasScroll").addEventListener(
+  "wheel",
+  (e) => {
+    if (!state.hasImage || (!e.ctrlKey && !e.metaKey)) return;
+    e.preventDefault();
+    const delta = e.deltaY < 0 ? 0.12 : -0.12;
+    state.zoom = Math.max(0.15, Math.min(4.5, Math.round((state.zoom + delta) * 100) / 100));
+    applyZoom();
+    renderOverlay();
+  },
+  { passive: false }
+);
 
 // Double-click text object to edit its Korean text
 overlayCanvas.addEventListener("dblclick", (e) => {
@@ -2312,7 +2733,11 @@ async function runDetectFaces(autoMosaic = false) {
   }
   setBusy(true, "AI 얼굴 인식 모델을 불러오는 중입니다...");
   try {
-    const detected = await detectFacesAndLandmarks(state.sourceCanvas, (msg) => setBusy(true, msg));
+    const detected = await detectFacesAndLandmarks(
+      state.sourceCanvas,
+      (msg) => setBusy(true, msg),
+      { sensitivity: state.faceDetectSensitivity }
+    );
     const manuals = state.faces.filter((f) => f.manual);
     state.faces = [
       ...detected.map((f) => ({
@@ -2878,7 +3303,9 @@ async function runBatchDetectFaces({ autoMosaic = false, rescanAll = false } = {
       await yieldFrame();
 
       if (!doc.facesDetected || rescanAll) {
-        const detected = await detectFacesAndLandmarks(doc.sourceCanvas, () => {});
+        const detected = await detectFacesAndLandmarks(doc.sourceCanvas, () => {}, {
+          sensitivity: state.faceDetectSensitivity,
+        });
         const manuals = (doc.faces || []).filter((f) => f.manual);
         doc.faces = [
           ...detected.map((f) => ({
@@ -3161,7 +3588,9 @@ async function applyBatchRetouch() {
       await yieldFrame();
 
       if (!doc.facesDetected) {
-        const detected = await detectFacesAndLandmarks(doc.sourceCanvas, () => {});
+        const detected = await detectFacesAndLandmarks(doc.sourceCanvas, () => {}, {
+          sensitivity: state.faceDetectSensitivity,
+        });
         const manuals = (doc.faces || []).filter((f) => f.manual);
         doc.faces = [
           ...detected.map((f) => ({
@@ -3598,6 +4027,8 @@ function syncMosaicControls() {
   $("faceMosaicPaddingVal").textContent = padText;
   $("batchMosaicPadding").value = state.mosaicPadding;
   $("batchMosaicPaddingVal").textContent = padText;
+  if ($("faceDetectSensitivity")) $("faceDetectSensitivity").value = state.faceDetectSensitivity;
+  if ($("batchDetectSensitivity")) $("batchDetectSensitivity").value = state.faceDetectSensitivity;
 }
 
 function syncControlsFromState() {
@@ -3683,7 +4114,10 @@ function initUI() {
       btn.className = "ps-sticker-btn";
       btn.title = s.name;
       btn.innerHTML = `<img src="${s.dataUrl}" alt="${s.name}">`;
-      btn.addEventListener("click", () => addStickerObject(s, s.name));
+      btn.addEventListener("click", () => {
+        addStickerObject(s, s.name);
+        if (isMobileViewport()) closeMobileSheet();
+      });
       stGrid.appendChild(btn);
     });
   };
@@ -3707,9 +4141,12 @@ function initUI() {
     tab.addEventListener("click", () => activateTab(tab.dataset.tab));
   });
 
-  // Left Tool Rail
+  // Left Tool Rail (also serves as Mobile Tool Sheet)
   document.querySelectorAll(".ps-tool").forEach((btn) => {
-    btn.addEventListener("click", () => setTool(btn.dataset.tool));
+    btn.addEventListener("click", () => {
+      setTool(btn.dataset.tool);
+      if (isMobileViewport()) closeMobileSheet();
+    });
   });
 
   // Busy overlay cancel button for batch tasks
@@ -3962,6 +4399,7 @@ function initUI() {
     state.maskBrushMode = "restore";
     $("optMaskBrushMode").value = "restore";
     setTool("mask-brush");
+    if (isMobileViewport()) closeMobileSheet();
     showToast("지워진 부분 위를 문질러 복원하세요.");
   });
   $("btnMaskErase").addEventListener("click", () => {
@@ -3972,6 +4410,7 @@ function initUI() {
     state.maskBrushMode = "erase";
     $("optMaskBrushMode").value = "erase";
     setTool("mask-brush");
+    if (isMobileViewport()) closeMobileSheet();
     showToast("남은 배경 위를 문질러 투명하게 지우세요.");
   });
   $("btnClearCutout").addEventListener("click", () => {
@@ -4038,9 +4477,21 @@ function initUI() {
     if (!state.hasImage) return;
     state.addingManualFace = true;
     overlayCanvas.style.cursor = "crosshair";
+    if (isMobileViewport()) closeMobileSheet();
+    else updateMobileToolBar();
     showToast("사진 위에서 모자이크할 영역을 드래그해 그려주세요.", 3500);
   });
-  $("btnUseMosaicBrush").addEventListener("click", () => setTool("mosaic-brush"));
+  $("btnUseMosaicBrush").addEventListener("click", () => {
+    setTool("mosaic-brush");
+    if (isMobileViewport()) closeMobileSheet();
+  });
+
+  const onDetectSensitivityChange = (val) => {
+    state.faceDetectSensitivity = val || "standard";
+    syncMosaicControls();
+  };
+  $("faceDetectSensitivity")?.addEventListener("change", (e) => onDetectSensitivityChange(e.target.value));
+  $("batchDetectSensitivity")?.addEventListener("change", (e) => onDetectSensitivityChange(e.target.value));
 
   const onMosaicStyleChange = (val) => {
     state.mosaicStyle = val;
@@ -4201,6 +4652,7 @@ function initUI() {
   });
   $("btnUseHealBrush").addEventListener("click", () => {
     setTool("heal-brush");
+    if (isMobileViewport()) closeMobileSheet();
     showToast("주름이나 잡티 위를 가볍게 클릭하거나 문질러 지워보세요.");
   });
 
@@ -4414,13 +4866,124 @@ function initUI() {
     }
   });
 
+  // === Smartphone / Mobile App Interface Bindings ===
+  $("btnMobNavToggle")?.addEventListener("click", () => {
+    const open = document.body.classList.toggle("mob-nav-open");
+    $("btnMobNavToggle").setAttribute("aria-expanded", open ? "true" : "false");
+  });
+  $("btnMobOpen")?.addEventListener("click", triggerOpen);
+  $("btnMobUndo")?.addEventListener("click", undo);
+  $("btnMobRedo")?.addEventListener("click", redo);
+  $("btnMobCompare")?.addEventListener("click", () => {
+    $("btnCompare").click();
+    syncMobileUI();
+  });
+
+  // Mobile floating zoom & batch filmstrip toggle pills
+  $("btnMobZoomIn")?.addEventListener("click", () => $("btnZoomIn").click());
+  $("btnMobZoomOut")?.addEventListener("click", () => $("btnZoomOut").click());
+  $("btnMobZoomFit")?.addEventListener("click", () => $("btnZoomFit").click());
+  $("btnMobBatchToggle")?.addEventListener("click", () => {
+    state.mobileBatchStripOpen = !state.mobileBatchStripOpen;
+    syncMobileUI();
+    requestAnimationFrame(() => {
+      if (state.hasImage) fitZoom();
+      renderOverlay();
+    });
+  });
+
+  // Mobile bottom navigation dock
+  document.querySelectorAll(".ps-dock-btn").forEach((btn) => {
+    btn.addEventListener("click", () => openMobileSheet(btn.dataset.mobTab));
+  });
+
+  // Mobile bottom sheet header controls (expand / collapse)
+  $("btnMobSheetClose")?.addEventListener("click", closeMobileSheet);
+  $("btnMobToolRailClose")?.addEventListener("click", closeMobileSheet);
+  $("btnMobSheetExpand")?.addEventListener("click", () => {
+    state.mobileSheetExpanded = !state.mobileSheetExpanded;
+    $("psInspector")?.classList.toggle("is-sheet-expanded", state.mobileSheetExpanded);
+    requestAnimationFrame(() => {
+      if (state.hasImage) fitZoom();
+      renderOverlay();
+    });
+  });
+  // Allow tapping the sheet grip handle to toggle expand/collapse smoothly
+  $("mobSheetHead")?.querySelector(".ps-sheet-grip")?.addEventListener("click", () => {
+    $("btnMobSheetExpand")?.click();
+  });
+
+  // Mobile contextual active-tool bar Done/Cancel button
+  $("btnMobToolDone")?.addEventListener("click", () => {
+    state.addingManualFace = false;
+    setTool("move");
+    updateMobileToolBar();
+  });
+
+  // Mobile Save & More Action Sheet
+  const openMobSave = () => {
+    document.body.classList.remove("mob-nav-open");
+    syncMobileUI();
+    $("mobileSaveModal").hidden = false;
+  };
+  const closeMobSave = () => {
+    $("mobileSaveModal").hidden = true;
+  };
+  $("btnMobSaveMenu")?.addEventListener("click", openMobSave);
+  $("btnMobSaveClose")?.addEventListener("click", closeMobSave);
+  $("mobileSaveModal")?.addEventListener("click", (e) => {
+    if (e.target === $("mobileSaveModal")) closeMobSave();
+  });
+  $("btnMobSaveJpg")?.addEventListener("click", () => {
+    closeMobSave();
+    exportImage("image/jpeg", 0.93, sanitizeBaseFilename(state.filename) + "_edited");
+  });
+  $("btnMobSavePng")?.addEventListener("click", () => {
+    closeMobSave();
+    $("btnQuickPng").click();
+  });
+  $("btnMobSaveCustom")?.addEventListener("click", () => {
+    closeMobSave();
+    $("btnOpenExport").click();
+  });
+  $("btnMobSaveBatchZip")?.addEventListener("click", () => {
+    closeMobSave();
+    openBatchExportModal();
+  });
+  $("btnMobAddMore")?.addEventListener("click", () => {
+    closeMobSave();
+    triggerAdd();
+  });
+  $("btnMobNewCanvas")?.addEventListener("click", () => {
+    closeMobSave();
+    $("btnNewCanvas").click();
+  });
+  $("btnMobSample")?.addEventListener("click", () => {
+    closeMobSave();
+    loadSamplePhoto();
+  });
+  $("btnMobReset")?.addEventListener("click", () => {
+    closeMobSave();
+    $("btnResetAll").click();
+  });
+
   window.addEventListener("resize", () => {
+    if (!isMobileViewport()) {
+      document.body.classList.remove("mob-nav-open");
+      $("psInspector")?.classList.remove("is-sheet-open", "is-sheet-expanded");
+      $("psToolRail")?.classList.remove("is-sheet-open");
+      state.mobileSheet = null;
+    }
+    syncMobileUI();
+    updateMobileToolBar();
     if (state.hasImage) fitZoom();
   });
 
   syncMosaicControls();
   renderBatchStrip(false);
   renderLayerList();
+  syncMobileUI();
+  updateMobileToolBar();
   fitZoom();
 }
 
