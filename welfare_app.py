@@ -107,6 +107,7 @@ def sitemap():
         "/office",
         "/zip",
         "/player",
+        "/recorder",
         "/photo",
         "/video",
         "/design",

@@ -37,6 +37,9 @@
 .sw-hero.theme-player {
   background: linear-gradient(125deg, #0b1120 0%, #1e1b4b 58%, #3730a3 100%);
 }
+.sw-hero.theme-recorder {
+  background: linear-gradient(125deg, #0b131c 0%, #0f3d38 58%, #047857 100%);
+}
 
 .sw-badges {
   display: flex;
@@ -276,6 +279,11 @@
   color: #3730a3;
   font-weight: 700;
 }
+.sw-table td.hl-recorder {
+  background: #ecfdf5;
+  color: #047857;
+  font-weight: 700;
+}
 
 .sw-kbd-grid {
   display: grid;
@@ -343,6 +351,9 @@
 }
 .sw-cert-btn.theme-player {
   background: #4f46e5;
+}
+.sw-cert-btn.theme-recorder {
+  background: #047857;
 }
 .sw-cert-err {
   margin-top: 8px;
