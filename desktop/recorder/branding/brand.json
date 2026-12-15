@@ -1,0 +1,21 @@
+{
+  "product_name": "화면녹화기",
+  "product_name_en": "Welfarego RECORDER",
+  "product_name_no_spaces": "WelfaregoRECORDER",
+  "short_name": "화면녹화기",
+  "vendor": "Welfarego",
+  "package_version": "1.2.0",
+  "release_tag": "recorder-v1.2.0",
+  "engine_name": "Windows Desktop Duplication · Graphics Capture · WASAPI · Media Foundation (OS 내장)",
+  "app_license": "0BSD",
+  "homepage_url": "https://welfarego.co.kr/recorder",
+  "release_notes_url": "https://github.com/BUSTUDY/welfarego/releases",
+  "source_repo_url": "https://github.com/BUSTUDY/welfarego",
+  "privacy_policy_url": "https://welfarego.co.kr/about",
+  "colors": {
+    "accent": "#61E7AE",
+    "danger": "#FF787F",
+    "bg_dark": "#10161F",
+    "surface_dark": "#1A222F"
+  }
+}

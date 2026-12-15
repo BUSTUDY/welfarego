@@ -1,0 +1,35 @@
+화면녹화기 (Welfarego RECORDER) 1.2.0 — Open Source & Engine Notice
+===================================================================
+
+1. License
+   The recorder source code is distributed under the Zero-Clause BSD
+   license (0BSD, see LICENSE) by Welfarego (https://welfarego.co.kr/recorder).
+   Individuals, companies, schools, public agencies and non-profits may use,
+   modify and redistribute it, including for commercial purposes.
+
+2. No bundled third-party binaries
+   The program bundles no third-party DLLs, advertising or tracking SDKs.
+   It calls the media components built into Windows 10/11:
+   - DXGI Desktop Duplication and Windows.Graphics.Capture (screen / window capture)
+   - WASAPI (PC sound and microphone)
+   - Media Foundation (H.264 video and AAC audio encoding, MP4 muxing)
+
+3. Codec rights
+   H.264 and AAC are encoded by the encoders supplied with Windows. If you
+   publicly distribute recordings commercially, check the codec rights that
+   apply in your country and distribution method
+   (for example https://www.via-la.com/licensing-programs/avc-h-264/).
+
+4. 6-month renewal
+   Official installers record the install date. Six months after installation
+   the app stops starting and points to https://welfarego.co.kr/recorder, where the
+   latest free version can be installed again at no charge.
+
+5. Complete source code
+   - GitHub repository: https://github.com/BUSTUDY/welfarego (desktop/recorder/)
+   - Matching release source archive: WelfaregoRECORDER_1.2.0_Source.zip
+   - Direct web link: https://welfarego.co.kr/recorder/download/source.zip
+
+6. Trademark notice
+   "Windows" and "Microsoft" are trademarks of Microsoft Corporation.
+   This project is not affiliated with, endorsed by, or sponsored by Microsoft.

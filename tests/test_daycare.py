@@ -69,7 +69,7 @@ class DaycareAndOfficeTests(unittest.TestCase):
         self.assertEqual(
             [(label, re.findall(r'<a href="([^"]+)"', links)) for label, links in menus],
             [
-                ("업무용 프로그램", ["/office", "/zip", "/player", "/writer", "/convert"]),
+                ("업무용 프로그램", ["/office", "/zip", "/player", "/recorder", "/writer", "/convert"]),
                 ("시설 실무자료", ["/daycare", "/childcenter"]),
                 ("미디어 편집", ["/photo", "/video"]),
             ],
@@ -79,7 +79,7 @@ class DaycareAndOfficeTests(unittest.TestCase):
             self.assertIn(f"/releases/download/writer-v1.0.0/{suffix}", writer)
 
         shortcuts = home.split('<ul class="quick-grid">', 1)[1].split("</ul>", 1)[0]
-        self.assertEqual(shortcuts.count("<li>"), 10)
+        self.assertEqual(shortcuts.count("<li>"), 11)
         for path, icon in (("/zip", "ic-hub-zip"), ("/player", "ic-hub-player"), ("/office", "ic-office")):
             self.assertIn(f'href="{path}"', shortcuts)
             self.assertIn(f'<use href="#{icon}"', shortcuts)
@@ -689,6 +689,56 @@ class DaycareAndOfficeTests(unittest.TestCase):
             "/static/software/zip-preview-1.0.0.png",
             "/static/software/player-preview-2.0.0.png",
         ):
+            with self.client.get(asset) as r:
+                self.assertEqual(r.status_code, 200, asset)
+
+    def test_welfarego_recorder_page_downloads_seo_and_certificate(self):
+        import json
+
+        resp = self.client.get("/recorder")
+        self.assertEqual(resp.status_code, 200)
+        html = resp.get_data(as_text=True)
+        for needle in (
+            "화면녹화기",
+            "0BSD 오픈소스",
+            "/recorder/download/setup",
+            "/recorder/download/source.zip",
+            "/static/software/recorder-preview-1.2.0.png",
+            "상업적 무료",
+            "설치일로부터 6개월이 지나면 앱 실행이 종료됩니다.",
+        ):
+            self.assertIn(needle, html, needle)
+        for banned in ("평생 무료", "영구 무료", "외부 코덱 0개", "특허 부담 없음", "알집", "반디집", "곰플레이어", "팟플레이어"):
+            self.assertNotIn(banned, html)
+        blocks = re.findall(r'<script type="application/ld\+json"[^>]*>(.*?)</script>', html, re.S)
+        self.assertTrue(blocks)
+        graph = json.loads(blocks[0])["@graph"]
+        self.assertEqual(
+            [g["@type"] for g in graph],
+            ["WebSite", "SoftwareApplication", "FAQPage", "BreadcrumbList"],
+        )
+        self.assertEqual(graph[1]["license"], "https://spdx.org/licenses/0BSD.html")
+
+        home = self.client.get("/").get_data(as_text=True)
+        self.assertIn("화면녹화기", home)
+        self.assertIn("/recorder", home)
+
+        for method in ("GET", "HEAD"):
+            dl = self.client.open("/recorder/download/setup", method=method)
+            self.assertEqual(dl.status_code, 302)
+            self.assertTrue(dl.location.endswith("/recorder-v1.2.0/WelfaregoRECORDER_1.2.0_Setup_x64.exe"))
+        src = self.client.get("/recorder/download/source.zip")
+        self.assertEqual(src.status_code, 302)
+        self.assertTrue(src.location.endswith("/recorder-v1.2.0/WelfaregoRECORDER_1.2.0_Source.zip"))
+
+        self.assertEqual(self.client.get("/recorder/license-certificate?org=ㅁㄴㅇㄹ&users=5").status_code, 302)
+        cert = self.client.get("/recorder/license-certificate?org=주식회사한빛테크&rep=김대표&users=15")
+        self.assertEqual(cert.status_code, 200)
+        ch = cert.get_data(as_text=True)
+        for needle in ("주식회사한빛테크", "화면녹화기", "0BSD", "福祉高印", "/recorder/download/source.zip"):
+            self.assertIn(needle, ch, needle)
+
+        for asset in ("/static/software/recorder-icon.png", "/static/software/recorder-preview-1.2.0.png"):
             with self.client.get(asset) as r:
                 self.assertEqual(r.status_code, 200, asset)
 

@@ -37,6 +37,7 @@ class WelfareAppTests(unittest.TestCase):
                 "https://welfarego.co.kr/office",
                 "https://welfarego.co.kr/zip",
                 "https://welfarego.co.kr/player",
+                "https://welfarego.co.kr/recorder",
                 "https://welfarego.co.kr/photo",
                 "https://welfarego.co.kr/video",
                 "https://welfarego.co.kr/design",
@@ -59,6 +60,7 @@ class WelfareAppTests(unittest.TestCase):
             "/office": "https://welfarego.co.kr/static/og/welfarego-office-2026.png",
             "/zip": "https://welfarego.co.kr/static/og/welfarego-zip-2026.png",
             "/player": "https://welfarego.co.kr/static/og/welfarego-player-2026.png",
+            "/recorder": "https://welfarego.co.kr/static/og/welfarego-recorder-2026.png",
             "/childcenter": "https://welfarego.co.kr/static/og/welfarego-childcenter-2026.png",
             "/childcenter/evaluation": "https://welfarego.co.kr/static/og/welfarego-childcenter-2026.png",
             "/childcenter/operations": "https://welfarego.co.kr/static/og/welfarego-childcenter-2026.png",
@@ -101,6 +103,7 @@ class WelfareAppTests(unittest.TestCase):
             "/static/og/welfarego-office-2026.png",
             "/static/og/welfarego-zip-2026.png",
             "/static/og/welfarego-player-2026.png",
+            "/static/og/welfarego-recorder-2026.png",
             "/static/og/welfarego-childcenter-2026.png",
             "/static/og/welfare.png",
         ):

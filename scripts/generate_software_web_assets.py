@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate 1200x630 OG images and crisp Korean desktop UI previews for Welfarego ZIP & PLAYER."""
+"""Generate 1200x630 OG images and crisp Korean desktop UI previews for Welfarego ZIP, PLAYER & RECORDER (화면녹화기)."""
 
 from __future__ import annotations
 
@@ -357,6 +357,155 @@ def build_player_preview(icon_path: Path) -> None:
     img.save(SW_DIR / "player-preview-2.0.0.png", format="PNG")
 
 
+def build_recorder_og(icon_path: Path) -> None:
+    img = draw_gradient(1200, 630, (11, 19, 28), (18, 78, 70))
+    draw = ImageDraw.Draw(img)
+
+    draw.ellipse([850, -80, 1340, 410], outline=(52, 211, 153), width=2)
+    draw.ellipse([930, 310, 1290, 670], outline=(110, 231, 183), width=2)
+
+    # Right dark-glass card
+    draw.rounded_rectangle([770, 74, 1136, 556], radius=28, fill=(16, 22, 31), outline=(97, 231, 174), width=2)
+    icon = Image.open(icon_path).convert("RGBA").resize((124, 124), Image.Resampling.LANCZOS)
+    img.paste(icon, (892, 112), icon)
+    draw.text((866, 256), "화면녹화기", font=font(30, True), fill=(255, 255, 255))
+    draw.text((844, 300), "Windows 10/11 64-bit", font=font(19, False), fill=(167, 243, 208))
+    features = [
+        "✓ 개인·기업·기관 상업적 무료",
+        "✓ 모니터 · 창 · 영역 녹화",
+        "✓ PC 소리 + 마이크 동시 녹음",
+        "✓ 480p~4K · 30~120fps MP4",
+        "✓ 단축키 Ctrl+Shift+F9",
+    ]
+    fy = 348
+    for feat in features:
+        draw.text((800, fy), feat, font=font(18, True), fill=(209, 250, 229))
+        fy += 36
+
+    f_pill = font(20, True)
+    w1 = draw_pill(draw, 72, 78, "기업 · 개인 · 기관 상업적 무료", (209, 250, 229), (6, 78, 59), f_pill)
+    draw_pill(draw, 72 + w1 + 14, 78, "0BSD 오픈소스", (97, 231, 174), (15, 23, 42), f_pill)
+
+    draw.text((72, 152), "가볍고 간편한", font=font(60, True), fill=(255, 255, 255))
+    draw.text((72, 228), "무료 화면녹화기", font=font(60, True), fill=(110, 231, 183))
+    draw.text((72, 326), "화면 · 게임 · 특정 창을 선명한 MP4로 저장", font=font(24, False), fill=(226, 232, 240))
+    draw.text((72, 366), "회원가입·워터마크 없이 단축키 한 번으로 시작·종료", font=font(22, False), fill=(167, 243, 208))
+
+    draw.rounded_rectangle([72, 466, 700, 546], radius=16, fill=(6, 95, 70))
+    draw.text((98, 490), "welfarego.co.kr/recorder  ·  Windows x64 원클릭 .exe", font=font(22, True), fill=(255, 255, 255))
+
+    OG_DIR.mkdir(parents=True, exist_ok=True)
+    img.save(OG_DIR / "welfarego-recorder-2026.png", format="PNG")
+
+
+def build_recorder_preview(icon_path: Path) -> None:
+    """Faithful mock of the 화면녹화기 main window (748x722 client) used on /recorder."""
+    bg, card, field = (16, 22, 31), (26, 34, 47), (35, 46, 61)
+    outline, text, muted = (58, 73, 94), (237, 242, 250), (177, 190, 208)
+    accent, ink = (97, 231, 174), (14, 35, 29)
+    w, h = 800, 800
+    ox, oy = 26, 54  # client-area origin on the canvas
+    img = Image.new("RGB", (w, h), (12, 17, 26))
+    draw = ImageDraw.Draw(img)
+
+    draw.rounded_rectangle([ox, 22, ox + 748, oy + 722], radius=10, fill=bg, outline=(51, 65, 85), width=2)
+    draw.rounded_rectangle([ox, 22, ox + 748, oy], radius=10, fill=(24, 31, 43))
+    draw.rectangle([ox + 1, oy - 10, ox + 747, oy], fill=(24, 31, 43))
+    small_icon = Image.open(icon_path).convert("RGBA").resize((18, 18), Image.Resampling.LANCZOS)
+    img.paste(small_icon, (ox + 12, 29), small_icon)
+    draw.text((ox + 38, 28), "화면녹화기", font=font(14, True), fill=text)
+    draw.line([ox + 748 - 28, 32, ox + 748 - 18, 42], fill=muted, width=2)
+    draw.line([ox + 748 - 28, 42, ox + 748 - 18, 32], fill=muted, width=2)
+    draw.line([ox + 748 - 62, 38, ox + 748 - 52, 38], fill=muted, width=2)
+
+    def box(x, y, bw, bh, fill, line=None, radius=7):
+        draw.rounded_rectangle([ox + x, oy + y, ox + x + bw, oy + y + bh], radius=radius, fill=fill, outline=line)
+
+    def label(x, y, value, fnt, fill):
+        draw.text((ox + x, oy + y), value, font=fnt, fill=fill)
+
+    def right_label(right, y, value, fnt, fill):
+        width = draw.textbbox((0, 0), value, font=fnt)[2]
+        draw.text((ox + right - width, oy + y), value, font=fnt, fill=fill)
+
+    def combo(x, y, bw, bh, value):
+        box(x, y, bw, bh, field, outline)
+        label(x + 12, y + 7, value, font(14, False), text)
+        mx, my = ox + x + bw - 22, oy + y + bh // 2
+        draw.line([mx, my - 3, mx + 5, my + 3, mx + 10, my - 3], fill=muted, width=2)
+
+    def button(x, y, bw, bh, value, fill=field, fg=text, fnt=None, line=outline):
+        box(x, y, bw, bh, fill, line)
+        fnt = fnt or font(13, True)
+        tw = draw.textbbox((0, 0), value, font=fnt)[2]
+        label(x + (bw - tw) // 2, y + (bh - 18) // 2, value, fnt, fg)
+
+    def check(x, y, value, checked):
+        box(x, y + 3, 18, 18, accent if checked else field, None if checked else outline, radius=4)
+        if checked:
+            draw.line([ox + x + 4, oy + y + 13, ox + x + 8, oy + y + 17, ox + x + 15, oy + y + 7], fill=ink, width=3)
+        label(x + 28, y + 2, value, font(14, False), text)
+
+    # Header
+    box(25, 26, 50, 50, bg, None)
+    img.paste(Image.open(icon_path).convert("RGBA").resize((50, 50), Image.Resampling.LANCZOS), (ox + 25, oy + 26),
+              Image.open(icon_path).convert("RGBA").resize((50, 50), Image.Resampling.LANCZOS))
+    label(88, 14, "화면녹화기", font(33, True), text)
+    label(91, 68, "모니터, 창, 지정 영역을 MP4로 저장", font(12, False), muted)
+    mono = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf"
+    timer_font = ImageFont.truetype(mono, 28) if Path(mono).exists() else font(28, True)
+    right_label(723, 26, "00:00:00", timer_font, text)
+    right_label(723, 66, "●  대기 중", font(14, True), accent)
+
+    # Capture card
+    box(24, 108, 700, 427, card, outline, radius=10)
+    cx, cy = 24, 108
+    label(cx + 22, cy + 15, "녹화 대상", font(14, True), text)
+    label(cx + 440, cy + 15, "전역 단축키", font(14, True), text)
+    combo(cx + 22, cy + 48, 390, 34, "활성 창 모니터 (자동)")
+    combo(cx + 440, cy + 48, 238, 34, "Ctrl + Shift + F9")
+    label(cx + 22, cy + 91, "활성 창이 있는 모니터를 녹화합니다", font(12, False), muted)
+    button(cx + 297, cy + 87, 115, 31, "대상 선택")
+    label(cx + 440, cy + 92, "같은 키로 시작 · 종료", font(12, False), muted)
+
+    label(cx + 22, cy + 128, "화질", font(14, True), text)
+    presets = [("중간화질", "기본 720p · 30 fps"), ("고화질", "기본 1080p · 60 fps"),
+               ("매우 고화질", "기본 1440p · 60 fps"), ("초고화질", "기본 4K · 60 fps")]
+    for i, (name, detail) in enumerate(presets):
+        active = i == 1
+        box(cx + 22 + i * 165, cy + 160, 161, 63, (30, 70, 62) if active else field, accent if active else outline)
+        label(cx + 36 + i * 165, cy + 172, name, font(14, True), text)
+        label(cx + 36 + i * 165, cy + 196, detail, font(12, False), muted)
+
+    label(cx + 22, cy + 236, "최대 해상도", font(14, True), text)
+    combo(cx + 22, cy + 263, 310, 34, "프리셋 기본 (1080p)")
+    label(cx + 361, cy + 236, "프레임 속도 (FPS)", font(14, True), text)
+    box(cx + 361, cy + 266, 122, 30, field, outline, radius=3)
+    label(cx + 410, cy + 271, "60", font(14, False), text)
+    button(cx + 498, cy + 263, 130, 32, "프리셋값으로")
+
+    label(cx + 22, cy + 312, "소리", font(14, True), text)
+    check(cx + 22, cy + 338, "PC 소리 (앱 · 게임)", True)
+    check(cx + 253, cy + 338, "마이크", False)
+    draw.line([ox + cx + 22, oy + cy + 378, ox + cx + 678, oy + cy + 378], fill=outline, width=1)
+    check(cx + 22, cy + 388, "녹화 시작 시 창 숨기기", True)
+    check(cx + 253, cy + 388, "GPU 인코딩 우선", True)
+
+    # Storage card
+    box(24, 545, 700, 92, card, outline, radius=10)
+    label(24 + 22, 545 + 10, "저장 폴더", font(14, True), text)
+    box(24 + 22, 545 + 40, 398, 32, field, outline, radius=3)
+    label(24 + 34, 545 + 46, "C:\\Users\\사용자\\Videos\\화면 녹화", font(13, False), text)
+    button(24 + 432, 545 + 38, 116, 35, "폴더 변경")
+    button(24 + 560, 545 + 38, 118, 35, "폴더 열기")
+
+    button(24, 649, 263, 46, "●  녹화 시작", fill=accent, fg=ink, fnt=font(16, True), line=accent)
+    button(300, 649, 152, 46, "최근 영상 재생", fnt=font(14, True))
+
+    SW_DIR.mkdir(parents=True, exist_ok=True)
+    img.save(SW_DIR / "recorder-preview-1.2.0.png", format="PNG")
+
+
 def build_office_og(icon_path: Path) -> None:
     img = draw_gradient(1200, 630, (23, 37, 84), (33, 81, 200))
     draw = ImageDraw.Draw(img)
@@ -470,17 +619,21 @@ def build_childcenter_og() -> None:
 def main() -> None:
     zip_ico = ROOT / "desktop" / "zip" / "branding" / "images" / "welfarego-zip-256.png"
     player_ico = ROOT / "desktop" / "player" / "branding" / "images" / "welfarego-player-256.png"
+    recorder_ico = ROOT / "desktop" / "recorder" / "branding" / "images" / "welfarego-recorder-256.png"
     office_ico = ROOT / "office" / "branding" / "images" / "soffice.png"
     SW_DIR.mkdir(parents=True, exist_ok=True)
     shutil.copy2(zip_ico, SW_DIR / "zip-icon.png")
     shutil.copy2(player_ico, SW_DIR / "player-icon.png")
+    shutil.copy2(recorder_ico, SW_DIR / "recorder-icon.png")
     build_zip_og(zip_ico)
     build_player_og(player_ico)
+    build_recorder_og(recorder_ico)
     build_office_og(office_ico)
     build_childcenter_og()
     patch_portal_og_pill()
     build_zip_preview(zip_ico)
     build_player_preview(player_ico)
+    build_recorder_preview(recorder_ico)
     print("[OK] Generated OG images (1200x630) and UI previews in static/og/ and static/software/")
 
 

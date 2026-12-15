@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Welfarego ZIP (무료 압축 프로그램) 및 Welfarego PLAYER 2.0 (순수 MIT 무료 동영상 플레이어) 배포·안내 라우트."""
+"""Welfarego ZIP (무료 압축 프로그램), Welfarego PLAYER 2.0 (순수 MIT 무료 동영상 플레이어), 화면녹화기 (Welfarego RECORDER) 배포·안내 라우트."""
 
 from __future__ import annotations
 
@@ -29,6 +29,8 @@ DEFAULT_ZIP_VERSION = "1.0.0"
 DEFAULT_ZIP_TAG = "zip-v1.0.0"
 DEFAULT_PLAYER_VERSION = "2.0.0"
 DEFAULT_PLAYER_TAG = "player-v2.0.0"
+DEFAULT_RECORDER_VERSION = "1.2.0"
+DEFAULT_RECORDER_TAG = "recorder-v1.2.0"
 
 
 def _korea_today():
@@ -62,6 +64,22 @@ def _load_player_brand() -> dict:
             "release_tag": DEFAULT_PLAYER_TAG,
             "engine_name": "Windows Media Foundation (OS 내장)",
             "app_license": "MIT",
+            "release_notes_url": "https://github.com/BUSTUDY/welfarego/releases",
+            "source_repo_url": "https://github.com/BUSTUDY/welfarego",
+        }
+
+
+def _load_recorder_brand() -> dict:
+    brand_path = DESKTOP_DIR / "recorder" / "branding" / "brand.json"
+    try:
+        return json.loads(brand_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {
+            "product_name": "화면녹화기",
+            "product_name_en": "Welfarego RECORDER",
+            "package_version": DEFAULT_RECORDER_VERSION,
+            "release_tag": DEFAULT_RECORDER_TAG,
+            "app_license": "0BSD",
             "release_notes_url": "https://github.com/BUSTUDY/welfarego/releases",
             "source_repo_url": "https://github.com/BUSTUDY/welfarego",
         }
@@ -122,6 +140,46 @@ PLAYER_FAQS = [
     (
         "설치 파일 실행 시 Windows SmartScreen 경고가 뜨는 이유는 무엇인가요?",
         "유료 코드서명 인증서 없이 공개 빌드되는 무료 오픈소스 설치파일 특성상 초기 배포 단계에서 Windows SmartScreen 안내가 표시될 수 있습니다. '추가 정보 → 실행'으로 설치할 수 있으며, GitHub Actions 공개 빌드·SHA-256 해시·MIT 전체 소스코드를 상시 검증할 수 있습니다.",
+    ),
+    (
+        "회사·기관 소프트웨어 자산관리용 오픈소스 라이선스 안내서를 받을 수 있나요?",
+        "네. 본 페이지 하단의 '기업·기관 비치용 오픈소스 라이선스 안내서 발급' 양식에 회사·기관명과 설치 인원을 입력하시면 발급번호와 직인(福祉高印)이 포함된 A4 안내서를 즉시 인쇄하거나 PDF로 보관할 수 있습니다.",
+    ),
+]
+
+
+RECORDER_FAQS = [
+    (
+        "회사·기업·학원·학교·기관 PC에서 상업적으로 무료 사용해도 문제가 없나요?",
+        "네, 상업적·업무적으로 무료 사용할 수 있습니다. 화면녹화기는 0BSD(Zero-Clause BSD) 오픈소스 라이선스로 배포되며 광고·추적 SDK나 서드파티 DLL 없이 Windows 10/11 내장 기능만 사용해 기업·기관 PC에 대수 제한 없이 설치할 수 있습니다.",
+    ),
+    (
+        "6개월마다 재설치가 필요한가요? 유료로 전환되는 건 아닌가요?",
+        "요금은 무료이며, 공식 설치본은 설치일로부터 6개월이 지나면 앱 실행이 종료되고 무료 재설치로 계속 사용할 수 있습니다. 만료 5일 전부터 실행할 때마다 안내 창이 표시되며 홈페이지(welfarego.co.kr/recorder)에서 최신 무료 버전을 받아 덮어 설치하면 사용 기간이 새로 시작됩니다. 녹화 중에는 중단되지 않으며, 기간이 끝난 뒤에는 앱이 실행되지 않습니다.",
+    ),
+    (
+        "무엇을 녹화할 수 있나요? 게임 화면도 되나요?",
+        "모니터 전체, 열려 있는 특정 창(다른 창이 앞을 지나가도 선택한 창만 녹화), 한 모니터 안의 지정 영역을 MP4로 저장합니다. 게임·강의·회의·시연 화면을 모두 녹화할 수 있으며 PC 소리와 마이크를 함께 녹음할 수 있습니다. 보안 데스크톱, DRM 보호 영상, 일부 보호된 게임 화면은 Windows나 해당 프로그램의 화면 캡처 제한이 적용됩니다.",
+    ),
+    (
+        "녹화 시간 제한이나 워터마크, 회원가입이 있나요?",
+        "녹화 시간 제한, 워터마크, 회원가입이 없습니다. 영상은 내 PC의 저장 폴더(기본: 내 동영상 → 화면 녹화)에만 MP4로 저장되며 외부 서버로 전송되지 않습니다. 저장 공간이 허용하는 만큼 녹화할 수 있습니다.",
+    ),
+    (
+        "화질과 프레임 속도는 어떻게 정하나요?",
+        "중간화질·고화질·매우 고화질·초고화질 중에서 고르고, 최대 해상도는 480p부터 4K까지, 프레임 속도(FPS)는 30부터 120까지 직접 지정할 수 있습니다. 화면 비율을 유지하며 작은 화면을 억지로 확대하지 않습니다. 실제 프레임 속도는 모니터 주사율과 PC 성능에 따라 달라집니다.",
+    ),
+    (
+        "녹화를 시작하고 끝내는 단축키와 트레이 동작은 어떻게 되나요?",
+        "기본 전역 단축키는 Ctrl + Shift + F9이며 같은 키로 시작과 종료를 합니다. 다른 프로그램이 같은 키를 쓰면 Ctrl + Shift + F10, Ctrl + Alt + R, F8, F9, Alt + Shift + F9 중에서 바꿀 수 있습니다. 녹화를 시작하면 창이 숨고 작업 표시줄 알림 영역 아이콘으로 상태를 확인하며, 저장이 끝나면 창이 다시 나타납니다.",
+    ),
+    (
+        "저장되는 영상 형식과 코덱 권리는 어떻게 되나요?",
+        "H.264 영상과 AAC 소리를 담은 MP4로 저장하며, 인코딩은 Windows가 제공하는 인코더를 호출합니다(별도 코덱 파일을 동봉하지 않음). 녹화한 영상을 공개 상업 배포할 때는 대상 국가와 배포 방식에 적용되는 코덱 권리 조건을 확인해 주세요.",
+    ),
+    (
+        "설치 파일 실행 시 Windows SmartScreen 경고가 뜨는 이유는 무엇인가요?",
+        "유료 코드서명 인증서 없이 공개 빌드되는 무료 오픈소스 설치파일 특성상 초기 배포 단계에서 Windows SmartScreen 안내가 표시될 수 있습니다. '추가 정보 → 실행'으로 설치할 수 있으며, GitHub Actions 공개 빌드·SHA-256 해시·전체 소스코드를 상시 검증할 수 있습니다.",
     ),
     (
         "회사·기관 소프트웨어 자산관리용 오픈소스 라이선스 안내서를 받을 수 있나요?",
@@ -420,6 +478,151 @@ def player_license_certificate():
         upstream_source_url="https://github.com/BUSTUDY/welfarego/tree/main/desktop/player",
         upstream_source_label="GitHub 공개 저장소 (desktop/player)",
         issuer_name="Welfarego PLAYER",
+        cert_no=cert_no,
+        org_name=org_res,
+        rep_name=rep,
+        user_count=user_count,
+        today=_korea_today(),
+    )
+
+
+@software_bp.get("/recorder")
+def recorder_page():
+    brand = _load_recorder_brand()
+    site = current_app.config["SITE_BASE"].rstrip("/")
+    ver = brand.get("package_version", DEFAULT_RECORDER_VERSION)
+    tag = brand.get("release_tag", DEFAULT_RECORDER_TAG)
+    cert_err = (request.args.get("cert_err") or "").strip()[:140]
+    app_schema = {
+        "@type": "SoftwareApplication",
+        "name": "화면녹화기",
+        "alternateName": ["Welfarego RECORDER", "웰페어고 화면녹화기", "무료 화면 녹화 프로그램", "무료 게임 녹화 프로그램"],
+        "applicationCategory": "MultimediaApplication",
+        "operatingSystem": "Windows 10, Windows 11 (64-bit)",
+        "softwareVersion": ver,
+        "inLanguage": "ko-KR",
+        "isAccessibleForFree": True,
+        "license": "https://spdx.org/licenses/0BSD.html",
+        "url": f"{site}/recorder",
+        "downloadUrl": f"{site}/recorder/download/setup",
+        "screenshot": f"{site}/static/software/recorder-preview-{ver}.png",
+        "offers": {
+            "@type": "Offer",
+            "price": "0",
+            "priceCurrency": "KRW",
+            "availability": "https://schema.org/InStock",
+        },
+        "publisher": {"@type": "Organization", "name": "Welfarego", "url": f"{site}/"},
+        "featureList": [
+            "개인·영리 기업·학교·기관 상업적 무료 · 0BSD 오픈소스",
+            "모니터 전체·특정 창·화면 영역 녹화 후 MP4 저장",
+            "PC 소리와 마이크 동시 녹음",
+            "480p~4K 해상도, 30~120 FPS, 4단계 화질 프리셋",
+            "전역 단축키(Ctrl+Shift+F9)로 시작·종료, 녹화 중 트레이 상주",
+            "회원가입·워터마크·광고·추적 SDK 없음",
+        ],
+    }
+    faq_schema = {
+        "@type": "FAQPage",
+        "mainEntity": [
+            {
+                "@type": "Question",
+                "name": q,
+                "acceptedAnswer": {"@type": "Answer", "text": a},
+            }
+            for q, a in RECORDER_FAQS
+        ],
+    }
+    return render_template(
+        "workspace/recorder.html",
+        brand=brand,
+        release_tag=tag,
+        faqs=RECORDER_FAQS,
+        cert_err=cert_err,
+        title="무료 화면녹화기 다운로드 · 화면 · 게임 녹화 프로그램 (기업·개인 상업적 무료)",
+        page_crumb_name="화면녹화기 (무료 화면·게임 녹화 프로그램)",
+        description=(
+            "회원가입·워터마크 없는 무료 화면녹화기(0BSD 오픈소스). 모니터·특정 창·지정 영역을 PC 소리와 마이크까지 "
+            "MP4로 저장하고, 480p~4K·30~120fps, 단축키 시작·종료를 지원하는 Windows 64비트 설치파일(.exe)."
+        ),
+        og_title="무료 화면녹화기 다운로드 · 화면·게임 녹화 (기업·개인 상업적 무료)",
+        og_description="개인·기업·기관 상업적 무료 Windows 64비트 화면녹화기. 모니터·창·영역 녹화, PC 소리+마이크, 최대 4K·120fps MP4 저장.",
+        og_image=f"{site}/static/og/welfarego-recorder-2026.png",
+        og_image_alt="화면녹화기 — 기업용·개인용 무료 화면·게임 녹화 프로그램",
+        extra_schemas=[app_schema, faq_schema],
+    )
+
+
+@software_bp.route("/recorder/download/setup", methods=["GET", "HEAD"])
+def download_recorder_setup():
+    brand = _load_recorder_brand()
+    ver = brand.get("package_version", DEFAULT_RECORDER_VERSION)
+    if request.method == "GET" and not current_app.config.get("TESTING"):
+        raw_org = (request.args.get("org") or "").strip()
+        ok_org, org_res = validate_org_name(raw_org) if raw_org else (False, "")
+        ok_u, u_res = validate_user_count(request.args.get("users") or "1")
+        record_software_download(
+            product="RECORDER",
+            org_name=org_res if ok_org else "일반 다운로드",
+            user_count=int(u_res) if ok_u else 1,
+            version=ver,
+            fmt="exe",
+        )
+    installer, _ = release_downloads("RECORDER", ver, brand.get("release_tag", DEFAULT_RECORDER_TAG))
+    return redirect(installer)
+
+
+@software_bp.get("/recorder/download/source.zip")
+def download_recorder_source():
+    brand = _load_recorder_brand()
+    _, source = release_downloads(
+        "RECORDER",
+        brand.get("package_version", DEFAULT_RECORDER_VERSION),
+        brand.get("release_tag", DEFAULT_RECORDER_TAG),
+    )
+    return redirect(source)
+
+
+@software_bp.get("/recorder/license-certificate")
+def recorder_license_certificate():
+    ok_org, org_res = validate_org_name(request.args.get("org"))
+    if not ok_org:
+        return redirect(f"/recorder?cert_err={quote(org_res)}#recorderCertSection")
+    ok_users, users_res = validate_user_count(request.args.get("users"))
+    if not ok_users:
+        return redirect(f"/recorder?cert_err={quote(str(users_res))}#recorderCertSection")
+
+    brand = _load_recorder_brand()
+    ver = brand.get("package_version", DEFAULT_RECORDER_VERSION)
+    rep = (request.args.get("rep") or "").strip()[:40] or "대표자"
+    user_count = int(users_res)
+    is_testing = bool(current_app.config.get("TESTING"))
+    cert_no = allocate_certificate_no(year=_korea_today().year, sync_github=not is_testing)
+    if not is_testing:
+        record_software_certificate(
+            product="RECORDER",
+            cert_no=cert_no,
+            org_name=org_res,
+            rep_name=rep,
+            user_count=user_count,
+            version=ver,
+        )
+    site = current_app.config["SITE_BASE"].rstrip("/")
+    return render_template(
+        "workspace/software_certificate.html",
+        product_slug="recorder",
+        back_url="/recorder",
+        back_label="화면녹화기 페이지로 돌아가기",
+        accent_color="#047857",
+        cert_title="무료 오픈소스 화면녹화기 라이선스 안내서",
+        software_display=f"화면녹화기 (Welfarego RECORDER) {ver} (Windows 내장 캡처·Media Foundation 사용 · 서드파티 DLL 미포함, Windows 64-bit)",
+        license_summary="Zero-Clause BSD License (0BSD) (순수 자체 C# WinForms 코드 · 서드파티 DLL·광고·추적 SDK 미포함)",
+        legal_basis="화면녹화기는 0BSD 라이선스로 배포되며, 서드파티 바이너리를 포함하지 않고 사용자 PC의 Windows 기본 내장 캡처·오디오·미디어 기능만 호출합니다. H.264·AAC 인코딩은 Windows가 제공하는 인코더를 사용하므로 녹화물을 공개 상업 배포할 때는 대상 국가의 코덱 권리 조건을 확인해야 합니다.",
+        source_url=f"{site}/recorder/download/source.zip",
+        source_label=f"화면녹화기 {ver} 전체 0BSD 소스 (.ZIP)",
+        upstream_source_url="https://github.com/BUSTUDY/welfarego/tree/main/desktop/recorder",
+        upstream_source_label="GitHub 공개 저장소 (desktop/recorder)",
+        issuer_name="화면녹화기",
         cert_no=cert_no,
         org_name=org_res,
         rep_name=rep,

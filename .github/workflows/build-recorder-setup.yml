@@ -1,0 +1,207 @@
+name: Build 화면녹화기 Windows x64 Setup EXE
+
+on:
+  pull_request:
+    paths:
+      - "desktop/recorder/**"
+      - ".github/workflows/build-recorder-setup.yml"
+  push:
+    branches: [main]
+    paths:
+      - "desktop/recorder/**"
+      - ".github/workflows/build-recorder-setup.yml"
+  workflow_dispatch:
+    inputs:
+      app_version:
+        description: "화면녹화기 version (e.g. 1.2.0)"
+        required: true
+        default: "1.2.0"
+        type: string
+      release_tag:
+        description: "GitHub Release tag (e.g. recorder-v1.2.0)"
+        required: true
+        default: "recorder-v1.2.0"
+        type: string
+      publish:
+        description: "Publish verified installer to GitHub Releases"
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  build-recorder-exe:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - name: Checkout welfarego
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Verify license files and 6-month renewal wiring
+        run: python desktop/recorder/scripts/verify_compliance.py
+
+      - name: Compile WelfaregoRecorder.exe & Inno Setup 6 Setup EXE
+        shell: pwsh
+        run: |
+          $appVer = "${{ inputs.app_version || '1.2.0' }}"
+          $recRoot = Join-Path $PWD "desktop\recorder"
+          $distDir = Join-Path $recRoot "dist"
+          $appExe = Join-Path $distDir "WelfaregoRecorder.exe"
+
+          & (Join-Path $recRoot "scripts\build-app.ps1") -OutputPath $appExe
+
+          $isccCandidates = @(
+            "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
+            "${env:ProgramFiles}\Inno Setup 6\ISCC.exe",
+            "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          )
+          $iscc = $isccCandidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $iscc) {
+            choco install innosetup -y --no-progress
+            $iscc = $isccCandidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+          }
+          if (-not $iscc) { throw "ISCC.exe not found" }
+
+          $utf8Bom = New-Object System.Text.UTF8Encoding($true)
+          foreach ($f in @(
+            (Join-Path $recRoot "installer\Korean.isl"),
+            (Join-Path $recRoot "installer\WelfaregoRECORDER.iss"),
+            (Join-Path $recRoot "legal\INSTALLER-LICENSE-KO.txt")
+          )) {
+            $txt = (Get-Content -Path $f -Raw -Encoding UTF8) -replace "`r?`n", "`r`n"
+            [System.IO.File]::WriteAllText($f, $txt, $utf8Bom)
+          }
+
+          & $iscc `
+            "/DAppVersion=$appVer" `
+            "/DAppExe=$appExe" `
+            "/DOutputDirPath=$distDir" `
+            (Join-Path $recRoot "installer\WelfaregoRECORDER.iss")
+          if ($LASTEXITCODE -ne 0) { throw "ISCC failed with code $LASTEXITCODE" }
+
+          $setupExe = Join-Path $distDir "WelfaregoRECORDER_${appVer}_Setup_x64.exe"
+          if (-not (Test-Path $setupExe)) { throw "Expected installer missing: $setupExe" }
+
+          $srcZip = Join-Path $distDir "WelfaregoRECORDER_${appVer}_Source.zip"
+          python (Join-Path $recRoot "scripts\package_source_zip.py") --version $appVer --output $srcZip
+          if ($LASTEXITCODE -ne 0 -or -not (Test-Path $srcZip)) { throw "Source ZIP build failed" }
+
+          $sums = foreach ($f in @($setupExe, $srcZip)) {
+            $h = (Get-FileHash -Path $f -Algorithm SHA256).Hash.ToLower()
+            "$h  $(Split-Path $f -Leaf)"
+          }
+          Set-Content -Path (Join-Path $distDir "SHA256SUMS.txt") -Value $sums -Encoding ASCII
+          Get-ChildItem $distDir | Format-Table Name, Length
+          "BUILT_EXE_PATH=$setupExe" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Silent install, file audit & self-test on Windows
+        shell: pwsh
+        run: |
+          $proc = Start-Process -FilePath $env:BUILT_EXE_PATH -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART" -Wait -PassThru
+          if ($proc.ExitCode -ne 0) { throw "Installer exited with code $($proc.ExitCode)" }
+
+          $instDir = "C:\Program Files\Welfarego RECORDER"
+          foreach ($f in @("WelfaregoRecorder.exe", "welfarego-recorder.ico")) {
+            $p = Join-Path $instDir $f
+            if (-not (Test-Path -LiteralPath $p -PathType Leaf)) { throw "Missing installed file: $p" }
+          }
+          foreach ($lf in @("LICENSE", "NOTICE", "PRIVACY.md", "SOURCE-OFFER.md", "THIRD-PARTY-LICENSES.md", "INSTALLER-LICENSE-KO.txt")) {
+            $lp = Join-Path $instDir "welfarego-legal\$lf"
+            if (-not (Test-Path -LiteralPath $lp -PathType Leaf)) { throw "Missing legal file: $lp" }
+          }
+          # Guarantee ZERO bundled third-party DLLs
+          $dlls = @(Get-ChildItem -LiteralPath $instDir -Filter "*.dll" -Recurse -File)
+          if ($dlls.Count -gt 0) { throw "Unexpected DLLs installed: $($dlls.Name -join ', ')" }
+
+          # Verify the 6-month InstallDate registry value was written by the installer
+          $instDateVal = (Get-ItemProperty -Path "HKLM:\Software\Welfarego\RECORDER" -Name "InstallDate" -ErrorAction Stop).InstallDate
+          if ($instDateVal -notmatch '^\d{4}-\d{2}-\d{2}$') {
+            throw "Invalid or missing InstallDate registry value: '$instDateVal'"
+          }
+          Write-Host "[OK] InstallDate recorded: $instDateVal" -ForegroundColor Green
+
+          # Run the 6-month ExpiryGuard / settings self-test
+          $exe = Join-Path $instDir "WelfaregoRecorder.exe"
+          $testProc = Start-Process -FilePath $exe -ArgumentList "--self-test" -Wait -PassThru -NoNewWindow
+          if ($testProc.ExitCode -ne 0) { throw "WelfaregoRecorder.exe --self-test failed with code $($testProc.ExitCode)" }
+
+          # Best-effort GUI launch check (hosted runners have no GPU / display guarantees, so only warn)
+          $gui = Start-Process -FilePath $exe -PassThru
+          try {
+            $sw = [Diagnostics.Stopwatch]::StartNew()
+            $shown = $false
+            do {
+              $gui.Refresh()
+              if ($gui.HasExited) { break }
+              if ($gui.MainWindowTitle -like "*화면녹화기*") { $shown = $true; break }
+              Start-Sleep -Milliseconds 250
+            } while ($sw.Elapsed.TotalSeconds -lt 15)
+            if ($shown) {
+              Write-Host "[OK] 화면녹화기 GUI window verified: '$($gui.MainWindowTitle)'" -ForegroundColor Green
+            } else {
+              Write-Warning "화면녹화기 GUI window was not observed on this runner (exited=$($gui.HasExited))."
+            }
+          } finally {
+            if (-not $gui.HasExited) { Stop-Process -Id $gui.Id -Force -ErrorAction SilentlyContinue }
+          }
+
+      - name: Upload installer & source artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: WelfaregoRECORDER_${{ inputs.app_version || '1.2.0' }}_x64
+          if-no-files-found: error
+          path: |
+            desktop/recorder/dist/WelfaregoRECORDER_${{ inputs.app_version || '1.2.0' }}_Setup_x64.exe
+            desktop/recorder/dist/WelfaregoRECORDER_${{ inputs.app_version || '1.2.0' }}_Source.zip
+            desktop/recorder/dist/SHA256SUMS.txt
+
+  release:
+    if: (github.ref == 'refs/heads/main' && github.event_name == 'push') || (github.event_name == 'workflow_dispatch' && inputs.publish)
+    needs: build-recorder-exe
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      APP_VER: ${{ inputs.app_version || '1.2.0' }}
+      REL_TAG: ${{ inputs.release_tag || 'recorder-v1.2.0' }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: WelfaregoRECORDER_${{ inputs.app_version || '1.2.0' }}_x64
+          path: release
+      - name: Publish verified 화면녹화기 release
+        run: |
+          set -euo pipefail
+          cd release
+          sha256sum -c SHA256SUMS.txt
+          NOTES="## 화면녹화기 ${APP_VER} (Windows 64비트 무료 화면·게임 녹화 프로그램)
+
+          - **원클릭 설치파일**: \`WelfaregoRECORDER_${APP_VER}_Setup_x64.exe\`
+          - **전체 소스코드 아카이브**: \`WelfaregoRECORDER_${APP_VER}_Source.zip\`
+          - **상업적·기업·개인 무료 (0BSD)**: 서드파티 DLL·광고·추적 SDK 없이 Windows 10/11 내장 캡처·Media Foundation 기능만 사용합니다.
+          - **6개월 정기 갱신**: 공식 설치본은 설치 후 6개월이 지나면 앱 실행이 종료되며, 만료 5일 전부터 안내 창이 표시되고 홈페이지에서 최신 무료 버전을 다시 설치해 계속 사용할 수 있습니다.
+          - **주요 기능**: 모니터·특정 창·화면 영역 녹화, PC 소리와 마이크 동시 녹음, 480p~4K·30~120fps MP4 저장, 전역 단축키(기본 Ctrl+Shift+F9), 트레이 상주
+          - **안내 및 기업·기관 오픈소스 라이선스 안내서**: https://welfarego.co.kr/recorder"
+
+          if gh release view "$REL_TAG" >/dev/null 2>&1; then
+            gh release upload "$REL_TAG" --clobber \
+              "WelfaregoRECORDER_${APP_VER}_Setup_x64.exe" \
+              "WelfaregoRECORDER_${APP_VER}_Source.zip" \
+              SHA256SUMS.txt
+            gh release edit "$REL_TAG" --title "화면녹화기 ${APP_VER} (Windows x64 무료 화면 녹화 프로그램)" --notes "$NOTES"
+          else
+            gh release create "$REL_TAG" --target "$GITHUB_SHA" --latest=false \
+              --title "화면녹화기 ${APP_VER} (Windows x64 무료 화면 녹화 프로그램)" \
+              --notes "$NOTES" \
+              "WelfaregoRECORDER_${APP_VER}_Setup_x64.exe" \
+              "WelfaregoRECORDER_${APP_VER}_Source.zip" \
+              SHA256SUMS.txt
+          fi

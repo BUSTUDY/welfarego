@@ -16,6 +16,7 @@ Disallow: /childcenter/forms/*/print
 Disallow: /office/download/
 Disallow: /zip/download/
 Disallow: /player/download/
+Disallow: /recorder/download/
 Disallow: /go/
 
 # ── AI 검색·답변 엔진 (GEO) ────────────────────────────────────
@@ -48,6 +49,7 @@ Disallow: /childcenter/forms/*/print
 Disallow: /office/download/
 Disallow: /zip/download/
 Disallow: /player/download/
+Disallow: /recorder/download/
 Disallow: /go/
 
 # 학습 활용 opt-in 신호 (크롤러가 아니라 별도 토큰입니다)
