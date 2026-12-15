@@ -20,6 +20,7 @@
 - [사진 편집](https://welfarego.co.kr/photo): 여러 장 사진 불러오기·AI 얼굴 일괄 인식·일괄 모자이크/스티커 가리기·필터/크기/회전/워터마크/AI 누끼 일괄 변경·ZIP 저장, 원클릭 AI 배경 투명 PNG 만들기, 그림판(일반 지우개·배경 지우개 분리), AI 얼굴 개별 모자이크, 자연스러운 AI 동안·주름 보정(상업적 이용 가능 Apache-2.0/MIT 오픈소스 브라우저 AI).
 - [영상 편집](https://welfarego.co.kr/video): 멀티트랙 타임라인, Whisper AI 한국어 자동 자막·단어 강조 동적 자막·SRT, AI 영상 인물 자동 누끼·배경 흐림·얼굴 모자이크, 클립 애니메이션·원형/분할 마스크·크롭·속도 곡선·오디오 분리·정지화면·키프레임, 워터마크 없는 MP4·WebM 내보내기.
 - [고급 디자인 편집실](https://welfarego.co.kr/design): 레이어 기반 전문 사진 보정(miniPaint)과 SVG 벡터 편집(SVGEdit).
+- [PDF 편집기](https://welfarego.co.kr/pdf): PDF.js(Apache-2.0)·pdf-lib(MIT)·fflate(MIT) 기반 브라우저 PDF 편집기 — 합치기·분할·페이지 회전/삭제·순서 변경, 한글 텍스트 추가·화이트아웃 덮어쓰기, 개인정보 가리기, 전자서명·한글 도장, 결재 스탬프, 워터마크·쪽 번호(서버 업로드 없음).
 - [파일 변환](https://welfarego.co.kr/convert): PDF·JPEG·PNG 브라우저 변환.
 - [한글 문서 편집](https://welfarego.co.kr/writer): HWP·HWPX 문서 작업. Welfarego Writer Windows 10·11 64비트 설치판과 버전별 소스도 제공합니다.
 

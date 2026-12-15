@@ -10,6 +10,8 @@
    '화면녹화기', '화면녹화기 화면 녹화 프로그램 게임 녹화 화면 캡처 동영상 녹화 pc 소리 마이크 mp4 무료 다운로드'),
   (url_for('workspace.writer'), 'ic-hub-writer', '한글 편집', 'HWP·HWPX 문서',
    '한글 문서 편집', '한글 문서 편집 hwp hwpx 작성'),
+  (url_for('workspace.pdf_editor'), 'ic-hub-pdf', 'PDF 편집', '합치기·텍스트·서명',
+   'PDF 편집기', 'pdf 편집기 pdf 수정 합치기 분할 회전 서명 도장 텍스트 추가 화이트아웃 워터마크 개인정보 가리기 무료'),
   (url_for('workspace.convert'), 'ic-hub-convert', '파일 변환', 'PDF·JPG·PNG',
    '파일 변환', '파일 변환 이미지 사진 jpg jpeg png pdf')
 ] %}
@@ -47,7 +49,7 @@
     </a>
   </li>
 {% endmacro %}
-{% block styles %}<link rel="stylesheet" href="{{ url_for('static', filename='workspace/hub.css', v=4) }}">{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{{ url_for('static', filename='workspace/hub.css', v=5) }}">{% endblock %}
 {% block header %}
   <header>
     <div class="utility">

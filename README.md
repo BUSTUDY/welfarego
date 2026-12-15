@@ -15,6 +15,7 @@
 | 사진 편집 | `/photo` | 여러 장 불러오기·AI 얼굴 일괄 인식·일괄 모자이크/스티커/필터/크기/회전/워터마크/누끼 변경·ZIP 저장(fflate MIT), 원클릭 AI 투명 배경 PNG(MODNet·U²-Net·MediaPipe Apache-2.0, ONNX Runtime Web MIT), 그림판 전체 기능, AI 동안·주름 보정 |
 | 영상 편집 | `/video` | 멀티트랙 타임라인, AI 한국어 자동 자막(Whisper MIT/Apache-2.0), AI 영상 인물 누끼·배경 흐림·얼굴 모자이크, 클립 애니메이션·마스크·크롭·속도 곡선·오디오 분리·정지화면·키프레임, 워터마크 없는 MP4·WebM 내보내기 |
 | 고급 디자인 편집실 | `/design` | miniPaint(MIT) 레이어 사진 편집, SVGEdit(MIT) 벡터 편집 |
+| 브라우저 PDF 편집기 | `/pdf` | PDF.js(Apache-2.0)·pdf-lib(MIT)·fflate(MIT) 기반 PDF 합치기·분할·회전·순서 변경·한글 텍스트·화이트아웃·개인정보 가리기·전자서명/도장·워터마크·쪽 번호 |
 | 브라우저 파일 변환 | `/convert` | PDF.js(Apache-2.0)·pdf-lib(MIT)·fflate(MIT) 기반 PDF·JPEG·PNG 브라우저 변환 |
 | 한글 문서 편집 | `/writer` | rHWP 0.9.1(MIT) 기반 브라우저 HWP·HWPX 편집 및 `Welfarego Writer` Windows 64비트 설치판(`.exe`)·대응 소스 제공 |
 | 주·야간보호시설 실무 홈 | `/daycare` | 4대 핵심 실무 포털 안내, 실시간 4대 영역 모의 점수·서류 점검률, 주요 서식 바로받기 |

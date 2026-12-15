@@ -57,10 +57,11 @@ class DaycareAndOfficeTests(unittest.TestCase):
         home = self.client.get("/").get_data(as_text=True)
         self.assertIn('class="brand-mark" src="/static/portal/favicon.svg"', home)
         self.assertNotIn("i-brand", home)
-        for path in ("/photo", "/video", "/design", "/writer", "/convert", "/office", "/daycare"):
+        for path in ("/photo", "/video", "/design", "/writer", "/pdf", "/convert", "/office", "/daycare"):
             self.assertIn(f'href="{path}"', home)
         self.assertIn("사진 편집", home)
         self.assertIn("영상 편집", home)
+        self.assertIn("PDF 편집", home)
         self.assertIn("고급 디자인 편집실", home)
         self.assertIn("<h3>주·야간보호시설</h3>", home)
         self.assertIn('id="service-search"', home)
@@ -69,7 +70,7 @@ class DaycareAndOfficeTests(unittest.TestCase):
         self.assertEqual(
             [(label, re.findall(r'<a href="([^"]+)"', links)) for label, links in menus],
             [
-                ("업무용 프로그램", ["/office", "/zip", "/player", "/recorder", "/writer", "/convert"]),
+                ("업무용 프로그램", ["/office", "/zip", "/player", "/recorder", "/writer", "/pdf", "/convert"]),
                 ("시설 실무자료", ["/daycare", "/childcenter"]),
                 ("미디어 편집", ["/photo", "/video"]),
             ],
@@ -79,8 +80,13 @@ class DaycareAndOfficeTests(unittest.TestCase):
             self.assertIn(f"/releases/download/writer-v1.0.0/{suffix}", writer)
 
         shortcuts = home.split('<ul class="quick-grid">', 1)[1].split("</ul>", 1)[0]
-        self.assertEqual(shortcuts.count("<li>"), 11)
-        for path, icon in (("/zip", "ic-hub-zip"), ("/player", "ic-hub-player"), ("/office", "ic-office")):
+        self.assertEqual(shortcuts.count("<li>"), 12)
+        for path, icon in (
+            ("/zip", "ic-hub-zip"),
+            ("/player", "ic-hub-player"),
+            ("/pdf", "ic-hub-pdf"),
+            ("/office", "ic-office"),
+        ):
             self.assertIn(f'href="{path}"', shortcuts)
             self.assertIn(f'<use href="#{icon}"', shortcuts)
             self.assertIn(f'<symbol id="{icon}"', home)
@@ -739,6 +745,38 @@ class DaycareAndOfficeTests(unittest.TestCase):
             self.assertIn(needle, ch, needle)
 
         for asset in ("/static/software/recorder-icon.png", "/static/software/recorder-preview-1.2.0.png"):
+            with self.client.get(asset) as r:
+                self.assertEqual(r.status_code, 200, asset)
+
+    def test_pdf_editor_page_and_assets(self):
+        resp = self.client.get("/pdf")
+        self.assertEqual(resp.status_code, 200)
+        html = resp.get_data(as_text=True)
+        for needle in (
+            "브라우저 무료 PDF 편집기",
+            "PDF 열기",
+            "화이트아웃",
+            "개인정보 가리기",
+            "형광펜",
+            "서명 · 도장",
+            "워터마크 일괄 추가",
+            "쪽 번호 일괄 추가",
+            "샘플 PDF",
+            "/static/workspace/pdf/pdf.css",
+            "/static/workspace/pdf/pdf-app.js",
+            "/static/workspace-vendor/pdfjs-dist/LICENSE",
+            "/static/workspace-vendor/pdf-lib/LICENSE.md",
+            "/static/workspace-vendor/fflate/LICENSE",
+        ):
+            self.assertIn(needle, html, needle)
+        for asset in (
+            "/static/workspace/pdf/pdf.css",
+            "/static/workspace/pdf/pdf-app.js",
+            "/static/workspace-vendor/pdfjs-dist/legacy/build/pdf.min.mjs",
+            "/static/workspace-vendor/pdfjs-dist/legacy/build/pdf.worker.min.mjs",
+            "/static/workspace-vendor/pdf-lib/dist/pdf-lib.min.js",
+            "/static/workspace-vendor/fflate/esm/browser.js",
+        ):
             with self.client.get(asset) as r:
                 self.assertEqual(r.status_code, 200, asset)
 
