@@ -112,6 +112,7 @@ def sitemap():
         "/video",
         "/design",
         "/writer",
+        "/pdf",
         "/convert",
         "/daycare",
         "/evaluation",

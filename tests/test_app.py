@@ -42,6 +42,7 @@ class WelfareAppTests(unittest.TestCase):
                 "https://welfarego.co.kr/video",
                 "https://welfarego.co.kr/design",
                 "https://welfarego.co.kr/writer",
+                "https://welfarego.co.kr/pdf",
                 "https://welfarego.co.kr/convert",
                 "https://welfarego.co.kr/daycare",
                 "https://welfarego.co.kr/evaluation",

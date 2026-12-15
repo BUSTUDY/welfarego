@@ -44,6 +44,7 @@ def hub():
         ("브라우저 멀티트랙 영상 편집", f"{site}/video", "한글 자막·전환효과·크로마키·AI 얼굴 모자이크·워터마크 없는 MP4 내보내기"),
         ("고급 디자인·SVG 벡터 편집", f"{site}/design", "레이어·마스크 기반 이미지 편집(miniPaint) 및 SVG 벡터 일러스트(SVGEdit)"),
         ("한글 문서 편집 (Welfarego Writer)", f"{site}/writer", "rHWP(MIT) 기반 브라우저 HWP·HWPX 편집 및 Windows 64비트 설치판 제공"),
+        ("브라우저 PDF 편집기", f"{site}/pdf", "PDF 합치기·분할·페이지 회전/삭제·순서 변경, 한글 텍스트 추가·화이트아웃·개인정보 가리기·전자서명·도장·워터마크·쪽 번호"),
         ("PDF·이미지 파일 변환", f"{site}/convert", "PDF 페이지별 이미지 추출 및 다중 이미지 PDF 병합"),
         ("2026 주·야간보호 실무 포털", f"{site}/daycare", "장기요양 정기평가 36개 지표 자가진단, 2026 고시 운영매뉴얼, 실무 자동화, 20종 표준서식"),
         ("2026 지역아동센터 실무 포털", f"{site}/childcenter", "제5기 정기평가 17개 지표 자가진단, 2026 지원 사업안내 운영매뉴얼, 실무 자동화, 20종 표준서식"),
@@ -65,8 +66,8 @@ def hub():
     }
     return render_template(
         "workspace/hub.html",
-        title="무료 오피스 · 압축 · 동영상 플레이어 · AI 사진·영상 편집",
-        description="개인·기업·기관 누구나 상업적 무료로 쓰는 PC 프로그램(Welfarego OFFICE·ZIP·PLAYER·화면녹화기·Writer)과 브라우저 AI 사진·영상 편집, 2026 주·야간보호·지역아동센터 실무 포털을 한곳에서 이용하세요.",
+        title="무료 오피스 · 압축 · 동영상 플레이어 · PDF·AI 사진·영상 편집",
+        description="개인·기업·기관 누구나 상업적 무료로 쓰는 PC 프로그램(Welfarego OFFICE·ZIP·PLAYER·화면녹화기·Writer)과 브라우저 PDF·AI 사진·영상 편집, 2026 주·야간보호·지역아동센터 실무 포털을 한곳에서 이용하세요.",
         extra_schemas=[org_schema, directory_schema],
     )
 
@@ -86,6 +87,15 @@ def video():
         "workspace/video.html",
         title="영상 편집",
         description="멀티트랙 타임라인, 한글 자막·애니메이션, 전환 효과, 색보정, 크로마키, AI 얼굴 자동 모자이크, 키프레임, 워터마크 없는 MP4·WebM 내보내기를 브라우저에서 무료로 이용하세요.",
+    )
+
+
+@workspace_bp.get("/pdf")
+def pdf_editor():
+    return render_template(
+        "workspace/pdf.html",
+        title="PDF 편집",
+        description="PDF 합치기·분할·페이지 회전·순서 변경, 한글 텍스트 추가·화이트아웃 덮어쓰기, 개인정보 가리기, 전자서명·한글 도장, 스탬프, 워터마크·쪽 번호를 서버 업로드 없이 브라우저에서 무료로 편집하세요.",
     )
 
 
