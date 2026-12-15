@@ -53,7 +53,7 @@ def main() -> int:
     if brand.get("app_license") != "0BSD":
         errors.append(f"Expected brand.json app_license='0BSD', got {brand.get('app_license')!r}")
     if brand.get("product_name") != "화면녹화기":
-        errors.append("brand.json product_name must be 화면녹화기")
+        errors.append("brand.json product_name mismatch")
 
     assembly = (ROOT / "src" / "AssemblyInfo.cs").read_text(encoding="utf-8")
     if f'AssemblyVersion("{brand.get("package_version", "")}.0")' not in assembly:
@@ -79,7 +79,7 @@ def main() -> int:
         for err in errors:
             print(f"[FAIL] {err}", file=sys.stderr)
         return 1
-    print(f"[OK] 화면녹화기 {brand['package_version']} (0BSD) compliance verification passed.")
+    print(f"[OK] Welfarego RECORDER {brand['package_version']} (0BSD) compliance verification passed.")
     return 0
 
 
