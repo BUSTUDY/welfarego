@@ -647,9 +647,10 @@ if ($CreateDesktopShortcut -eq "1" -and $publicDesktop) {
 }
 
 # 10. Rebrand Windows Explorer file associations ("Open with" menu, "How do you want to open
-#     this file?" dialog, and Settings > Default apps). The core MSI registers LibreOffice.*
-#     ProgIDs whose handler names Windows otherwise reads from the engine executables'
-#     version resources ("LibreOffice Writer", ...). Override every source Explorer uses.
+#     this file?" dialog, Settings > Default apps, and document icons). The core MSI registers
+#     LibreOffice.* ProgIDs whose handler names Windows otherwise reads from the engine
+#     executables' version resources ("LibreOffice Writer", ...) and whose DefaultIcon points
+#     at LibreOffice icons inside soffice.bin. Override every source Explorer uses.
 $wgProductName = "Welfarego OFFICE"
 $wgPublisher = "Welfarego"
 $programDir = Join-Path $loDir "program"
@@ -690,18 +691,58 @@ try {
         }
     }
 
-    # (b) Per-ProgID application identity + "LibreOffice ..." file type names (e.g. .oxt).
+    # (b) Per-ProgID application identity, Welfarego document icons, and
+    #     "LibreOffice ..." file type names (e.g. .oxt).
+    #     soffice.bin icon resources, in order (desktop/util/officeloader.rc): DefaultIcon
+    #     "soffice.bin,N" selects the N-th one, so N maps to the same Welfarego icon below.
+    $sofficeIconMap = @(
+        "soffice.ico",                         # 0  application
+        "oasis-text.ico",                      # 1  text document (.odt/.docx/.doc/.rtf ...)
+        "oasis-text-template.ico",             # 2  text template
+        "oasis-spreadsheet.ico",               # 3  spreadsheet (.ods/.xlsx/.xls/.csv ...)
+        "oasis-spreadsheet-template.ico",      # 4  spreadsheet template
+        "oasis-drawing.ico",                   # 5  drawing (.odg/.vsdx/.pdf ...)
+        "oasis-drawing-template.ico",          # 6  drawing template
+        "oasis-presentation.ico",              # 7  presentation (.odp/.pptx/.ppt ...)
+        "oasis-presentation-template.ico",     # 8  presentation template
+        "oasis-master-document.ico",           # 9  master document
+        "oasis-web-template.ico",              # 10 HTML template
+        "oasis-database.ico",                  # 11 database (.odb)
+        "oasis-formula.ico",                   # 12 formula (.odf)
+        "oxt-extension.ico"                    # 13 extension (.oxt)
+    )
+    $sofficeBin = Join-Path $programDir "soffice.bin"
+    $uriHandlers = @("ms-word", "ms-excel", "ms-powerpoint", "ms-visio", "vnd.libreoffice.command")
     $classesKey = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey("SOFTWARE\Classes")
     $progIds = @($classesKey.GetSubKeyNames() | Where-Object {
-        $_ -like "LibreOffice.*" -or $_ -eq "office.Extension.1" -or $_ -eq "soffice.StarConfigFile.6"
+        $_ -like "LibreOffice.*" -or $_ -like "soffice.*" -or $_ -eq "office.Extension.1" -or $_ -in $uriHandlers
     })
     $classesKey.Close()
     $brandedProgIds = 0
+    $brandedIcons = 0
     foreach ($progId in $progIds) {
         $progKey = "$classesRoot\$progId"
         $typeName = (Get-ItemProperty -LiteralPath $progKey -ErrorAction SilentlyContinue).'(default)'
         if ($typeName -and $typeName -match "LibreOffice") {
             Set-RegString $progKey "(default)" ($typeName -replace "LibreOffice", $wgProductName)
+        }
+
+        # Only icons that still point at this installation's soffice.bin are replaced, so a
+        # re-run (or another vendor's ms-word: handler) is left untouched.
+        $iconKey = "$progKey\DefaultIcon"
+        $iconRef = (Get-ItemProperty -LiteralPath $iconKey -ErrorAction SilentlyContinue).'(default)'
+        if ($iconRef) {
+            $iconMatch = [regex]::Match([string]$iconRef, '^\s*"?(?<file>[^",]+?)"?\s*,\s*(?<idx>-?\d+)\s*$')
+            if ($iconMatch.Success -and [string]::Equals($iconMatch.Groups["file"].Value, $sofficeBin, [StringComparison]::OrdinalIgnoreCase)) {
+                $iconIdx = [int]$iconMatch.Groups["idx"].Value
+                if ($iconIdx -ge 0 -and $iconIdx -lt $sofficeIconMap.Count) {
+                    $brandIco = Join-Path $brandIconsDest $sofficeIconMap[$iconIdx]
+                    if (Test-Path -LiteralPath $brandIco) {
+                        Set-RegString $iconKey "(default)" "$brandIco,0"
+                        $brandedIcons++
+                    }
+                }
+            }
         }
 
         $openCmd = (Get-ItemProperty -LiteralPath "$progKey\shell\open\command" -ErrorAction SilentlyContinue).'(default)'
@@ -747,7 +788,7 @@ try {
             $mui.Close()
         }
     }
-    Log-Step "Rebranded Explorer file associations as $wgProductName ($brandedProgIds ProgIDs)."
+    Log-Step "Rebranded Explorer file associations as $wgProductName ($brandedProgIds ProgIDs, $brandedIcons document icons)."
 } catch {
     Log-Step "WARN: Failed to rebrand Explorer file associations: $_"
 }

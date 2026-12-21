@@ -294,16 +294,36 @@ jobs:
             if ($capName -ne "Welfarego OFFICE") { throw "Default apps name for '$valueName' is '$capName' (expected 'Welfarego OFFICE')" }
           }
           Add-Type -Namespace WgCheck -Name Assoc -MemberDefinition '[System.Runtime.InteropServices.DllImport("shlwapi.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)] public static extern uint AssocQueryString(uint flags, uint str, string pszAssoc, string pszExtra, System.Text.StringBuilder pszOut, ref uint pcchOut);'
-          foreach ($ext in @(".odt", ".ods", ".odp")) {
+          foreach ($chk in @(
+            @{ Ext = ".odt"; Ico = "oasis-text.ico" },
+            @{ Ext = ".ods"; Ico = "oasis-spreadsheet.ico" },
+            @{ Ext = ".odp"; Ico = "oasis-presentation.ico" }
+          )) {
+            $ext = $chk.Ext
             $sb = New-Object System.Text.StringBuilder 512
             $len = [uint32]512
             # ASSOCSTR_FRIENDLYAPPNAME = 4: the handler name Explorer shows for this file type
             [void][WgCheck.Assoc]::AssocQueryString(0, 4, $ext, "open", $sb, [ref]$len)
             $assocName = $sb.ToString()
             if ($assocName -notlike "Welfarego*") { throw "Explorer handler name for $ext is '$assocName' (expected Welfarego ...)" }
-            Write-Host "[OK] $ext opens with '$assocName'" -ForegroundColor Green
+            # ASSOCSTR_DEFAULTICON = 15: the document icon Explorer shows for this file type
+            $sb = New-Object System.Text.StringBuilder 512
+            $len = [uint32]512
+            [void][WgCheck.Assoc]::AssocQueryString(0, 15, $ext, [NullString]::Value, $sb, [ref]$len)
+            $assocIcon = $sb.ToString()
+            $expectedIcon = (Join-Path $loDir "welfarego-brand\icons\$($chk.Ico)") + ",0"
+            if ($assocIcon -ne $expectedIcon) { throw "Explorer icon for $ext is '$assocIcon' (expected '$expectedIcon')" }
+            Write-Host "[OK] $ext opens with '$assocName', icon '$assocIcon'" -ForegroundColor Green
           }
-          Write-Host "[OK] Explorer file associations branded as Welfarego OFFICE" -ForegroundColor Green
+          $leftoverIcons = @()
+          $classesKey = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey("SOFTWARE\Classes")
+          foreach ($progId in @($classesKey.GetSubKeyNames() | Where-Object { $_ -like "LibreOffice.*" -or $_ -eq "office.Extension.1" })) {
+            $iconRef = (Get-ItemProperty -LiteralPath "HKLM:\SOFTWARE\Classes\$progId\DefaultIcon" -ErrorAction SilentlyContinue).'(default)'
+            if ($iconRef -and $iconRef -like "*soffice.bin*") { $leftoverIcons += "$progId=$iconRef" }
+          }
+          $classesKey.Close()
+          if ($leftoverIcons.Count -gt 0) { throw "LibreOffice document icons remain: $($leftoverIcons -join '; ')" }
+          Write-Host "[OK] Explorer file associations branded as Welfarego OFFICE (names + document icons)" -ForegroundColor Green
 
           $extListFile = Join-Path $env:TEMP "unopkg_list.txt"
           Start-Process -FilePath (Join-Path $loDir "program\unopkg.com") -ArgumentList "list --shared" -RedirectStandardOutput $extListFile -WindowStyle Hidden -Wait
