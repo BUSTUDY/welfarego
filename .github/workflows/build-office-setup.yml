@@ -272,6 +272,39 @@ jobs:
           if ($visibleWg.Count -eq 0) { throw "Welfarego OFFICE uninstaller missing from Control Panel!" }
           Write-Host "[OK] Control Panel shows ONLY '$($visibleWg -join ', ')'" -ForegroundColor Green
 
+          # Verify Explorer "Open with" / Default apps show Welfarego names instead of LibreOffice
+          foreach ($app in @(
+            @{ Exe = "soffice.exe"; Name = "Welfarego OFFICE" },
+            @{ Exe = "swriter.exe"; Name = "Welfarego Office Document" },
+            @{ Exe = "scalc.exe"; Name = "Welfarego Office Spreadsheet" },
+            @{ Exe = "simpress.exe"; Name = "Welfarego Office Presentation" },
+            @{ Exe = "sdraw.exe"; Name = "Welfarego Office Draw" }
+          )) {
+            $friendly = (Get-ItemProperty -LiteralPath "HKLM:\SOFTWARE\Classes\Applications\$($app.Exe)" -ErrorAction SilentlyContinue).FriendlyAppName
+            if ($friendly -ne $app.Name) { throw "Applications\$($app.Exe) FriendlyAppName is '$friendly' (expected '$($app.Name)')" }
+          }
+          $writerProgId = "HKLM:\SOFTWARE\Classes\LibreOffice.WriterDocument.1"
+          if ((Get-ItemProperty -LiteralPath "$writerProgId\Application" -ErrorAction SilentlyContinue).ApplicationName -ne "Welfarego Office Document") {
+            throw "LibreOffice.WriterDocument.1 is missing the Welfarego ApplicationName"
+          }
+          $regApps = Get-Item -LiteralPath "HKLM:\SOFTWARE\RegisteredApplications"
+          foreach ($valueName in $regApps.GetValueNames()) {
+            if ($valueName -notlike "LibreOffice*") { continue }
+            $capName = (Get-ItemProperty -LiteralPath "HKLM:\$($regApps.GetValue($valueName))" -ErrorAction SilentlyContinue).ApplicationName
+            if ($capName -ne "Welfarego OFFICE") { throw "Default apps name for '$valueName' is '$capName' (expected 'Welfarego OFFICE')" }
+          }
+          Add-Type -Namespace WgCheck -Name Assoc -MemberDefinition '[System.Runtime.InteropServices.DllImport("shlwapi.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)] public static extern uint AssocQueryString(uint flags, uint str, string pszAssoc, string pszExtra, System.Text.StringBuilder pszOut, ref uint pcchOut);'
+          foreach ($ext in @(".odt", ".ods", ".odp")) {
+            $sb = New-Object System.Text.StringBuilder 512
+            $len = [uint32]512
+            # ASSOCSTR_FRIENDLYAPPNAME = 4: the handler name Explorer shows for this file type
+            [void][WgCheck.Assoc]::AssocQueryString(0, 4, $ext, "open", $sb, [ref]$len)
+            $assocName = $sb.ToString()
+            if ($assocName -notlike "Welfarego*") { throw "Explorer handler name for $ext is '$assocName' (expected Welfarego ...)" }
+            Write-Host "[OK] $ext opens with '$assocName'" -ForegroundColor Green
+          }
+          Write-Host "[OK] Explorer file associations branded as Welfarego OFFICE" -ForegroundColor Green
+
           $extListFile = Join-Path $env:TEMP "unopkg_list.txt"
           Start-Process -FilePath (Join-Path $loDir "program\unopkg.com") -ArgumentList "list --shared" -RedirectStandardOutput $extListFile -WindowStyle Hidden -Wait
           $extOut = Get-Content -Path $extListFile -Raw -Encoding UTF8

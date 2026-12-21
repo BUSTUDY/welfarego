@@ -3,7 +3,33 @@ $ErrorActionPreference = "SilentlyContinue"
 # 1. Stop any running Welfarego Office processes
 Start-Process -FilePath "taskkill.exe" -ArgumentList "/F /IM soffice.bin /IM soffice.exe /T" -WindowStyle Hidden -Wait | Out-Null
 
-# 2. Uninstall underlying LibreOffice MSI silently by ProductCode
+# 2. Remove Welfarego shell-association branding layered on top of the core MSI registry entries
+#    (done before the MSI uninstall so Windows Installer can delete the emptied ProgID keys)
+$classesRoot = "HKLM:\SOFTWARE\Classes"
+foreach ($exe in @("soffice.exe", "swriter.exe", "scalc.exe", "simpress.exe", "sdraw.exe", "smath.exe", "sbase.exe", "sweb.exe")) {
+    $appKey = "$classesRoot\Applications\$exe"
+    $p = Get-ItemProperty -LiteralPath $appKey
+    if ($null -ne $p -and $p.FriendlyAppName -like "Welfarego*") {
+        Remove-Item -LiteralPath $appKey -Recurse -Force
+    }
+}
+$classesKey = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey("SOFTWARE\Classes")
+if ($null -ne $classesKey) {
+    $progIds = @($classesKey.GetSubKeyNames() | Where-Object { $_ -like "LibreOffice.*" -or $_ -eq "office.Extension.1" })
+    $classesKey.Close()
+    foreach ($progId in $progIds) {
+        $appSub = "$classesRoot\$progId\Application"
+        if ((Get-ItemProperty -LiteralPath $appSub).ApplicationCompany -eq "Welfarego") {
+            Remove-Item -LiteralPath $appSub -Recurse -Force
+        }
+        $openKey = "$classesRoot\$progId\shell\open"
+        if ((Get-ItemProperty -LiteralPath $openKey).FriendlyAppName -like "Welfarego*") {
+            Remove-ItemProperty -LiteralPath $openKey -Name "FriendlyAppName" -Force
+        }
+    }
+}
+
+# 3. Uninstall underlying LibreOffice MSI silently by ProductCode
 $uninstRoots = @(
     "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall",
     "HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall"
@@ -19,7 +45,7 @@ foreach ($root in $uninstRoots) {
     }
 }
 
-# 3. Remove Welfarego OFFICE Desktop & Start Menu shortcuts
+# 4. Remove Welfarego OFFICE Desktop & Start Menu shortcuts
 $publicDesktop = [Environment]::GetFolderPath("CommonDesktopDirectory")
 if (-not $publicDesktop) { $publicDesktop = "C:\Users\Public\Desktop" }
 $userDesktop = [Environment]::GetFolderPath("Desktop")

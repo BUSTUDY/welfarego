@@ -646,7 +646,113 @@ if ($CreateDesktopShortcut -eq "1" -and $publicDesktop) {
     Log-Step "Created Desktop shortcut: $deskLnk"
 }
 
-# 10. Hide inner LibreOffice MSI from Control Panel & Settings (SystemComponent = 1)
+# 10. Rebrand Windows Explorer file associations ("Open with" menu, "How do you want to open
+#     this file?" dialog, and Settings > Default apps). The core MSI registers LibreOffice.*
+#     ProgIDs whose handler names Windows otherwise reads from the engine executables'
+#     version resources ("LibreOffice Writer", ...). Override every source Explorer uses.
+$wgProductName = "Welfarego OFFICE"
+$wgPublisher = "Welfarego"
+$programDir = Join-Path $loDir "program"
+$classesRoot = "HKLM:\SOFTWARE\Classes"
+$appBrands = @{
+    "soffice.exe"  = @{ Name = $wgProductName;                  Ico = "soffice.ico" }
+    "swriter.exe"  = @{ Name = "Welfarego Office Document";     Ico = "writer_app.ico" }
+    "scalc.exe"    = @{ Name = "Welfarego Office Spreadsheet";  Ico = "calc_app.ico" }
+    "simpress.exe" = @{ Name = "Welfarego Office Presentation"; Ico = "impress_app.ico" }
+    "sdraw.exe"    = @{ Name = "Welfarego Office Draw";         Ico = "draw_app.ico" }
+    "smath.exe"    = @{ Name = "Welfarego Office Math";         Ico = "math_app.ico" }
+    "sbase.exe"    = @{ Name = "Welfarego Office Database";     Ico = "base_app.ico" }
+    "sweb.exe"     = @{ Name = "Welfarego Office Web";          Ico = "writer_app.ico" }
+}
+
+function Set-RegString([string]$KeyPath, [string]$Name, [string]$Value) {
+    if (-not (Test-Path -LiteralPath $KeyPath)) {
+        New-Item -Path $KeyPath -Force | Out-Null
+    }
+    if ($Name -eq "(default)") {
+        Set-Item -LiteralPath $KeyPath -Value $Value
+    } else {
+        New-ItemProperty -LiteralPath $KeyPath -Name $Name -Value $Value -PropertyType String -Force | Out-Null
+    }
+}
+
+try {
+    # (a) HKLM\SOFTWARE\Classes\Applications\<exe>\FriendlyAppName takes precedence over the
+    #     executable's version resource for every "Open with" entry that launches that exe.
+    foreach ($exe in $appBrands.Keys) {
+        $exePath = Join-Path $programDir $exe
+        if (-not (Test-Path -LiteralPath $exePath)) { continue }
+        $appKey = "$classesRoot\Applications\$exe"
+        Set-RegString $appKey "FriendlyAppName" $appBrands[$exe].Name
+        $appCmdKey = "$appKey\shell\open\command"
+        if (-not (Test-Path -LiteralPath $appCmdKey)) {
+            Set-RegString $appCmdKey "(default)" "`"$exePath`" -o `"%1`""
+        }
+    }
+
+    # (b) Per-ProgID application identity + "LibreOffice ..." file type names (e.g. .oxt).
+    $classesKey = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey("SOFTWARE\Classes")
+    $progIds = @($classesKey.GetSubKeyNames() | Where-Object {
+        $_ -like "LibreOffice.*" -or $_ -eq "office.Extension.1" -or $_ -eq "soffice.StarConfigFile.6"
+    })
+    $classesKey.Close()
+    $brandedProgIds = 0
+    foreach ($progId in $progIds) {
+        $progKey = "$classesRoot\$progId"
+        $typeName = (Get-ItemProperty -LiteralPath $progKey -ErrorAction SilentlyContinue).'(default)'
+        if ($typeName -and $typeName -match "LibreOffice") {
+            Set-RegString $progKey "(default)" ($typeName -replace "LibreOffice", $wgProductName)
+        }
+
+        $openCmd = (Get-ItemProperty -LiteralPath "$progKey\shell\open\command" -ErrorAction SilentlyContinue).'(default)'
+        if (-not $openCmd -or $openCmd.IndexOf($programDir, [StringComparison]::OrdinalIgnoreCase) -lt 0) { continue }
+        $exeMatch = [regex]::Match($openCmd, '\\program\\([^\\"]+?\.exe)', [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
+        if (-not $exeMatch.Success) { continue }
+        $brand = $appBrands[$exeMatch.Groups[1].Value.ToLowerInvariant()]
+        if ($null -eq $brand) { continue }
+
+        Set-RegString "$progKey\shell\open" "FriendlyAppName" $brand.Name
+        Set-RegString "$progKey\Application" "ApplicationName" $brand.Name
+        Set-RegString "$progKey\Application" "ApplicationCompany" $wgPublisher
+        Set-RegString "$progKey\Application" "ApplicationIcon" ((Join-Path $brandIconsDest $brand.Ico) + ",0")
+        $brandedProgIds++
+    }
+
+    # (c) Settings > Default apps reads Capabilities\ApplicationName of the RegisteredApplications entry.
+    $regApps = Get-Item -LiteralPath "HKLM:\SOFTWARE\RegisteredApplications" -ErrorAction SilentlyContinue
+    if ($null -ne $regApps) {
+        foreach ($valueName in $regApps.GetValueNames()) {
+            $capPath = [string]$regApps.GetValue($valueName)
+            if ($valueName -notlike "LibreOffice*" -or $capPath -notmatch '\\Capabilities$') { continue }
+            $capKey = "HKLM:\$capPath"
+            if (-not (Test-Path -LiteralPath $capKey)) { continue }
+            Set-RegString $capKey "ApplicationName" $wgProductName
+            Set-RegString $capKey "ApplicationDescription" "$wgProductName $AppVersion"
+            Set-RegString $capKey "ApplicationIcon" ((Join-Path $brandIconsDest "soffice.ico") + ",0")
+        }
+    }
+
+    # (d) Drop "LibreOffice ..." display names Explorer already cached per user (MuiCache).
+    foreach ($hive in [Microsoft.Win32.Registry]::Users.GetSubKeyNames()) {
+        if ($hive -notlike "*_Classes") { continue }
+        $mui = [Microsoft.Win32.Registry]::Users.OpenSubKey("$hive\Local Settings\Software\Microsoft\Windows\Shell\MuiCache", $true)
+        if ($null -eq $mui) { continue }
+        try {
+            foreach ($v in $mui.GetValueNames()) {
+                if ($v.StartsWith($programDir + "\", [StringComparison]::OrdinalIgnoreCase)) {
+                    $mui.DeleteValue($v, $false)
+                }
+            }
+        } finally {
+            $mui.Close()
+        }
+    }
+    Log-Step "Rebranded Explorer file associations as $wgProductName ($brandedProgIds ProgIDs)."
+} catch {
+    Log-Step "WARN: Failed to rebrand Explorer file associations: $_"
+}
+
+# 11. Hide inner LibreOffice MSI from Control Panel & Settings (SystemComponent = 1)
 $uninstRoots = @(
     "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall",
     "HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall"
@@ -681,8 +787,13 @@ if (Test-Path $msiUserProducts) {
 }
 Log-Step "Hid subordinate MSI entry from Control Panel; Welfarego OFFICE $AppVersion uninstaller active."
 
-# 11. Refresh Windows Shell icon cache
+# 12. Refresh Windows Shell icon & file association caches
 try {
     Start-Process -FilePath "ie4uinit.exe" -ArgumentList "-show" -WindowStyle Hidden -Wait -ErrorAction SilentlyContinue | Out-Null
+} catch {}
+try {
+    Add-Type -Namespace Welfarego -Name ShellNotify -MemberDefinition '[System.Runtime.InteropServices.DllImport("shell32.dll")] public static extern void SHChangeNotify(int wEventId, uint uFlags, System.IntPtr dwItem1, System.IntPtr dwItem2);' -ErrorAction Stop
+    # SHCNE_ASSOCCHANGED (0x08000000) with SHCNF_IDLIST (0)
+    [Welfarego.ShellNotify]::SHChangeNotify(0x08000000, 0, [System.IntPtr]::Zero, [System.IntPtr]::Zero)
 } catch {}
 Log-Step "Completed Welfarego OFFICE $AppVersion post-install configuration."
