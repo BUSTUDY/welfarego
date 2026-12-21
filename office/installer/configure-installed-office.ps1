@@ -646,7 +646,221 @@ if ($CreateDesktopShortcut -eq "1" -and $publicDesktop) {
     Log-Step "Created Desktop shortcut: $deskLnk"
 }
 
-# 10. Hide inner LibreOffice MSI from Control Panel & Settings (SystemComponent = 1)
+# 10. Rebrand Windows Explorer file associations ("Open with" menu, "How do you want to open
+#     this file?" dialog, Settings > Default apps, and document icons). The core MSI registers
+#     LibreOffice.* / soffice.* ProgIDs whose handler names Windows otherwise reads from the
+#     engine executables' version resources ("LibreOffice Writer", ...) and whose DefaultIcon
+#     points at LibreOffice icons inside soffice.bin. Native OpenDocument/StarOffice ProgIDs
+#     launch soffice.exe instead of swriter.exe/scalc.exe/..., so resolve their module brand
+#     from AppUserModelID or ProgID name. Override every source Explorer uses directly via
+#     [Microsoft.Win32.RegistryKey] for speed and reliability.
+$wgProductName = "Welfarego OFFICE"
+$wgPublisher = "Welfarego"
+$programDir = Join-Path $loDir "program"
+$sofficeBin = Join-Path $programDir "soffice.bin"
+$appBrands = @{
+    "soffice.exe"  = @{ Name = $wgProductName;                  Ico = "soffice.ico" }
+    "swriter.exe"  = @{ Name = "Welfarego Office Document";     Ico = "writer_app.ico" }
+    "scalc.exe"    = @{ Name = "Welfarego Office Spreadsheet";  Ico = "calc_app.ico" }
+    "simpress.exe" = @{ Name = "Welfarego Office Presentation"; Ico = "impress_app.ico" }
+    "sdraw.exe"    = @{ Name = "Welfarego Office Draw";         Ico = "draw_app.ico" }
+    "smath.exe"    = @{ Name = "Welfarego Office Math";         Ico = "math_app.ico" }
+    "sbase.exe"    = @{ Name = "Welfarego Office Database";     Ico = "base_app.ico" }
+    "sweb.exe"     = @{ Name = "Welfarego Office Web";          Ico = "writer_app.ico" }
+}
+# soffice.bin icon resources, in order (desktop/util/officeloader.rc): DefaultIcon
+# "soffice.bin,N" selects the N-th one, so N maps to the same Welfarego icon below.
+$sofficeIconMap = @(
+    "soffice.ico",                         # 0  application
+    "oasis-text.ico",                      # 1  text document (.odt/.docx/.doc/.rtf ...)
+    "oasis-text-template.ico",             # 2  text template
+    "oasis-spreadsheet.ico",               # 3  spreadsheet (.ods/.xlsx/.xls/.csv ...)
+    "oasis-spreadsheet-template.ico",      # 4  spreadsheet template
+    "oasis-drawing.ico",                   # 5  drawing (.odg/.vsdx/.pdf ...)
+    "oasis-drawing-template.ico",          # 6  drawing template
+    "oasis-presentation.ico",              # 7  presentation (.odp/.pptx/.ppt ...)
+    "oasis-presentation-template.ico",     # 8  presentation template
+    "oasis-master-document.ico",           # 9  master document
+    "oasis-web-template.ico",              # 10 HTML template
+    "oasis-database.ico",                  # 11 database (.odb)
+    "oasis-formula.ico",                   # 12 formula (.odf)
+    "oxt-extension.ico"                    # 13 extension (.oxt)
+)
+$uriHandlers = @("ms-word", "ms-excel", "ms-powerpoint", "ms-visio", "vnd.libreoffice.command")
+
+function Write-RegStringValue([Microsoft.Win32.RegistryKey]$RootKey, [string]$SubKeyPath, [string]$Name, [string]$Value) {
+    $subKey = $RootKey.CreateSubKey($SubKeyPath)
+    if ($null -eq $subKey) { return }
+    try {
+        $subKey.SetValue($Name, $Value, [Microsoft.Win32.RegistryValueKind]::String)
+    } finally {
+        $subKey.Close()
+    }
+}
+
+function Get-WelfaregoAppBrand([string]$ProgId, [string]$ExeName, [string]$AppUserModelId, [hashtable]$AppBrands) {
+    if ($ExeName -and $AppBrands.ContainsKey($ExeName) -and $ExeName -ne "soffice.exe") {
+        return $AppBrands[$ExeName]
+    }
+    if ($AppUserModelId) {
+        if ($AppUserModelId -like "*.Writer")  { return $AppBrands["swriter.exe"] }
+        if ($AppUserModelId -like "*.Calc")    { return $AppBrands["scalc.exe"] }
+        if ($AppUserModelId -like "*.Impress") { return $AppBrands["simpress.exe"] }
+        if ($AppUserModelId -like "*.Draw")    { return $AppBrands["sdraw.exe"] }
+        if ($AppUserModelId -like "*.Math")    { return $AppBrands["smath.exe"] }
+        if ($AppUserModelId -like "*.Base")    { return $AppBrands["sbase.exe"] }
+    }
+    if ($ProgId -eq "ms-word" -or $ProgId -like "*Writer*")       { return $AppBrands["swriter.exe"] }
+    if ($ProgId -eq "ms-excel" -or $ProgId -like "*Calc*")        { return $AppBrands["scalc.exe"] }
+    if ($ProgId -eq "ms-powerpoint" -or $ProgId -like "*Impress*") { return $AppBrands["simpress.exe"] }
+    if ($ProgId -eq "ms-visio" -or $ProgId -like "*Draw*")        { return $AppBrands["sdraw.exe"] }
+    if ($ProgId -like "*Math*")                                   { return $AppBrands["smath.exe"] }
+    if ($ProgId -like "*Database*")                               { return $AppBrands["sbase.exe"] }
+    return $AppBrands["soffice.exe"]
+}
+
+try {
+    $brandedProgIds = 0
+    $brandedIcons = 0
+    $classesKey = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey("SOFTWARE\Classes", $true)
+    if ($null -ne $classesKey) {
+        try {
+            # (a) HKLM\SOFTWARE\Classes\Applications\<exe>\FriendlyAppName + DefaultIcon override
+            #     the executable's embedded version resource & icon for "Open with" entries.
+            foreach ($exe in $appBrands.Keys) {
+                $exePath = Join-Path $programDir $exe
+                if (-not (Test-Path -LiteralPath $exePath)) { continue }
+                $appSubPath = "Applications\$exe"
+                Write-RegStringValue $classesKey $appSubPath "FriendlyAppName" $appBrands[$exe].Name
+                $appIco = Join-Path $brandIconsDest $appBrands[$exe].Ico
+                if (Test-Path -LiteralPath $appIco) {
+                    Write-RegStringValue $classesKey "$appSubPath\DefaultIcon" "" "$appIco,0"
+                }
+                $cmdKey = $classesKey.OpenSubKey("$appSubPath\shell\open\command", $false)
+                $existingCmd = $null
+                if ($null -ne $cmdKey) {
+                    try { $existingCmd = [string]$cmdKey.GetValue("", "") } finally { $cmdKey.Close() }
+                }
+                if (-not $existingCmd) {
+                    Write-RegStringValue $classesKey "$appSubPath\shell\open\command" "" "`"$exePath`" -o `"%1`""
+                }
+            }
+
+            # (b) Per-ProgID application identity, Welfarego document icons, and
+            #     "LibreOffice ..." file type names (e.g. .oxt).
+            $progIds = @($classesKey.GetSubKeyNames() | Where-Object {
+                $_ -like "LibreOffice.*" -or $_ -like "soffice.*" -or $_ -eq "office.Extension.1" -or $_ -in $uriHandlers
+            })
+            foreach ($progId in $progIds) {
+                $progKey = $classesKey.OpenSubKey($progId, $true)
+                if ($null -eq $progKey) { continue }
+                try {
+                    foreach ($valName in @("", "FriendlyTypeName")) {
+                        $val = $progKey.GetValue($valName, $null)
+                        if ($val -is [string] -and $val -match "LibreOffice") {
+                            $progKey.SetValue($valName, ($val -replace "LibreOffice", $wgProductName), [Microsoft.Win32.RegistryValueKind]::String)
+                        }
+                    }
+
+                    # Only icons that still point at this installation's soffice.bin are replaced,
+                    # so a re-run (or another vendor's ms-word: handler) is left untouched.
+                    $iconKey = $progKey.OpenSubKey("DefaultIcon", $true)
+                    if ($null -ne $iconKey) {
+                        try {
+                            $iconRef = [string]$iconKey.GetValue("", "")
+                            if ($iconRef) {
+                                $iconMatch = [regex]::Match($iconRef, '^\s*"?(?<file>[^",]+?)"?\s*,\s*(?<idx>-?\d+)\s*$')
+                                if ($iconMatch.Success -and [string]::Equals($iconMatch.Groups["file"].Value, $sofficeBin, [StringComparison]::OrdinalIgnoreCase)) {
+                                    $iconIdx = [int]$iconMatch.Groups["idx"].Value
+                                    if ($iconIdx -ge 0 -and $iconIdx -lt $sofficeIconMap.Count) {
+                                        $brandIco = Join-Path $brandIconsDest $sofficeIconMap[$iconIdx]
+                                        if (Test-Path -LiteralPath $brandIco) {
+                                            $iconKey.SetValue("", "$brandIco,0", [Microsoft.Win32.RegistryValueKind]::String)
+                                            $brandedIcons++
+                                        }
+                                    }
+                                }
+                            }
+                        } finally {
+                            $iconKey.Close()
+                        }
+                    }
+
+                    $openCmdKey = $progKey.OpenSubKey("shell\open\command", $false)
+                    $openCmd = $null
+                    if ($null -ne $openCmdKey) {
+                        try { $openCmd = [string]$openCmdKey.GetValue("", "") } finally { $openCmdKey.Close() }
+                    }
+                    if (-not $openCmd -or $openCmd.IndexOf($programDir, [StringComparison]::OrdinalIgnoreCase) -lt 0) { continue }
+                    $exeMatch = [regex]::Match($openCmd, '\\program\\([^\\"]+?\.exe)', [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
+                    if (-not $exeMatch.Success) { continue }
+
+                    $exeName = $exeMatch.Groups[1].Value.ToLowerInvariant()
+                    $aumid = [string]$progKey.GetValue("AppUserModelID", "")
+                    $brand = Get-WelfaregoAppBrand $progId $exeName $aumid $appBrands
+                    if ($null -eq $brand) { continue }
+
+                    Write-RegStringValue $progKey "shell\open" "FriendlyAppName" $brand.Name
+                    Write-RegStringValue $progKey "Application" "ApplicationName" $brand.Name
+                    Write-RegStringValue $progKey "Application" "ApplicationCompany" $wgPublisher
+                    Write-RegStringValue $progKey "Application" "ApplicationIcon" ((Join-Path $brandIconsDest $brand.Ico) + ",0")
+                    $brandedProgIds++
+                } finally {
+                    $progKey.Close()
+                }
+            }
+        } finally {
+            $classesKey.Close()
+        }
+    }
+
+    # (c) Settings > Default apps reads Capabilities\ApplicationName of the RegisteredApplications entry.
+    $regAppsKey = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey("SOFTWARE\RegisteredApplications", $false)
+    if ($null -ne $regAppsKey) {
+        try {
+            foreach ($valueName in $regAppsKey.GetValueNames()) {
+                $capPath = [string]$regAppsKey.GetValue($valueName, "")
+                if ($valueName -notlike "LibreOffice*" -or $capPath -notmatch '\\Capabilities$') { continue }
+                $capKey = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey($capPath, $true)
+                if ($null -eq $capKey) { continue }
+                try {
+                    $capKey.SetValue("ApplicationName", $wgProductName, [Microsoft.Win32.RegistryValueKind]::String)
+                    $capKey.SetValue("ApplicationDescription", "$wgProductName $AppVersion", [Microsoft.Win32.RegistryValueKind]::String)
+                    $capKey.SetValue("ApplicationIcon", ((Join-Path $brandIconsDest "soffice.ico") + ",0"), [Microsoft.Win32.RegistryValueKind]::String)
+                } finally {
+                    $capKey.Close()
+                }
+            }
+        } finally {
+            $regAppsKey.Close()
+        }
+    }
+
+    # (d) Drop "LibreOffice ..." display names Explorer already cached per user (MuiCache).
+    foreach ($hive in [Microsoft.Win32.Registry]::Users.GetSubKeyNames()) {
+        if ($hive -notlike "*_Classes") { continue }
+        try {
+            $mui = [Microsoft.Win32.Registry]::Users.OpenSubKey("$hive\Local Settings\Software\Microsoft\Windows\Shell\MuiCache", $true)
+            if ($null -eq $mui) { continue }
+            try {
+                foreach ($v in $mui.GetValueNames()) {
+                    if ($v.StartsWith($programDir + "\", [StringComparison]::OrdinalIgnoreCase)) {
+                        $mui.DeleteValue($v, $false)
+                    }
+                }
+            } finally {
+                $mui.Close()
+            }
+        } catch {
+            [void]$_
+        }
+    }
+    Log-Step "Rebranded Explorer file associations as $wgProductName ($brandedProgIds ProgIDs, $brandedIcons document icons)."
+} catch {
+    Log-Step "WARN: Failed to rebrand Explorer file associations: $_"
+}
+
+# 11. Hide inner LibreOffice MSI from Control Panel & Settings (SystemComponent = 1)
 $uninstRoots = @(
     "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall",
     "HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall"
@@ -681,8 +895,15 @@ if (Test-Path $msiUserProducts) {
 }
 Log-Step "Hid subordinate MSI entry from Control Panel; Welfarego OFFICE $AppVersion uninstaller active."
 
-# 11. Refresh Windows Shell icon cache
+# 12. Refresh Windows Shell icon & file association caches
 try {
     Start-Process -FilePath "ie4uinit.exe" -ArgumentList "-show" -WindowStyle Hidden -Wait -ErrorAction SilentlyContinue | Out-Null
 } catch {}
+try {
+    Add-Type -Namespace Welfarego -Name ShellNotify -MemberDefinition '[System.Runtime.InteropServices.DllImport("shell32.dll")] public static extern void SHChangeNotify(int wEventId, uint uFlags, System.IntPtr dwItem1, System.IntPtr dwItem2);' -ErrorAction Stop
+    # SHCNE_ASSOCCHANGED (0x08000000) with SHCNF_IDLIST (0)
+    [Welfarego.ShellNotify]::SHChangeNotify(0x08000000, 0, [System.IntPtr]::Zero, [System.IntPtr]::Zero)
+} catch {
+    Log-Step "WARN: SHChangeNotify failed: $_"
+}
 Log-Step "Completed Welfarego OFFICE $AppVersion post-install configuration."
