@@ -272,56 +272,115 @@ jobs:
           if ($visibleWg.Count -eq 0) { throw "Welfarego OFFICE uninstaller missing from Control Panel!" }
           Write-Host "[OK] Control Panel shows ONLY '$($visibleWg -join ', ')'" -ForegroundColor Green
 
-          # Verify Explorer "Open with" / Default apps show Welfarego names instead of LibreOffice
+          # Verify Explorer "Open with" / Default apps show Welfarego names & document icons instead of LibreOffice
+          $brandIconsDir = Join-Path $loDir "welfarego-brand\icons"
           foreach ($app in @(
-            @{ Exe = "soffice.exe"; Name = "Welfarego OFFICE" },
-            @{ Exe = "swriter.exe"; Name = "Welfarego Office Document" },
-            @{ Exe = "scalc.exe"; Name = "Welfarego Office Spreadsheet" },
-            @{ Exe = "simpress.exe"; Name = "Welfarego Office Presentation" },
-            @{ Exe = "sdraw.exe"; Name = "Welfarego Office Draw" }
+            @{ Exe = "soffice.exe";  Name = "Welfarego OFFICE";              Ico = "soffice.ico" },
+            @{ Exe = "swriter.exe";  Name = "Welfarego Office Document";     Ico = "writer_app.ico" },
+            @{ Exe = "scalc.exe";    Name = "Welfarego Office Spreadsheet";  Ico = "calc_app.ico" },
+            @{ Exe = "simpress.exe"; Name = "Welfarego Office Presentation"; Ico = "impress_app.ico" },
+            @{ Exe = "sdraw.exe";    Name = "Welfarego Office Draw";         Ico = "draw_app.ico" }
           )) {
-            $friendly = (Get-ItemProperty -LiteralPath "HKLM:\SOFTWARE\Classes\Applications\$($app.Exe)" -ErrorAction SilentlyContinue).FriendlyAppName
+            $appPath = "HKLM:\SOFTWARE\Classes\Applications\$($app.Exe)"
+            $friendly = (Get-ItemProperty -LiteralPath $appPath -ErrorAction SilentlyContinue).FriendlyAppName
             if ($friendly -ne $app.Name) { throw "Applications\$($app.Exe) FriendlyAppName is '$friendly' (expected '$($app.Name)')" }
+            $appIcon = (Get-ItemProperty -LiteralPath "$appPath\DefaultIcon" -ErrorAction SilentlyContinue).'(default)'
+            $expectedAppIcon = (Join-Path $brandIconsDir $app.Ico) + ",0"
+            if ($appIcon -ne $expectedAppIcon) { throw "Applications\$($app.Exe) DefaultIcon is '$appIcon' (expected '$expectedAppIcon')" }
           }
-          $writerProgId = "HKLM:\SOFTWARE\Classes\LibreOffice.WriterDocument.1"
-          if ((Get-ItemProperty -LiteralPath "$writerProgId\Application" -ErrorAction SilentlyContinue).ApplicationName -ne "Welfarego Office Document") {
-            throw "LibreOffice.WriterDocument.1 is missing the Welfarego ApplicationName"
+          foreach ($progCheck in @(
+            @{ ProgId = "LibreOffice.WriterDocument.1";  Name = "Welfarego Office Document";     Ico = "writer_app.ico" },
+            @{ ProgId = "LibreOffice.CalcDocument.1";    Name = "Welfarego Office Spreadsheet";  Ico = "calc_app.ico" },
+            @{ ProgId = "LibreOffice.ImpressDocument.1"; Name = "Welfarego Office Presentation"; Ico = "impress_app.ico" },
+            @{ ProgId = "LibreOffice.DrawDocument.1";    Name = "Welfarego Office Draw";         Ico = "draw_app.ico" },
+            @{ ProgId = "LibreOffice.Docx";              Name = "Welfarego Office Document";     Ico = "writer_app.ico" },
+            @{ ProgId = "LibreOffice.Xlsx";              Name = "Welfarego Office Spreadsheet";  Ico = "calc_app.ico" },
+            @{ ProgId = "LibreOffice.Pptx";              Name = "Welfarego Office Presentation"; Ico = "impress_app.ico" },
+            @{ ProgId = "LibreOffice.Pdf";               Name = "Welfarego Office Draw";         Ico = "draw_app.ico" }
+          )) {
+            $appSub = "HKLM:\SOFTWARE\Classes\$($progCheck.ProgId)\Application"
+            $props = Get-ItemProperty -LiteralPath $appSub -ErrorAction SilentlyContinue
+            if ($null -eq $props -or $props.ApplicationName -ne $progCheck.Name) {
+              throw "$($progCheck.ProgId) ApplicationName is '$($props.ApplicationName)' (expected '$($progCheck.Name)')"
+            }
+            $expectedProgIcon = (Join-Path $brandIconsDir $progCheck.Ico) + ",0"
+            if ($props.ApplicationIcon -ne $expectedProgIcon) {
+              throw "$($progCheck.ProgId) ApplicationIcon is '$($props.ApplicationIcon)' (expected '$expectedProgIcon')"
+            }
+            if ($props.ApplicationCompany -ne "Welfarego") {
+              throw "$($progCheck.ProgId) ApplicationCompany is '$($props.ApplicationCompany)' (expected 'Welfarego')"
+            }
           }
           $regApps = Get-Item -LiteralPath "HKLM:\SOFTWARE\RegisteredApplications"
           foreach ($valueName in $regApps.GetValueNames()) {
             if ($valueName -notlike "LibreOffice*") { continue }
-            $capName = (Get-ItemProperty -LiteralPath "HKLM:\$($regApps.GetValue($valueName))" -ErrorAction SilentlyContinue).ApplicationName
-            if ($capName -ne "Welfarego OFFICE") { throw "Default apps name for '$valueName' is '$capName' (expected 'Welfarego OFFICE')" }
+            $capProps = Get-ItemProperty -LiteralPath "HKLM:\$($regApps.GetValue($valueName))" -ErrorAction SilentlyContinue
+            if ($capProps.ApplicationName -ne "Welfarego OFFICE") { throw "Default apps name for '$valueName' is '$($capProps.ApplicationName)' (expected 'Welfarego OFFICE')" }
+            $expectedCapIcon = (Join-Path $brandIconsDir "soffice.ico") + ",0"
+            if ($capProps.ApplicationIcon -ne $expectedCapIcon) { throw "Default apps icon for '$valueName' is '$($capProps.ApplicationIcon)' (expected '$expectedCapIcon')" }
           }
           Add-Type -Namespace WgCheck -Name Assoc -MemberDefinition '[System.Runtime.InteropServices.DllImport("shlwapi.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)] public static extern uint AssocQueryString(uint flags, uint str, string pszAssoc, string pszExtra, System.Text.StringBuilder pszOut, ref uint pcchOut);'
           foreach ($chk in @(
-            @{ Ext = ".odt"; Ico = "oasis-text.ico" },
-            @{ Ext = ".ods"; Ico = "oasis-spreadsheet.ico" },
-            @{ Ext = ".odp"; Ico = "oasis-presentation.ico" }
+            @{ Target = ".odt";             Ico = "oasis-text.ico";         ExactName = $null },
+            @{ Target = ".ods";             Ico = "oasis-spreadsheet.ico";  ExactName = $null },
+            @{ Target = ".odp";             Ico = "oasis-presentation.ico"; ExactName = $null },
+            @{ Target = ".odg";             Ico = "oasis-drawing.ico";      ExactName = $null },
+            @{ Target = ".oxt";             Ico = "oxt-extension.ico";      ExactName = $null },
+            @{ Target = "LibreOffice.Docx"; Ico = "oasis-text.ico";         ExactName = "Welfarego Office Document" },
+            @{ Target = "LibreOffice.Xlsx"; Ico = "oasis-spreadsheet.ico";  ExactName = "Welfarego Office Spreadsheet" },
+            @{ Target = "LibreOffice.Pptx"; Ico = "oasis-presentation.ico"; ExactName = "Welfarego Office Presentation" },
+            @{ Target = "LibreOffice.Pdf";  Ico = "oasis-drawing.ico";      ExactName = "Welfarego Office Draw" }
           )) {
-            $ext = $chk.Ext
+            $target = $chk.Target
             $sb = New-Object System.Text.StringBuilder 512
             $len = [uint32]512
             # ASSOCSTR_FRIENDLYAPPNAME = 4: the handler name Explorer shows for this file type
-            [void][WgCheck.Assoc]::AssocQueryString(0, 4, $ext, "open", $sb, [ref]$len)
+            $hr = [WgCheck.Assoc]::AssocQueryString(0, 4, $target, "open", $sb, [ref]$len)
+            if ($hr -ne 0) { throw "AssocQueryString(FRIENDLYAPPNAME) failed for $target with HRESULT 0x$($hr.ToString('X8'))" }
             $assocName = $sb.ToString()
-            if ($assocName -notlike "Welfarego*") { throw "Explorer handler name for $ext is '$assocName' (expected Welfarego ...)" }
+            if ($chk.ExactName) {
+              if ($assocName -ne $chk.ExactName) { throw "Explorer handler name for $target is '$assocName' (expected '$($chk.ExactName)')" }
+            } elseif ($assocName -notlike "Welfarego*") {
+              throw "Explorer handler name for $target is '$assocName' (expected Welfarego ...)"
+            }
             # ASSOCSTR_DEFAULTICON = 15: the document icon Explorer shows for this file type
             $sb = New-Object System.Text.StringBuilder 512
             $len = [uint32]512
-            [void][WgCheck.Assoc]::AssocQueryString(0, 15, $ext, [NullString]::Value, $sb, [ref]$len)
+            $hr = [WgCheck.Assoc]::AssocQueryString(0, 15, $target, [NullString]::Value, $sb, [ref]$len)
+            if ($hr -ne 0) { throw "AssocQueryString(DEFAULTICON) failed for $target with HRESULT 0x$($hr.ToString('X8'))" }
             $assocIcon = $sb.ToString()
-            $expectedIcon = (Join-Path $loDir "welfarego-brand\icons\$($chk.Ico)") + ",0"
-            if ($assocIcon -ne $expectedIcon) { throw "Explorer icon for $ext is '$assocIcon' (expected '$expectedIcon')" }
-            Write-Host "[OK] $ext opens with '$assocName', icon '$assocIcon'" -ForegroundColor Green
+            $expectedIcon = (Join-Path $brandIconsDir $chk.Ico) + ",0"
+            if ($assocIcon -ne $expectedIcon) { throw "Explorer icon for $target is '$assocIcon' (expected '$expectedIcon')" }
+            # ASSOCSTR_APPPUBLISHER = 22 & ASSOCSTR_APPICONREFERENCE = 23 (verify when supported)
+            $extraInfo = ""
+            $sb = New-Object System.Text.StringBuilder 512
+            $len = [uint32]512
+            $hrPub = [WgCheck.Assoc]::AssocQueryString(0, 22, $target, [NullString]::Value, $sb, [ref]$len)
+            if ($hrPub -eq 0) {
+              $pub = $sb.ToString()
+              if ($pub -ne "Welfarego") { throw "Explorer publisher for $target is '$pub' (expected 'Welfarego')" }
+              $extraInfo += ", publisher '$pub'"
+            }
+            $sb = New-Object System.Text.StringBuilder 512
+            $len = [uint32]512
+            $hrAppIco = [WgCheck.Assoc]::AssocQueryString(0, 23, $target, [NullString]::Value, $sb, [ref]$len)
+            if ($hrAppIco -eq 0) {
+              $appIcoRef = $sb.ToString()
+              if ($appIcoRef -notlike "$brandIconsDir\*.ico,0") { throw "Explorer app icon reference for $target is '$appIcoRef' (expected under '$brandIconsDir')" }
+              $extraInfo += ", appIcon '$appIcoRef'"
+            }
+            Write-Host "[OK] $target opens with '$assocName', icon '$assocIcon'$extraInfo" -ForegroundColor Green
           }
           $leftoverIcons = @()
           $classesKey = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey("SOFTWARE\Classes")
-          foreach ($progId in @($classesKey.GetSubKeyNames() | Where-Object { $_ -like "LibreOffice.*" -or $_ -eq "office.Extension.1" })) {
-            $iconRef = (Get-ItemProperty -LiteralPath "HKLM:\SOFTWARE\Classes\$progId\DefaultIcon" -ErrorAction SilentlyContinue).'(default)'
-            if ($iconRef -and $iconRef -like "*soffice.bin*") { $leftoverIcons += "$progId=$iconRef" }
+          try {
+            foreach ($progId in @($classesKey.GetSubKeyNames() | Where-Object { $_ -like "LibreOffice.*" -or $_ -like "soffice.*" -or $_ -eq "office.Extension.1" })) {
+              $iconRef = (Get-ItemProperty -LiteralPath "HKLM:\SOFTWARE\Classes\$progId\DefaultIcon" -ErrorAction SilentlyContinue).'(default)'
+              if ($iconRef -and $iconRef -like "*soffice.bin*") { $leftoverIcons += "$progId=$iconRef" }
+            }
+          } finally {
+            $classesKey.Close()
           }
-          $classesKey.Close()
           if ($leftoverIcons.Count -gt 0) { throw "LibreOffice document icons remain: $($leftoverIcons -join '; ')" }
           Write-Host "[OK] Explorer file associations branded as Welfarego OFFICE (names + document icons)" -ForegroundColor Green
 

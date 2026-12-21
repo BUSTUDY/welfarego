@@ -5,27 +5,45 @@ Start-Process -FilePath "taskkill.exe" -ArgumentList "/F /IM soffice.bin /IM sof
 
 # 2. Remove Welfarego shell-association branding layered on top of the core MSI registry entries
 #    (done before the MSI uninstall so Windows Installer can delete the emptied ProgID keys)
-$classesRoot = "HKLM:\SOFTWARE\Classes"
-foreach ($exe in @("soffice.exe", "swriter.exe", "scalc.exe", "simpress.exe", "sdraw.exe", "smath.exe", "sbase.exe", "sweb.exe")) {
-    $appKey = "$classesRoot\Applications\$exe"
-    $p = Get-ItemProperty -LiteralPath $appKey
-    if ($null -ne $p -and $p.FriendlyAppName -like "Welfarego*") {
-        Remove-Item -LiteralPath $appKey -Recurse -Force
-    }
-}
-$classesKey = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey("SOFTWARE\Classes")
+$uriHandlers = @("ms-word", "ms-excel", "ms-powerpoint", "ms-visio", "vnd.libreoffice.command")
+$classesKey = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey("SOFTWARE\Classes", $true)
 if ($null -ne $classesKey) {
-    $progIds = @($classesKey.GetSubKeyNames() | Where-Object { $_ -like "LibreOffice.*" -or $_ -eq "office.Extension.1" })
-    $classesKey.Close()
-    foreach ($progId in $progIds) {
-        $appSub = "$classesRoot\$progId\Application"
-        if ((Get-ItemProperty -LiteralPath $appSub).ApplicationCompany -eq "Welfarego") {
-            Remove-Item -LiteralPath $appSub -Recurse -Force
+    try {
+        foreach ($exe in @("soffice.exe", "swriter.exe", "scalc.exe", "simpress.exe", "sdraw.exe", "smath.exe", "sbase.exe", "sweb.exe")) {
+            $appKey = $classesKey.OpenSubKey("Applications\$exe", $false)
+            if ($null -ne $appKey) {
+                $friendly = [string]$appKey.GetValue("FriendlyAppName", "")
+                $appKey.Close()
+                if ($friendly -like "Welfarego*") {
+                    $classesKey.DeleteSubKeyTree("Applications\$exe", $false)
+                }
+            }
         }
-        $openKey = "$classesRoot\$progId\shell\open"
-        if ((Get-ItemProperty -LiteralPath $openKey).FriendlyAppName -like "Welfarego*") {
-            Remove-ItemProperty -LiteralPath $openKey -Name "FriendlyAppName" -Force
+        $progIds = @($classesKey.GetSubKeyNames() | Where-Object {
+            $_ -like "LibreOffice.*" -or $_ -like "soffice.*" -or $_ -eq "office.Extension.1" -or $_ -in $uriHandlers
+        })
+        foreach ($progId in $progIds) {
+            $appSub = $classesKey.OpenSubKey("$progId\Application", $false)
+            if ($null -ne $appSub) {
+                $company = [string]$appSub.GetValue("ApplicationCompany", "")
+                $appSub.Close()
+                if ($company -eq "Welfarego") {
+                    $classesKey.DeleteSubKeyTree("$progId\Application", $false)
+                }
+            }
+            $openKey = $classesKey.OpenSubKey("$progId\shell\open", $true)
+            if ($null -ne $openKey) {
+                try {
+                    if ([string]$openKey.GetValue("FriendlyAppName", "") -like "Welfarego*") {
+                        $openKey.DeleteValue("FriendlyAppName", $false)
+                    }
+                } finally {
+                    $openKey.Close()
+                }
+            }
         }
+    } finally {
+        $classesKey.Close()
     }
 }
 
@@ -60,4 +78,12 @@ foreach ($desk in @($publicDesktop, $userDesktop)) {
 }
 if ($commonPrograms -and (Test-Path $commonPrograms)) {
     Remove-Item -Path (Join-Path $commonPrograms "Welfarego OFFICE") -Recurse -Force
+}
+
+# 5. Notify Explorer to clear cached icons and file associations
+try {
+    Add-Type -Namespace Welfarego -Name ShellNotify -MemberDefinition '[System.Runtime.InteropServices.DllImport("shell32.dll")] public static extern void SHChangeNotify(int wEventId, uint uFlags, System.IntPtr dwItem1, System.IntPtr dwItem2);' -ErrorAction Stop
+    [Welfarego.ShellNotify]::SHChangeNotify(0x08000000, 0, [System.IntPtr]::Zero, [System.IntPtr]::Zero)
+} catch {
+    [void]$_
 }
